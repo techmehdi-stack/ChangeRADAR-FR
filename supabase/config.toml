@@ -3,6 +3,10 @@ project_id = "changeradar"
 
 [api]
 port = 54321
+# Nombre maximal de lignes renvoyées par requête (1 000 par défaut, ce qui tronquait sans erreur le
+# reporting et les analyses depuis l'ajout de Légifrance). Chaque requête garde sa propre limite explicite.
+# En production : Supabase → Project Settings → Data API → Max rows = 20000.
+max_rows = 20000
 
 [db]
 port = 54322

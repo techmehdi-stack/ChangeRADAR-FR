@@ -102,9 +102,16 @@ export async function analyzeForOrg(db: SupabaseClient, orgId: string, events: E
 /** Analyse, pour une organisation, les événements récents (après un import ou à la demande). */
 export async function analyzeRecentForOrg(db: SupabaseClient, orgId: string, days = 90) {
   const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
-  const { data, error } = await db.from("external_events").select(EVENT_COLUMNS).gte("published_at", since).order("published_at", { ascending: false }).limit(2000);
-  if (error) throw error;
-  return analyzeForOrg(db, orgId, (data ?? []) as EventRow[]);
+  // Lecture paginée : l'API renvoie au plus 1 000 lignes par requête (≈ 1 300 événements sur 90 jours
+  // depuis l'ajout de Légifrance).
+  const events: EventRow[] = [];
+  for (let from = 0; from < 20_000; from += 1000) {
+    const { data, error } = await db.from("external_events").select(EVENT_COLUMNS).gte("published_at", since).order("published_at", { ascending: false }).order("id").range(from, from + 999);
+    if (error) throw error;
+    events.push(...((data ?? []) as EventRow[]));
+    if (!data || data.length < 1000) break;
+  }
+  return analyzeForOrg(db, orgId, events);
 }
 
 /** Recalcule, pour une organisation, les analyses d'événements donnés (ex. après une évolution du moteur). */

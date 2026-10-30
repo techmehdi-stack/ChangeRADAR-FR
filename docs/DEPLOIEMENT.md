@@ -30,7 +30,9 @@ comptes. Aucune de ces étapes n'a été exécutée à votre place.
 5. **Authentication → SMTP** : branchez Resend (ou un autre SMTP) pour les e-mails d'inscription et de réinitialisation.
 6. **Database → Backups** : vérifiez les sauvegardes quotidiennes ; activez la restauration à un instant donné (PITR)
    pour un usage client. Testez une restauration au moins une fois (voir §7).
-7. Contrôle de sécurité, à faire dans *SQL Editor* : `select public.security_report();` doit renvoyer trois listes vides.
+7. **Project Settings → Data API → Max rows : 20000** (1 000 par défaut). Sans ce réglage, le reporting, le tableau de
+   bord et les recalculs sont tronqués sans erreur dès qu'une organisation dépasse 1 000 analyses (≈ 1 mois avec Légifrance).
+8. Contrôle de sécurité, à faire dans *SQL Editor* : `select public.security_report();` doit renvoyer trois listes vides.
 
 ## 3. Application (Vercel)
 

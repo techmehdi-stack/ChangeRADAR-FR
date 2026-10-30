@@ -1,0 +1,34 @@
+{
+  "name": "ChangeRadar — Maintenance (chaque nuit)",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "cronExpression", "expression": "30 3 * * *" }] } },
+      "name": "Chaque nuit à 3 h 30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://VOTRE-DOMAINE.fr/api/tasks/maintenance",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 120000 }
+      },
+      "name": "Purge des données expirées",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 10000,
+      "credentials": { "httpHeaderAuth": { "name": "ChangeRadar CRON_SECRET" } }
+    }
+  ],
+  "connections": {
+    "Chaque nuit à 3 h 30": { "main": [[{ "node": "Purge des données expirées", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Europe/Paris" },
+  "active": false
+}

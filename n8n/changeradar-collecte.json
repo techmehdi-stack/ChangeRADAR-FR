@@ -1,0 +1,70 @@
+{
+  "name": "ChangeRadar — Collecte (toutes les 6 heures)",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "cronExpression", "expression": "0 */6 * * *" }] } },
+      "name": "Toutes les 6 heures",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://VOTRE-DOMAINE.fr/api/tasks/radar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 300000 }
+      },
+      "name": "Radar externe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": { "httpHeaderAuth": { "name": "ChangeRadar CRON_SECRET" } }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://VOTRE-DOMAINE.fr/api/tasks/sources",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 300000 }
+      },
+      "name": "Sources suivies",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": { "httpHeaderAuth": { "name": "ChangeRadar CRON_SECRET" } }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://VOTRE-DOMAINE.fr/api/tasks/fournisseurs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 300000 }
+      },
+      "name": "Santé des fournisseurs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": { "httpHeaderAuth": { "name": "ChangeRadar CRON_SECRET" } }
+    }
+  ],
+  "connections": {
+    "Toutes les 6 heures": { "main": [[{ "node": "Radar externe", "type": "main", "index": 0 }]] },
+    "Radar externe": { "main": [[{ "node": "Sources suivies", "type": "main", "index": 0 }]] },
+    "Sources suivies": { "main": [[{ "node": "Santé des fournisseurs", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Europe/Paris" },
+  "active": false
+}

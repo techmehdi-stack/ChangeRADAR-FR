@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { requestDemo } from "@/app/actions/demo";
+import { AuthShell } from "@/components/auth-shell";
+import { Button, Field, Flash, Input, Select, Textarea } from "@/components/ui";
+import { readFlash, type Search } from "@/lib/flash";
+import { EMPLOYEE_RANGES, JOB_FUNCTIONS, SECTORS } from "@/lib/labels";
+
+export const metadata = { title: "Demander une démonstration" };
+
+export default async function DemoPage({ searchParams }: { searchParams: Search }) {
+  const { error, ok } = await readFlash(searchParams);
+  return (
+    <AuthShell title="Demander une démonstration" wide footer={<>Vous préférez essayer seul ? <Link className="font-medium text-brand-600" href="/inscription">Créer un compte</Link></>}>
+      <Flash error={error} ok={ok} />
+      {!ok && (
+        <form action={requestDemo} className="grid gap-4 sm:grid-cols-2">
+          <Field label="Nom et prénom"><Input name="full_name" required minLength={2} maxLength={120} autoComplete="name" /></Field>
+          <Field label="E-mail professionnel"><Input type="email" name="email" required maxLength={254} autoComplete="email" /></Field>
+          <Field label="Entreprise"><Input name="company" required minLength={2} maxLength={160} autoComplete="organization" /></Field>
+          <Field label="Fonction">
+            <Select name="job_function" defaultValue=""><option value="">—</option>{JOB_FUNCTIONS.map((f) => <option key={f}>{f}</option>)}</Select>
+          </Field>
+          <Field label="Taille de l'entreprise">
+            <Select name="company_size" defaultValue=""><option value="">—</option>{EMPLOYEE_RANGES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}</Select>
+          </Field>
+          <Field label="Secteur">
+            <Select name="industry" defaultValue=""><option value="">—</option>{SECTORS.map((s) => <option key={s}>{s}</option>)}</Select>
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Votre besoin (facultatif)" hint="Ex. : suivre nos 40 fournisseurs critiques et les exigences REACH.">
+              <Textarea name="message" rows={4} maxLength={2000} />
+            </Field>
+          </div>
+          {/* Champ piège pour les robots, invisible pour les personnes et les lecteurs d'écran. */}
+          <div className="absolute -left-[9999px]" aria-hidden="true">
+            <label>Site web <input name="website" tabIndex={-1} autoComplete="off" /></label>
+          </div>
+          <label className="flex items-start gap-2 text-xs text-ink-muted sm:col-span-2">
+            <input type="checkbox" name="consent" required className="mt-0.5" />
+            J&apos;accepte que ChangeRadar utilise ces informations pour me recontacter au sujet de cette démonstration. Elles ne sont ni revendues ni utilisées à d&apos;autres fins.
+          </label>
+          <div className="sm:col-span-2"><Button type="submit" className="w-full">Envoyer la demande</Button></div>
+        </form>
+      )}
+    </AuthShell>
+  );
+}

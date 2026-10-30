@@ -1,0 +1,50 @@
+# Configuration minimale de Supabase en local (les autres options gardent leurs valeurs par défaut).
+project_id = "changeradar"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 15
+
+[studio]
+port = 54323
+
+[local_smtp]
+# Boîte mail locale : les e-mails d'authentification (réinitialisation, etc.) arrivent ici.
+port = 54324
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback", "http://localhost:3100/auth/callback"]
+# Politique de mot de passe (identique à src/lib/security/password.ts).
+minimum_password_length = 12
+password_requirements = "lower_upper_letters_digits"
+# Durée de vie du jeton d'accès (secondes) ; la session est renouvelée par le jeton de rafraîchissement.
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+# Un jeton de rafraîchissement volé et réutilisé est détecté et invalide toute la session.
+refresh_token_reuse_interval = 10
+
+[auth.rate_limit]
+# Limites propres à Supabase Auth, en complément de celles de l'application.
+email_sent = 30
+sign_in_sign_ups = 30
+token_verifications = 30
+
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+# Double authentification par application (Google Authenticator, etc.) : prête côté serveur.
+enroll_enabled = true
+verify_enabled = true
+
+[auth.email]
+enable_signup = true
+# En local, pas de confirmation d'e-mail pour simplifier la démo. À activer en production.
+enable_confirmations = false
+# Changer d'adresse e-mail exige une confirmation sur l'ancienne ET la nouvelle adresse.
+double_confirm_changes = true
+secure_password_change = true

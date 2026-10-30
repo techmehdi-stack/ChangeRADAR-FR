@@ -1,0 +1,8 @@
+fournisseur;siren;famille;produit;processus;site;flux;responsable
+Cartonnages Exemple;;Emballages carton;Carter moteur;Conditionnement et expédition;Usine de Lyon;Transport routier;Responsable logistique
+Plastiques Exemple;;Films et sachets plastiques;Carter moteur;Conditionnement et expédition;Usine de Lyon;Transport routier;Responsable logistique
+Fonderie Exemple;;Pièces de fonderie aluminium;Carter moteur;Usinage;Usine de Lyon;Transport routier;Responsable production
+Chimie Exemple;;Lubrifiants et solvants;;Usinage;Usine de Lyon;Transport de marchandises dangereuses;Responsable QHSE
+Visserie Exemple;;Fixations et visserie;Support de fixation;Assemblage;Usine de Besançon;Transport routier;Responsable production
+Logiciel Exemple;;Logiciel de traçabilité;;Traçabilité des lots;Usine de Besançon;;Responsable qualité
+;;;;Contrôle qualité final;Usine de Besançon;;Responsable qualité

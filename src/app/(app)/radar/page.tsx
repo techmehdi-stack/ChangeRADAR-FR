@@ -1,0 +1,186 @@
+import Link from "next/link";
+import { Badge, Button, ButtonLink, Card, EmptyState, Field, Flash, Input, PageHeader, Select } from "@/components/ui";
+import { requireProfile } from "@/lib/supabase/server";
+import { readFlash, type Search } from "@/lib/flash";
+import { SECTORS, formatDate } from "@/lib/labels";
+import { CATEGORY_LABEL, type EventCategory } from "@/lib/radar/types";
+import { severityLevel } from "@/lib/radar/classify";
+import { recomputeAnalyses } from "@/app/actions/radar";
+
+export const metadata = { title: "Radar" };
+
+const PAGE = 20;
+const LEVELS: Record<string, [number, number, string]> = { critique: [75, 100, "Critique"], eleve: [50, 74, "Élevé"], modere: [25, 49, "Modéré"], faible: [0, 24, "Faible"] };
+const safe = (q: string) => q.replace(/[,()%*\\]/g, " ").trim().slice(0, 80);
+
+export default async function RadarPage({ searchParams }: { searchParams: Search }) {
+  const { error, ok, sp, one } = await readFlash(searchParams);
+  const { supabase, profile } = await requireProfile();
+  const f = {
+    q: one(sp.q) ?? "", categorie: one(sp.categorie) ?? "", gravite: one(sp.gravite) ?? "", secteur: one(sp.secteur) ?? "",
+    source: one(sp.source) ?? "", du: one(sp.du) ?? "", au: one(sp.au) ?? "", mes: one(sp.mes) === "1", page: Math.max(1, Number(one(sp.page)) || 1),
+  };
+  const { data: org } = await supabase.from("organizations").select("industry").single();
+
+  let query = supabase
+    .from("external_events")
+    .select("id, title, category, source_id, published_at, effective_at, severity, confidence, sectors, countries, classification_method, version, external_sources(name), impact_analyses(score, level, status, match_level)", { count: "exact" });
+  if (f.q) query = query.ilike("title", `%${safe(f.q)}%`);
+  if (f.categorie in CATEGORY_LABEL) query = query.eq("category", f.categorie);
+  if (LEVELS[f.gravite]) query = query.gte("severity", LEVELS[f.gravite][0]).lte("severity", LEVELS[f.gravite][1]);
+  const sector = f.mes && org?.industry ? org.industry : f.secteur;
+  if (SECTORS.includes(sector)) query = query.contains("sectors", [sector]);
+  if (f.source === "eurlex" || f.source === "legifrance") query = query.eq("source_id", f.source);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(f.du)) query = query.gte("published_at", f.du);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(f.au)) query = query.lte("published_at", f.au);
+  const from = (f.page - 1) * PAGE;
+  const { data: events, count } = await query.order("published_at", { ascending: false, nullsFirst: false }).order("severity", { ascending: false }).range(from, from + PAGE - 1);
+  const [{ data: sources }, { data: priorities }] = await Promise.all([
+    supabase.from("external_sources").select("id, name, last_status, last_checked_at"),
+    supabase
+      .from("impact_analyses")
+      .select("id, score, level, status, match_level, event_id, external_events!inner(title, published_at)")
+      .neq("match_level", "non_etablie")
+      .neq("status", "ecartee")
+      .not("score", "is", null)
+      .order("score", { ascending: false })
+      .limit(5),
+  ]);
+  const total = count ?? 0;
+
+  const href = (patch: Record<string, string | number>) => {
+    const p = new URLSearchParams(Object.entries({ ...f, mes: f.mes ? "1" : "", ...patch }).filter(([, v]) => v !== "").map(([k, v]) => [k, String(v)]));
+    return `/radar?${p}`;
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="Radar d'intelligence externe"
+        description="Publications officielles collectées automatiquement, classées et historisées. Chaque fiche renvoie au texte d'origine."
+        actions={
+          <>
+            {profile.role === "admin" && <form action={recomputeAnalyses}><Button variant="secondary" type="submit">Recalculer mes analyses</Button></form>}
+            <ButtonLink variant="secondary" href="/radar/sources">État des sources</ButtonLink>
+          </>
+        }
+      />
+      <Flash error={error} ok={ok} />
+
+      <Card className="mb-6">
+        <h2 className="font-semibold text-navy-900">Priorités pour votre entreprise</h2>
+        <p className="mb-3 text-xs text-ink-muted">Événements rapprochés de vos données internes, classés par score d&apos;exposition (hors analyses écartées).</p>
+        {priorities?.length ? (
+          <ol className="divide-y divide-slate-100">
+            {priorities.map((p) => {
+              const ev = p.external_events as unknown as { title: string; published_at: string | null };
+              return (
+                <li key={p.id}>
+                  <Link href={`/radar/${p.event_id}`} className="flex items-center gap-3 py-2.5 hover:bg-slate-50">
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white ${p.level === "critique" ? "bg-risk-500" : p.level === "eleve" ? "bg-vigilance-500" : p.level === "modere" ? "bg-brand-600" : "bg-slate-400"}`}>{p.score}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-1 text-sm font-medium text-navy-900">{ev.title}</span>
+                      <span className="text-xs text-ink-muted">Correspondance {p.match_level} · {p.status === "confirmee" ? "confirmée" : "à valider"} · {formatDate(ev.published_at, false)}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="text-sm text-ink-muted">
+            Aucun événement rapproché de vos données pour l&apos;instant. <Link href="/donnees/importer" className="text-brand-600 underline">Importez fournisseurs, articles et sites</Link> pour mesurer votre exposition.
+          </p>
+        )}
+      </Card>
+
+      <div className="mb-4 flex flex-wrap gap-2 text-sm">
+        {(sources ?? []).map((s) => (
+          <span key={s.id} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1">
+            <span className={`h-2 w-2 rounded-full ${s.last_status === "ok" ? "bg-positive-500" : s.last_status === "error" ? "bg-risk-500" : "bg-slate-300"}`} aria-hidden="true" />
+            {s.name.split(" — ")[0]} · {s.last_status === "ok" ? `à jour (${formatDate(s.last_checked_at)})` : s.last_status === "error" ? "en erreur" : "non connectée"}
+          </span>
+        ))}
+      </div>
+
+      <form method="get" className="mb-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Recherche"><Input name="q" defaultValue={f.q} placeholder="Titre…" /></Field>
+        <Field label="Catégorie">
+          <Select name="categorie" defaultValue={f.categorie}><option value="">Toutes</option>{Object.entries(CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+        </Field>
+        <Field label="Gravité">
+          <Select name="gravite" defaultValue={f.gravite}><option value="">Toutes</option>{Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v[2]} ({v[0]}–{v[1]})</option>)}</Select>
+        </Field>
+        <Field label="Secteur">
+          <Select name="secteur" defaultValue={f.secteur}><option value="">Tous</option>{SECTORS.map((s) => <option key={s}>{s}</option>)}</Select>
+        </Field>
+        <Field label="Source">
+          <Select name="source" defaultValue={f.source}><option value="">Toutes</option><option value="eurlex">EUR-Lex</option><option value="legifrance">Légifrance</option></Select>
+        </Field>
+        <Field label="Publié du"><Input type="date" name="du" defaultValue={f.du} /></Field>
+        <Field label="au"><Input type="date" name="au" defaultValue={f.au} /></Field>
+        <div className="flex flex-wrap items-end gap-3">
+          {org?.industry && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="mes" value="1" defaultChecked={f.mes} /> Mon secteur</label>}
+          <Button type="submit">Filtrer</Button>
+          <Link href="/radar" className="text-sm text-ink-muted underline">Réinitialiser</Link>
+        </div>
+      </form>
+
+      <p className="mb-3 text-sm text-ink-muted">{total} événement{total > 1 ? "s" : ""}{f.mes && org?.industry ? ` · secteur ${org.industry}` : ""}</p>
+
+      {events?.length ? (
+        <ul className="space-y-3">
+          {events.map((e) => {
+            const lvl = severityLevel(e.severity);
+            const src = (e.external_sources as unknown as { name: string } | null)?.name.split(" — ")[0];
+            const an = (e.impact_analyses as unknown as Array<{ score: number | null; level: string | null; status: string; match_level: string }>)?.[0];
+            return (
+              <li key={e.id}>
+                <Link href={`/radar/${e.id}`} className="block">
+                  <Card className="transition-shadow hover:shadow-[0_8px_30px_rgba(16,24,40,0.10)]">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                          <Badge color="blue">{CATEGORY_LABEL[e.category as EventCategory]}</Badge>
+                          <span>{src}</span>
+                          <span>· publié le {formatDate(e.published_at, false)}</span>
+                          {e.effective_at && <span>· effet le {formatDate(e.effective_at, false)}</span>}
+                          {e.version > 1 && <Badge color="amber">Modifié (v{e.version})</Badge>}
+                        </div>
+                        <p className="mt-2 font-medium leading-snug text-navy-900">{e.title}</p>
+                        {e.sectors.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">{e.sectors.map((s: string) => <span key={s} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">{s}</span>)}</div>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+                        <Badge color={lvl.color}>Gravité {lvl.label} · {e.severity}</Badge>
+                        {an ? (
+                          an.score === null ? <span className="text-xs text-vigilance-700">Analyse insuffisante</span>
+                          : an.match_level === "non_etablie" ? <span className="text-xs text-ink-muted">Non rapproché de vos données</span>
+                          : <span className="text-xs font-medium text-navy-900">Votre score : {an.score}/100{an.status === "confirmee" ? " · confirmé" : an.status === "ecartee" ? " · écarté" : " · à valider"}</span>
+                        ) : <span className="text-xs text-ink-muted">Non analysé</span>}
+                        <span className="text-xs text-ink-muted">Confiance {e.confidence} % · {e.classification_method === "ia" ? "IA" : "règles"}</span>
+                      </div>
+                    </div>
+                  </Card>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <EmptyState title="Aucun événement pour ces critères">
+          {profile.role === "admin" ? <Link href="/radar/sources" className="text-brand-600 underline">Lancer une collecte</Link> : "La collecte s'exécute automatiquement plusieurs fois par jour."}
+        </EmptyState>
+      )}
+
+      {total > PAGE && (
+        <nav className="mt-4 flex items-center justify-between text-sm" aria-label="Pagination">
+          {f.page > 1 ? <Link className="text-brand-600" href={href({ page: f.page - 1 })}>← Précédent</Link> : <span />}
+          <span className="text-ink-muted">Page {f.page} / {Math.ceil(total / PAGE)}</span>
+          {from + PAGE < total ? <Link className="text-brand-600" href={href({ page: f.page + 1 })}>Suivant →</Link> : <span />}
+        </nav>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,36 @@
+import "server-only";
+import { runDueChecks, runDueExternalCollections, runDueSupplierChecks } from "@/lib/pipeline/run-due";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyOverdueActions } from "@/lib/actions/overdue";
+import { reanalyzeEvents } from "@/lib/scoring/store";
+import { ENGINE_VERSION } from "@/lib/scoring/engine";
+
+/**
+ * Tâches planifiées, appelables séparément (workflows n8n) ou ensemble (`/api/cron/check`).
+ * Chacune est idempotente : la relancer ne crée ni doublon d'alerte ni doublon d'e-mail.
+ */
+export const TASKS = {
+  radar: { label: "Collecte des sources externes (EUR-Lex, Légifrance…) et analyse d'impact", run: () => runDueExternalCollections() },
+  sources: { label: "Vérification des sources suivies (détection de changements, alertes)", run: async () => { const r = await runDueChecks(); return { checked: r.length, results: r }; } },
+  fournisseurs: { label: "Santé financière des fournisseurs (Sirene, BODACC)", run: async () => { const r = await runDueSupplierChecks(); return { checked: r.length, results: r }; } },
+  retards: { label: "Notifications des actions en retard", run: () => notifyOverdueActions(createAdminClient()) },
+  maintenance: {
+    label: "Purge des compteurs anti-abus et des données expirées (durées de conservation)",
+    run: async () => {
+      const db = createAdminClient();
+      const { error: e1 } = await db.rpc("purge_rate_limits");
+      if (e1) throw new Error(e1.message);
+      const { data, error } = await db.rpc("purge_expired_data");
+      if (error) throw new Error(error.message);
+      // Après une évolution du moteur de score : recalcul des analyses produites par une version antérieure.
+      const { data: stale } = await db.from("impact_analyses").select("organization_id, event_id").lt("engine_version", ENGINE_VERSION).limit(5000);
+      const byOrg = new Map<string, string[]>();
+      (stale ?? []).forEach((r) => byOrg.set(r.organization_id, [...(byOrg.get(r.organization_id) ?? []), r.event_id]));
+      for (const [org, eventIds] of byOrg) await reanalyzeEvents(db, org, eventIds);
+      return { purged: data, reanalysed: stale?.length ?? 0 };
+    },
+  },
+} as const;
+
+export type TaskName = keyof typeof TASKS;
+export const isTaskName = (v: unknown): v is TaskName => typeof v === "string" && Object.hasOwn(TASKS, v);

@@ -1,0 +1,51 @@
+"use server";
+
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { back } from "@/lib/flash";
+import { allowByIp, TOO_MANY } from "@/lib/security/rate-limit";
+import { defaultMailer } from "@/lib/email";
+import { EMPLOYEE_RANGES, JOB_FUNCTIONS, SECTORS } from "@/lib/labels";
+
+const P = "/demande-demo";
+const opt = <T extends [string, ...string[]]>(values: T) => z.union([z.literal(""), z.enum(values)]).transform((v) => v || null);
+
+const DemoRequest = z.object({
+  full_name: z.string().trim().min(2, "Indiquez votre nom.").max(120),
+  email: z.string().trim().toLowerCase().email("Adresse e-mail invalide.").max(254),
+  company: z.string().trim().min(2, "Indiquez votre entreprise.").max(160),
+  job_function: opt(JOB_FUNCTIONS as [string, ...string[]]),
+  company_size: opt(EMPLOYEE_RANGES.map((r) => r.value) as [string, ...string[]]),
+  industry: opt(SECTORS as [string, ...string[]]),
+  message: z.string().trim().max(2000).transform((v) => v || null),
+  consent: z.literal(true, { message: "Votre accord est nécessaire pour être recontacté." }),
+});
+
+/** Demande de démonstration depuis la page publique : enregistrée côté serveur, jamais lisible par un client. */
+export async function requestDemo(formData: FormData) {
+  // Champ piège invisible : rempli uniquement par les robots.
+  if (String(formData.get("website") ?? "")) back(P, "ok", "Merci, votre demande a bien été enregistrée.");
+  const parsed = DemoRequest.safeParse({
+    full_name: formData.get("full_name"),
+    email: formData.get("email"),
+    company: formData.get("company"),
+    job_function: formData.get("job_function") ?? "",
+    company_size: formData.get("company_size") ?? "",
+    industry: formData.get("industry") ?? "",
+    message: formData.get("message") ?? "",
+    consent: formData.get("consent") === "on",
+  });
+  if (!parsed.success) back(P, "erreur", parsed.error.issues[0].message);
+  if (!(await allowByIp("demo"))) back(P, "erreur", TOO_MANY);
+
+  const { error } = await createAdminClient().from("demo_requests").insert(parsed.data);
+  if (error) back(P, "erreur", "Enregistrement impossible pour le moment. Réessayez plus tard.");
+
+  const notify = process.env.DEMO_NOTIFY_EMAIL;
+  if (notify) {
+    const d = parsed.data;
+    const text = `Nouvelle demande de démonstration\n\n${d.full_name} — ${d.company}\n${d.email}\nFonction : ${d.job_function ?? "—"} · Taille : ${d.company_size ?? "—"} · Secteur : ${d.industry ?? "—"}\n\n${d.message ?? ""}`;
+    await defaultMailer({ to: notify, subject: `[ChangeRadar] Demande de démo — ${d.company}`, text, html: `<pre style="font-family:Arial,sans-serif">${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</pre>` }).catch(() => undefined);
+  }
+  back(P, "ok", "Merci ! Votre demande est enregistrée : nous vous recontactons pour organiser la démonstration.");
+}

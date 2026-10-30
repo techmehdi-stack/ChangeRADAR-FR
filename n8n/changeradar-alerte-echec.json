@@ -1,0 +1,32 @@
+{
+  "name": "ChangeRadar — Alerte en cas d'échec",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Échec d'un workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "fromEmail": "n8n@VOTRE-DOMAINE.fr",
+        "toEmail": "exploitation@VOTRE-DOMAINE.fr",
+        "subject": "=[ChangeRadar] Échec : {{ $json.workflow.name }}",
+        "emailFormat": "text",
+        "text": "=Le workflow « {{ $json.workflow.name }} » a échoué.\n\nÉtape : {{ $json.execution.lastNodeExecuted }}\nErreur : {{ $json.execution.error.message }}\nExécution : {{ $json.execution.url }}\n\nLes tâches ChangeRadar sont idempotentes : vous pouvez relancer l'exécution sans risque de doublon.",
+        "options": {}
+      },
+      "name": "Prévenir l'exploitation",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [240, 0],
+      "credentials": { "smtp": { "name": "SMTP exploitation" } }
+    }
+  ],
+  "connections": {
+    "Échec d'un workflow": { "main": [[{ "node": "Prévenir l'exploitation", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}

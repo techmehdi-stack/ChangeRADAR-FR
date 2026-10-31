@@ -3,7 +3,7 @@ import { signOut } from "@/app/actions/auth";
 import { Logo } from "@/components/logo";
 import { SideNav, TopNav, type NavSection } from "@/components/nav-links";
 import {
-  IconAlert, IconBell, IconBuilding, IconDoc, IconGrid, IconJournal, IconList, IconLogout, IconNetwork, IconRadio, IconSearch, IconSettings, IconSparkle, IconTarget,
+  IconAlert, IconBell, IconBuilding, IconDoc, IconGrid, IconJournal, IconList, IconLogout, IconNetwork, IconRadio, IconSearch, IconSettings, IconShield, IconSparkle, IconTarget,
 } from "@/components/landing/icons";
 import { requireProfile } from "@/lib/supabase/server";
 
@@ -32,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       items: [
         { href: "/tableau-de-bord", label: "À traiter", icon: <IconGrid {...i} /> },
         { href: "/radar", label: "Tous les textes", icon: <IconTarget {...i} /> },
+        { href: "/obligations", label: "Obligations et normes", icon: <IconShield {...i} /> },
         { href: "/actions", label: "Actions", badge: openActions ?? 0, icon: <IconList {...i} /> },
         { href: "/reporting", label: "Rapports", icon: <IconDoc {...i} /> },
       ],

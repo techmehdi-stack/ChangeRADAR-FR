@@ -8,6 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "verify:sources": "vitest run --mode verify",
+    "verify:obligations": "node scripts/verify-obligations.mjs",
     "seed:demo": "node --env-file=.env.local scripts/seed-demo.mjs",
     "seed:demo:plasturgie": "node --env-file=.env.local scripts/seed-demo.mjs plasturgie",
     "test": "vitest run",

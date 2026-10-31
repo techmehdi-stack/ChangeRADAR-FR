@@ -1,0 +1,13 @@
+[
+  { "id": "duerp", "code": "Code du travail", "article": "R4121-1", "expect": "document unique" },
+  { "id": "entretien_parcours", "code": "Code du travail", "article": "L6315-1", "expect": "entretien de parcours professionnel tous les quatre ans" },
+  { "id": "cse", "code": "Code du travail", "article": "L2311-2", "expect": "au moins onze salaries" },
+  { "id": "oeth", "code": "Code du travail", "article": "L5212-1", "expect": "au moins vingt salaries" },
+  { "id": "reglement_interieur", "code": "Code du travail", "article": "L1311-2", "expect": "au moins cinquante salaries" },
+  { "id": "index_egalite", "code": "Code du travail", "article": "L1142-8", "expect": "au moins cinquante salaries" },
+  { "id": "participation", "code": "Code du travail", "article": "L3322-2", "expect": "au moins cinquante salaries" },
+  { "id": "referent_harcelement", "code": "Code du travail", "article": "L1153-5-1", "expect": "au moins deux cent cinquante salaries" },
+  { "id": "beges", "code": "Code de l'environnement", "article": "L229-25", "expect": "plus de cinq cents personnes" },
+  { "id": "audit_energetique", "code": "Code de l'énergie", "article": "L233-1", "expect": "2 75 gigawattheures" },
+  { "id": "icpe", "code": "Code de l'environnement", "article": "L511-2", "expect": "enregistrement" }
+]

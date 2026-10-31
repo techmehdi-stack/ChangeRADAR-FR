@@ -3,7 +3,7 @@ import { signOut } from "@/app/actions/auth";
 import { Logo } from "@/components/logo";
 import { SideNav, TopNav, type NavSection } from "@/components/nav-links";
 import {
-  IconAlert, IconBell, IconBuilding, IconDoc, IconGrid, IconJournal, IconList, IconLogout, IconNetwork, IconRadio, IconSearch, IconSettings, IconShield, IconSparkle, IconTarget,
+  IconAlert, IconBell, IconChart, IconBuilding, IconDoc, IconGrid, IconJournal, IconList, IconLogout, IconNetwork, IconRadio, IconSearch, IconSettings, IconShield, IconSparkle, IconTarget,
 } from "@/components/landing/icons";
 import { requireProfile } from "@/lib/supabase/server";
 
@@ -40,6 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     {
       title: "Achats et fournisseurs",
       items: [
+        { href: "/matieres", label: "Prix des matières", icon: <IconChart {...i} /> },
         { href: "/donnees", label: "Mes données d'achats", icon: <IconDoc {...i} /> },
         { href: "/cartographie", label: "Cartographie", icon: <IconNetwork {...i} /> },
         { href: "/fournisseurs", label: "Fournisseurs", badge: watched ?? 0, icon: <IconBuilding {...i} /> },

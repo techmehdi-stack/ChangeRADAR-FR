@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultMailer, type Email, type Mailer } from "@/lib/email";
 import { deadlineLabel, loadPriorities, type Priorities } from "@/lib/priorities";
+import { loadMaterialViews, matchMaterials, purchaseTermsOf, recentStrongMoves } from "@/lib/prices/store";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -15,7 +16,10 @@ export function isoWeek(d: Date): string {
 }
 
 /** Résumé hebdomadaire (fonction pure, testée) : texte brut et HTML sobre, sans image ni traceur. */
-export function digestEmail(p: { to: string; org: string; week: string; prio: Priorities; overdue: number; appUrl: string; now?: Date }): Email {
+type Move = { label: string; pct3: number; period: string };
+const moveText = (m: Move) => `${m.label} : ${m.pct3 > 0 ? "+" : ""}${m.pct3.toLocaleString("fr-FR")} % sur 3 mois`;
+
+export function digestEmail(p: { to: string; org: string; week: string; prio: Priorities; overdue: number; appUrl: string; now?: Date; materials?: Move[] }): Email {
   const now = p.now ?? new Date();
   const line = (i: Priorities["now"][number]) => {
     const d = deadlineLabel(i.effectiveAt, now);
@@ -32,6 +36,7 @@ export function digestEmail(p: { to: string; org: string; week: string; prio: Pr
     now3.length ? "À TRAITER" : "Rien d'urgent cette semaine.",
     ...now3.flatMap((x, n) => [`${n + 1}. ${x.title}`, x.why ? `   Pourquoi vous : ${x.why}` : "", x.todo ? `   À faire : ${x.todo}` : "", `   ${x.url}`].filter(Boolean)),
     ...(watch.length ? ["", "À SURVEILLER", ...watch.map((x) => `- ${x.title}`)] : []),
+    ...(p.materials?.length ? ["", "PRIX DES MATIÈRES (INSEE)", ...p.materials.map((m) => `- ${moveText(m)}`), `${p.appUrl}/matieres`] : []),
     ...(p.overdue ? ["", `${p.overdue} action${p.overdue > 1 ? "s" : ""} en retard : ${p.appUrl}/actions`] : []),
     "",
     `Tableau de bord : ${p.appUrl}/tableau-de-bord`,
@@ -44,6 +49,7 @@ export function digestEmail(p: { to: string; org: string; week: string; prio: Pr
 <h2 style="font-size:17px">${now3.length ? "À traiter" : "Rien d'urgent cette semaine"}</h2>
 ${now3.length ? `<ol style="padding-left:18px">${now3.map(block).join("")}</ol>` : ""}
 ${watch.length ? `<h3 style="font-size:15px">À surveiller</h3><ul style="padding-left:18px">${watch.map((x) => `<li><a href="${esc(x.url)}" style="color:#0a1633">${esc(x.title)}</a></li>`).join("")}</ul>` : ""}
+${p.materials?.length ? `<h3 style="font-size:15px">Prix des matières (INSEE)</h3><ul style="padding-left:18px">${p.materials.map((m) => `<li>${esc(moveText(m))}</li>`).join("")}</ul><p><a href="${esc(p.appUrl)}/matieres">Voir mes matières</a></p>` : ""}
 ${p.overdue ? `<p><a href="${esc(p.appUrl)}/actions">${p.overdue} action${p.overdue > 1 ? "s" : ""} en retard</a></p>` : ""}
 <p><a href="${esc(p.appUrl)}/tableau-de-bord">Ouvrir le tableau de bord</a></p>
 <p style="font-size:12px;color:#71717a">Synthèse informative, à vérifier dans le texte officiel ; ne constitue pas un conseil juridique. <a href="${esc(p.appUrl)}/parametres" style="color:#71717a">Ne plus recevoir ce résumé</a>.</p></div>`;
@@ -57,7 +63,7 @@ ${p.overdue ? `<p><a href="${esc(p.appUrl)}/actions">${p.overdue} action${p.over
 export async function runWeeklyDigest(db: SupabaseClient, mailer: Mailer = defaultMailer, appUrl = process.env.APP_URL ?? "http://localhost:3000", now = new Date()) {
   const week = isoWeek(now);
   const since = new Date(now.getTime() - 7 * 86_400_000).toISOString().slice(0, 10);
-  const { data: orgs, error } = await db.from("organizations").select("id, name").neq("subscription_status", "expire").limit(10000);
+  const { data: orgs, error } = await db.from("organizations").select("id, name, industry").neq("subscription_status", "expire").limit(10000);
   if (error) throw new Error(error.message);
   let sent = 0;
   let skipped = 0;
@@ -65,7 +71,8 @@ export async function runWeeklyDigest(db: SupabaseClient, mailer: Mailer = defau
     const prio = await loadPriorities(db, { orgId: org.id, since });
     const { count: overdue } = await db.from("action_plans").select("id", { count: "exact", head: true }).eq("organization_id", org.id)
       .in("status", ["a_traiter", "en_cours", "en_attente"]).lt("due_date", now.toISOString().slice(0, 10));
-    if (!prio.now.length && !prio.watch.length && !overdue) {
+    const materials = recentStrongMoves(await loadMaterialViews(db, matchMaterials(await purchaseTermsOf(db, org.id), org.industry)), since);
+    if (!prio.now.length && !prio.watch.length && !overdue && !materials.length) {
       skipped += 1;
       continue;
     }
@@ -81,7 +88,7 @@ export async function runWeeklyDigest(db: SupabaseClient, mailer: Mailer = defau
       const u = wanted.find((x) => x.id === c.user_id);
       if (!u) continue;
       try {
-        await mailer(digestEmail({ to: u.email, org: org.name, week, prio, overdue: overdue ?? 0, appUrl, now }));
+        await mailer(digestEmail({ to: u.email, org: org.name, week, prio, overdue: overdue ?? 0, appUrl, now, materials }));
         sent += 1;
       } catch (e) {
         console.error("[résumé] e-mail impossible :", (e as Error).message);

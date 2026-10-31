@@ -8,13 +8,27 @@ import { purgeExpiredTrials } from "@/lib/organization-purge";
 import { ENGINE_VERSION } from "@/lib/scoring/engine";
 import { refreshPublicProfiles } from "@/lib/company/refresh";
 import { runWeeklyDigest } from "@/lib/digest";
+import { collectPrices } from "@/lib/prices/store";
 
 /**
  * Tâches planifiées, appelables séparément (workflows n8n) ou ensemble (`/api/cron/check`).
  * Chacune est idempotente : la relancer ne crée ni doublon d'alerte ni doublon d'e-mail.
  */
 export const TASKS = {
-  radar: { label: "Collecte des sources externes (EUR-Lex, Légifrance…) et analyse d'impact", run: () => runDueExternalCollections() },
+  radar: {
+    label: "Collecte des sources externes (EUR-Lex, Légifrance…), analyse d'impact et prix des matières (INSEE)",
+    run: async () => {
+      const collections = await runDueExternalCollections();
+      // Prix des matières : une fois par jour au plus ; une erreur INSEE n'empêche pas la veille réglementaire.
+      let prices: unknown;
+      try {
+        prices = await collectPrices(createAdminClient());
+      } catch (e) {
+        prices = { error: (e as Error).message };
+      }
+      return { collections, prices };
+    },
+  },
   sources: { label: "Vérification des sources suivies (détection de changements, alertes)", run: async () => { const r = await runDueChecks(); return { checked: r.length, results: r }; } },
   fournisseurs: { label: "Santé financière des fournisseurs (Sirene, BODACC)", run: async () => { const r = await runDueSupplierChecks(); return { checked: r.length, results: r }; } },
   retards: { label: "Notifications des actions en retard", run: () => notifyOverdueActions(createAdminClient()) },

@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { Badge, Card, PageHeader } from "@/components/ui";
+import { requireProfile } from "@/lib/supabase/server";
+import { MATERIALS, inseeSeriesUrl } from "@/lib/prices/catalog";
+import { ALERT_PCT, loadMaterialViews, matchMaterials, purchaseTermsOf, type MaterialView } from "@/lib/prices/store";
+
+export const metadata = { title: "Prix des matières" };
+
+const num = (v: number) => v.toLocaleString("fr-FR", { maximumFractionDigits: v >= 1000 ? 0 : 1 });
+const month = (p: string | null) => (p ? new Date(`${p}T00:00:00Z`).toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }) : "—");
+
+/** Variation : une hausse renchérit vos achats (rouge), une baisse les allège (vert). */
+function Change({ label, pct }: { label: string; pct: number | null }) {
+  if (pct === null) return <span className="text-xs text-ink-muted">{label} : —</span>;
+  const strong = Math.abs(pct) >= ALERT_PCT;
+  const tone = pct > 0 ? (strong ? "text-risk-700 font-semibold" : "text-risk-700") : pct < 0 ? (strong ? "text-positive-700 font-semibold" : "text-positive-700") : "text-ink-muted";
+  return <span className={`text-xs ${tone}`}>{label} : {pct > 0 ? "+" : ""}{pct.toLocaleString("fr-FR")} %</span>;
+}
+
+/** Courbe des 24 derniers mois, sans axe (tendance seulement ; les valeurs exactes sont écrites à côté). */
+function Sparkline({ points, label }: { points: MaterialView["points"]; label: string }) {
+  const pts = points.slice(-24);
+  if (pts.length < 2) return null;
+  const vals = pts.map((p) => p.value);
+  const min = Math.min(...vals), max = Math.max(...vals), w = 160, h = 40;
+  const xy = pts.map((p, i) => `${((i / (pts.length - 1)) * w).toFixed(1)},${(h - 4 - ((p.value - min) / (max - min || 1)) * (h - 8)).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={`${label} : de ${num(vals[0])} à ${num(vals.at(-1)!)} sur ${pts.length} mois`} className="text-navy-700">
+      <polyline points={xy} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function MaterialCard({ v }: { v: MaterialView }) {
+  const s = v.series;
+  return (
+    <Card className="h-full">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{v.material.group} · {v.material.kind === "cours" ? "cours mondial" : "prix France, base 100 en 2021"}</p>
+          <h3 className="font-semibold text-navy-900">{v.material.label}</h3>
+        </div>
+        {v.variation.pct3 !== null && Math.abs(v.variation.pct3) >= ALERT_PCT && <Badge color={v.variation.pct3 > 0 ? "red" : "green"}>{v.variation.pct3 > 0 ? "Forte hausse" : "Forte baisse"}</Badge>}
+      </div>
+      {s?.lastValue != null ? (
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-2xl font-semibold tabular-nums text-navy-900">{num(s.lastValue)}</p>
+            <p className="text-xs text-ink-muted">{month(s.lastPeriod)}</p>
+            <p className="mt-1 flex gap-3"><Change label="3 mois" pct={v.variation.pct3} /><Change label="12 mois" pct={v.variation.pct12} /></p>
+          </div>
+          <Sparkline points={v.points} label={v.material.label} />
+        </div>
+      ) : <p className="mt-3 text-sm text-ink-muted">Série pas encore collectée.</p>}
+      <p className="mt-3 text-xs text-ink-muted">{v.reason}</p>
+      <p className="mt-1 text-[11px] text-ink-muted">
+        Source : <a href={inseeSeriesUrl(v.material.idbank)} target="_blank" rel="noopener noreferrer" className="underline">INSEE, série {v.material.idbank}</a>{s?.stopped ? " — série arrêtée par l'INSEE" : ""}
+      </p>
+    </Card>
+  );
+}
+
+export default async function MaterialsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const showAll = sp.toutes === "1";
+  const { supabase } = await requireProfile();
+  const { data: org } = await supabase.from("organizations").select("industry").single();
+  const terms = await purchaseTermsOf(supabase);
+  const matches = showAll ? MATERIALS.map((m) => ({ material: m, reason: "Catalogue complet", via: "secteur" as const })) : matchMaterials(terms, org?.industry ?? null);
+  const views = (await loadMaterialViews(supabase, matches)).sort((a, b) => Math.abs(b.variation.pct3 ?? 0) - Math.abs(a.variation.pct3 ?? 0));
+  const viaPurchases = matches.some((m) => m.via === "achats");
+
+  return (
+    <>
+      <PageHeader title="Prix des matières" description="Cours mondiaux et prix de production publiés chaque mois par l'INSEE, pour les matières qui pèsent sur vos achats." />
+      <p className="mb-6 rounded-lg bg-slate-50 px-4 py-3 text-sm text-ink-muted">
+        {showAll ? "Toutes les matières suivies par ChangeRadar." : viaPurchases
+          ? "Matières reconnues dans vos familles d'achats, articles et fournisseurs."
+          : <>Matières courantes de votre secteur{org?.industry ? ` (${org.industry})` : ""}. <Link href="/donnees/importer" className="text-brand-600 underline">Importez vos familles d&apos;achats</Link> pour ne suivre que les vôtres.</>}
+        {" "}Les indices donnent une tendance, pas le prix négocié avec vos fournisseurs. Une variation de plus de {ALERT_PCT} % sur 3 mois est signalée dans le résumé du lundi.
+        {" "}{showAll ? <Link href="/matieres" className="text-brand-600 underline">Revenir à mes matières</Link> : <Link href="/matieres?toutes=1" className="text-brand-600 underline">Voir toutes les matières ({MATERIALS.length})</Link>}
+      </p>
+      {views.length ? (
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{views.map((v) => <li key={v.material.id}><MaterialCard v={v} /></li>)}</ul>
+      ) : <p className="text-sm text-ink-muted">Renseignez votre secteur dans Paramètres, ou importez vos familles d&apos;achats, pour voir les matières qui vous concernent.</p>}
+    </>
+  );
+}

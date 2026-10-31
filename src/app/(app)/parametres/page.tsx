@@ -9,6 +9,11 @@ import { COUNTRIES, COUNTRY_LABEL, EMPLOYEE_RANGES, JOB_FUNCTIONS, SECTORS, form
 
 export const metadata = { title: "Paramètres" };
 
+const PROFILE_FIELD_LABEL: Record<string, string> = {
+  industry: "Secteur", employee_count: "Effectif", idcc: "Convention collective", tax_regime: "Régime fiscal", icpe: "Installations classées",
+  transport_activity: "Transport", hazardous_substances: "Substances dangereuses", egapro: "Index égalité", bilan_ges: "Bilan GES",
+};
+
 export default async function SettingsPage({ searchParams }: { searchParams: Search }) {
   const { error, ok } = await readFlash(searchParams);
   // Accessible après l'essai : export et suppression des données (RGPD).
@@ -53,7 +58,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
                 <option value="critique">Critique uniquement</option>
               </Select>
             </Field>
-            <p className="text-xs text-zinc-500">Le résumé quotidien ou hebdomadaire (digest) est prévu dans une prochaine version.</p>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="weekly_digest" defaultChecked={prefs.weekly_digest !== false} className="mt-1" />
+              <span>Recevoir le résumé du lundi<span className="block text-xs text-zinc-500">Un seul e-mail par semaine : ce qui est à traiter, puis à surveiller. Aucun envoi s&apos;il n&apos;y a rien de nouveau.</span></span>
+            </label>
             <Button type="submit">Enregistrer</Button>
           </form>
           <div className="mt-6 space-y-3 border-t border-zinc-100 pt-4">
@@ -101,6 +109,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
         <Card className="lg:col-span-2" id="profil">
           <h2 className="mb-1 font-semibold">Profil de veille</h2>
           <p className="mb-4 text-sm text-ink-muted">Ces critères permettent de ne retenir que les textes qui s&apos;appliquent vraiment à votre entreprise, en expliquant pourquoi. L&apos;effectif se règle dans la carte « Organisation ».</p>
+          {org?.siren && (
+            <div className="mb-5 rounded-lg bg-slate-50 p-3 text-xs text-zinc-600">
+              <p className="font-medium text-zinc-800">Pré-rempli depuis les registres publics (SIREN {org.siren}){org.profile_refreshed_at ? `, mis à jour le ${formatDate(org.profile_refreshed_at, false)}` : ""}. Mise à jour automatique chaque mois ; une valeur que vous modifiez n&apos;est jamais écrasée.</p>
+              <ul className="mt-1 space-y-0.5">
+                {Object.entries((org.public_profile?.sources ?? {}) as Record<string, { source: string; certainty: string }>).map(([k, v]) => (
+                  <li key={k}>{PROFILE_FIELD_LABEL[k] ?? k} : {v.source}{v.certainty === "deduite" ? " (déduit, à confirmer)" : ""}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <form action={updateWatchProfile} className="grid gap-6 lg:grid-cols-2">
             <fieldset disabled={!isAdmin}>
               <legend className="mb-2 text-sm font-medium text-zinc-800">Thèmes suivis</legend>

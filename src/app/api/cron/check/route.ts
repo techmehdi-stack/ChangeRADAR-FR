@@ -13,7 +13,9 @@ export async function GET(request: Request) {
   if (!isCronAuthorized(request)) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   const out: Record<string, unknown> = {};
   let failed = false;
-  for (const name of ["maintenance", "sources", "fournisseurs", "radar", "retards"] as const) {
+  // Le résumé hebdomadaire part au premier passage du lundi (une fois par semaine ISO, voir lib/digest).
+  const names = ["maintenance", "sources", "fournisseurs", "radar", "retards", ...(new Date().getUTCDay() === 1 ? (["resume"] as const) : [])] as const;
+  for (const name of names) {
     try {
       out[name] = await TASKS[name].run();
     } catch (e) {

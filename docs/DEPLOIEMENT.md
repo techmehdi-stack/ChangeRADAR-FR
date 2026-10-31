@@ -65,7 +65,8 @@ Deux options, aux résultats équivalents (toutes les tâches sont idempotentes)
 - **Vercel Cron** (par défaut) : `vercel.json` appelle `GET /api/cron/check` chaque jour à 6 h UTC, avec le
   `CRON_SECRET` comme jeton. L'offre gratuite de Vercel est limitée à un cron par jour.
 - **n8n** (recommandé en production) : importez les workflows du dossier [`n8n/`](../n8n/README.md). Ils proposent
-  une collecte toutes les 6 heures, les retards chaque matin, une maintenance nocturne et une alerte en cas d'échec.
+  une collecte toutes les 6 heures, les retards chaque matin, une maintenance nocturne, le résumé du lundi
+  (`/api/tasks/resume`) et une alerte en cas d'échec.
   Retirez alors la planification de `vercel.json`.
 
 Vérification manuelle :

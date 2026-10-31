@@ -11,7 +11,8 @@ import { PROFILE_RECOMMENDATION, hasProfileData, matchProfile } from "./profile"
 // v4 : rapprochement par le profil de veille (thèmes suivis, effectif, convention collective, ICPE…).
 // v5 : conventions collectives (KALI) et doctrine fiscale (BOFiP) rapprochées par le profil seulement ;
 //      convention identifiée par son IDCC quand le texte le cite ; accord non étendu en « forte ».
-export const ENGINE_VERSION = 5;
+// v6 : seuils d'effectif écrits en toutes lettres ; fichiers de l'administration exclus du droit des affaires.
+export const ENGINE_VERSION = 6;
 
 /** Sources dont l'applicabilité ne dépend que du profil (voir matchEntities). */
 const PROFILE_ONLY_SOURCES = new Set(["kali", "bofip"]);

@@ -17,12 +17,14 @@ export async function updateProfile(formData: FormData) {
       full_name: z.string().trim().max(120),
       job_function: z.union([z.literal(""), z.enum(JOB_FUNCTIONS as [string, ...string[]])]),
       email_alerts: z.boolean(),
+      weekly_digest: z.boolean(),
       min_severity: z.enum(["info", "important", "critique"]),
     })
     .safeParse({
       full_name: formData.get("full_name") ?? "",
       job_function: formData.get("job_function") ?? "",
       email_alerts: formData.get("email_alerts") === "on",
+      weekly_digest: formData.get("weekly_digest") === "on",
       min_severity: formData.get("min_severity"),
     });
   if (!parsed.success) back(P, "erreur", "Valeurs invalides.");
@@ -32,7 +34,7 @@ export async function updateProfile(formData: FormData) {
     .update({
       full_name: parsed.data.full_name || null,
       job_function: parsed.data.job_function || null,
-      notification_preferences: { email_alerts: parsed.data.email_alerts, min_severity: parsed.data.min_severity },
+      notification_preferences: { email_alerts: parsed.data.email_alerts, weekly_digest: parsed.data.weekly_digest, min_severity: parsed.data.min_severity },
     })
     .eq("id", user.id);
   if (error) back(P, "erreur", error.message);

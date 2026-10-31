@@ -75,10 +75,10 @@ describe("secrets jamais exposés au navigateur (CDC §7)", () => {
 describe("workflows n8n livrés", () => {
   const dir = path.resolve("n8n");
   const workflows = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => ({ f, w: JSON.parse(readFileSync(path.join(dir, f), "utf8")) }));
-  const TASK_NAMES = ["radar", "sources", "fournisseurs", "retards", "maintenance"];
+  const TASK_NAMES = ["radar", "sources", "fournisseurs", "retards", "maintenance", "resume"];
 
-  it("4 workflows, inactifs à l'import, liaisons vers des nœuds existants", () => {
-    expect(workflows).toHaveLength(4);
+  it("5 workflows, inactifs à l'import, liaisons vers des nœuds existants", () => {
+    expect(workflows).toHaveLength(5);
     for (const { f, w } of workflows) {
       expect(w.active, f).toBe(false);
       const names = new Set(w.nodes.map((n: { name: string }) => n.name));

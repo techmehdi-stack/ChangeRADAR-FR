@@ -1,0 +1,34 @@
+{
+  "name": "ChangeRadar — Résumé hebdomadaire (lundi matin)",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "cronExpression", "expression": "30 7 * * 1" }] } },
+      "name": "Lundi à 7 h 30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://VOTRE-DOMAINE.fr/api/tasks/resume",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 600000 }
+      },
+      "name": "Envoyer le résumé",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": { "httpHeaderAuth": { "name": "ChangeRadar CRON_SECRET" } }
+    }
+  ],
+  "connections": {
+    "Lundi à 7 h 30": { "main": [[{ "node": "Envoyer le résumé", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Europe/Paris" },
+  "active": false
+}

@@ -57,7 +57,15 @@ export const IDCC_NAMES: Record<number, string> = {
   3248: "métallurgie",
 };
 
-function travail({ folded, profile }: Ctx): MatchedEntity | null {
+/** Seuils écrits en toutes lettres (constaté : « entreprises de moins de deux cent cinquante salariés »). */
+const NUMBER_WORDS: Array<[RegExp, string]> = [
+  [/\bdeux cent cinquante\b/g, "250"], [/\btrois cents\b/g, "300"], [/\bcinq cents\b/g, "500"], [/\bdeux mille\b/g, "2000"],
+  [/\bmille\b/g, "1000"], [/\bcent\b/g, "100"], [/\bcinquante\b/g, "50"], [/\bvingt\b/g, "20"], [/\bonze\b/g, "11"],
+];
+export const numbersInWords = (folded: string) => NUMBER_WORDS.reduce((t, [r, n]) => t.replace(r, n), folded);
+
+function travail({ folded: raw, profile }: Ctx): MatchedEntity | null {
+  const folded = numbersInWords(raw);
   const range = employeeRange(profile.employeeCount);
   if (!range) return null;
   const collective = /convention collective|accord(s)? (de branche|regionaux|regional|territorial|national|professionnel)|avenant/.test(folded);
@@ -127,6 +135,8 @@ function transport({ folded, profile }: Ctx): MatchedEntity | null {
 }
 
 function juridique({ folded }: Ctx): MatchedEntity | null {
+  // Fichiers de l'administration (constaté : « traitement … dénommé SISPoPP », politique pénale) : pas une règle pour les entreprises.
+  if (/\b(creation d un traitement|traitement automatise de donnees a caractere personnel denomme)\b/.test(folded)) return null;
   const t = has(folded, ["code de commerce", "droit des societes", "societes commerciales", "procedure collective", "entreprises en difficulte", "delais de paiement", "donnees a caractere personnel", "registre du commerce"]);
   return t ? entity("juridique", "entreprise", "toute entreprise", "droit des affaires", "potentielle", `Texte de droit des affaires (« ${t} ») applicable aux entreprises ; à vérifier.`) : null;
 }

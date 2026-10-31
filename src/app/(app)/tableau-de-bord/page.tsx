@@ -8,6 +8,8 @@ import { readFlash, type Search } from "@/lib/flash";
 import { ALERT_STATUS, RUN_RESULT, SEVERITY, formatDate, type AlertStatus } from "@/lib/labels";
 import { ACTION_STATUS, isOverdue } from "@/lib/impact/labels";
 import { GettingStarted } from "@/components/getting-started";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { deadlineLabel, loadPriorities, type Priorities, type PriorityItem } from "@/lib/priorities";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -24,18 +26,72 @@ function Kpi({ icon, tone, label, value, hint, href }: { icon: ReactNode; tone: 
   );
 }
 
+const LEVEL_DOT: Record<string, string> = { critique: "bg-risk-500", eleve: "bg-vigilance-500", modere: "bg-brand-600" };
+const LEVEL_LABEL: Record<string, string> = { critique: "Critique", eleve: "Élevé", modere: "Modéré" };
+
+function PriorityRow({ i, compact = false }: { i: PriorityItem; compact?: boolean }) {
+  const deadline = deadlineLabel(i.effectiveAt);
+  return (
+    <li>
+      <Link href={`/radar/${i.eventId}`} className="-mx-2 flex gap-3 rounded-lg px-2 py-3 hover:bg-slate-50">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white ${LEVEL_DOT[i.level]}`} title={`Score ${i.score}/100 · ${LEVEL_LABEL[i.level]}`}>{i.score}</span>
+        <span className="min-w-0 flex-1 text-sm">
+          <span className="line-clamp-2 font-medium text-navy-900">{i.title}</span>
+          {!compact && i.why && <span className="mt-1 block text-zinc-700"><span className="font-medium">Pourquoi vous : </span>{i.why}</span>}
+          {!compact && i.todo && <span className="mt-0.5 block text-zinc-700"><span className="font-medium">À faire : </span>{i.todo}{deadline ? ` — ${deadline.toLowerCase()}` : ""}</span>}
+          {compact && i.why && <span className="mt-0.5 line-clamp-1 block text-xs text-ink-muted">{i.why}</span>}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function PrioritiesPanel({ p, discarded, analysed, pending }: { p: Priorities; discarded: number; analysed: number; pending: boolean }) {
+  return (
+    <section aria-labelledby="a-traiter" className="mb-6 grid gap-6 lg:grid-cols-3">
+      <Card className="lg:col-span-2">
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="a-traiter" className="font-semibold text-navy-900">À traiter maintenant</h2>
+          <Link href="/radar" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline">Tout le Radar <IconArrow width={14} height={14} /></Link>
+        </div>
+        <p className="text-xs text-ink-muted">Textes élevés ou critiques qui vous concernent directement, du plus urgent au moins urgent.</p>
+        {p.now.length ? (
+          <ol className="mt-2 divide-y divide-slate-100">{p.now.map((i) => <PriorityRow key={i.analysisId} i={i} />)}</ol>
+        ) : pending ? (
+          <p className="mt-4 text-sm text-ink-muted">Rien d&apos;urgent parmi les textes déjà examinés ; l&apos;analyse continue.</p>
+        ) : (
+          <p className="mt-4 rounded-lg bg-positive-50 px-3 py-3 text-sm text-positive-700">Rien d&apos;urgent : aucun texte élevé ou critique ne vous concerne directement pour le moment.</p>
+        )}
+      </Card>
+      <Card>
+        <h2 className="font-semibold text-navy-900">À surveiller</h2>
+        <p className="text-xs text-ink-muted">Applicabilité à confirmer ou enjeu modéré.</p>
+        {p.watch.length ? <ol className="mt-2 divide-y divide-slate-100">{p.watch.map((i) => <PriorityRow key={i.analysisId} i={i} compact />)}</ol> : <p className="mt-3 text-sm text-ink-muted">Rien à signaler.</p>}
+        <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-ink-muted">
+          {analysed} texte{analysed > 1 ? "s" : ""} examiné{analysed > 1 ? "s" : ""} ; {discarded} écarté{discarded > 1 ? "s" : ""} car sans lien établi avec votre entreprise. Les liens plus lointains (secteur, employeur en général) restent consultables dans le <Link href="/radar" className="text-brand-600 underline">Radar</Link>.
+        </p>
+      </Card>
+    </section>
+  );
+}
+
 export default async function DashboardPage({ searchParams }: { searchParams: Search }) {
   const { error, ok } = await readFlash(searchParams);
   const { supabase, profile } = await requireProfile();
   const since = new Date(Date.now() - 8 * 7 * 86_400_000).toISOString();
 
   const since30 = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-  const [events30, risks, exposedRows, topRisks] = await Promise.all([
+  const [events30, risks, exposedRows, priorities, analysed, discarded] = await Promise.all([
     supabase.from("external_events").select("id", { count: "exact", head: true }).gte("published_at", since30),
     supabase.from("impact_analyses").select("id", { count: "exact", head: true }).in("level", ["eleve", "critique"]).neq("match_level", "non_etablie").neq("status", "ecartee"),
     supabase.from("impact_entities").select("entity_id, impact_analyses!inner(status)").eq("entity_type", "supplier").in("match_confidence", ["exacte", "forte"]).neq("impact_analyses.status", "ecartee").limit(5000),
-    supabase.from("impact_analyses").select("id, score, level, match_level, status, event_id, external_events!inner(title)").neq("match_level", "non_etablie").neq("status", "ecartee").not("score", "is", null).order("score", { ascending: false }).limit(5),
+    loadPriorities(supabase),
+    supabase.from("impact_analyses").select("id", { count: "exact", head: true }),
+    supabase.from("impact_analyses").select("id", { count: "exact", head: true }).or("match_level.eq.non_etablie,status.eq.ecartee"),
   ]);
+  const { data: orgRow } = await supabase.from("organizations").select("siren, public_profile").single();
+  // Espace créé depuis le nom de l'entreprise : analyse initiale lancée en arrière-plan, pas encore terminée.
+  const pending = (analysed.count ?? 0) === 0 || (!!orgRow?.siren && !orgRow.public_profile?.initial_analysis_at);
   const exposedSuppliers = new Set((exposedRows.data ?? []).map((r) => r.entity_id)).size;
 
   const [activeSources, newAlerts, toReview, alerts, runs, suppliers, actions, nodes, recentAlertDates] = await Promise.all([
@@ -63,10 +119,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
       <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-navy-900 sm:text-3xl">Bonjour{firstName ? ` ${firstName}` : ""}</h1>
-          <p className="mt-1 text-sm text-zinc-600">Voici les derniers changements détectés sur vos sources et vos fournisseurs.</p>
+          <p className="mt-1 text-sm text-zinc-600">D&apos;abord ce qui demande votre attention, puis le reste de votre veille.</p>
         </div>
         <ButtonLink href="/sources/nouvelle">+ Ajouter une source</ButtonLink>
       </div>
+
+      {pending && (
+        <Card className="mb-6">
+          <AutoRefresh seconds={8} />
+          <h2 className="font-semibold text-navy-900">Analyse de votre veille en cours…</h2>
+          <p className="mt-1 text-sm text-ink-muted">Nous passons en revue les textes officiels des 90 derniers jours selon votre profil ({analysed.count ?? 0} déjà examinés). Cette page se met à jour toute seule.</p>
+        </Card>
+      )}
+      {(analysed.count ?? 0) > 0 && <PrioritiesPanel p={priorities} discarded={discarded.count ?? 0} analysed={analysed.count ?? 0} pending={pending} />}
 
       <GettingStarted supabase={supabase} />
 
@@ -77,30 +142,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
         <Kpi icon={<IconList width={20} height={20} />} tone="bg-brand-50 text-navy-900" label="Actions ouvertes" value={openActions.length} hint={overdue ? `${overdue} en retard` : undefined} href="/actions" />
         <Kpi icon={<IconNetwork width={20} height={20} />} tone="bg-positive-50 text-positive-700" label="Fournisseurs sous vigilance" value={vig.alerte + vig.surveiller} hint={`${suppliers.data?.length ?? 0} surveillés · ${nodes.count ?? 0} éléments cartographiés`} href="/fournisseurs" />
       </div>
-
-      <Card className="mt-6">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-navy-900">Risques prioritaires</h2>
-          <Link href="/radar" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline">Ouvrir le Radar <IconArrow width={14} height={14} /></Link>
-        </div>
-        {topRisks.data?.length ? (
-          <ol className="divide-y divide-slate-100">
-            {topRisks.data.map((r) => (
-              <li key={r.id}>
-                <Link href={`/radar/${r.event_id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-slate-50">
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white ${r.level === "critique" ? "bg-risk-500" : r.level === "eleve" ? "bg-vigilance-500" : r.level === "modere" ? "bg-brand-600" : "bg-slate-400"}`}>{r.score}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-1 text-sm font-medium text-navy-900">{(r.external_events as unknown as { title: string }).title}</span>
-                    <span className="text-xs text-ink-muted">Correspondance {r.match_level} · {r.status === "confirmee" ? "confirmée" : "à valider"}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="text-sm text-ink-muted">Aucun risque rapproché de vos données. <Link href="/donnees/importer" className="text-brand-600 underline">Importez vos données internes</Link> pour mesurer votre exposition.</p>
-        )}
-      </Card>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">

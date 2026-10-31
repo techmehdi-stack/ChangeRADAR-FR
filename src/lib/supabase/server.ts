@@ -29,7 +29,7 @@ export type Profile = {
   full_name: string | null;
   job_function: string | null;
   role: "admin" | "member";
-  notification_preferences: { email_alerts: boolean; min_severity: "info" | "important" | "critique" };
+  notification_preferences: { email_alerts: boolean; weekly_digest?: boolean; min_severity: "info" | "important" | "critique" };
 };
 
 /**

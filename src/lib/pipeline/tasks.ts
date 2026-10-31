@@ -6,6 +6,8 @@ import { reanalyzeEvents } from "@/lib/scoring/store";
 import { runTrialMaintenance } from "@/lib/trial";
 import { purgeExpiredTrials } from "@/lib/organization-purge";
 import { ENGINE_VERSION } from "@/lib/scoring/engine";
+import { refreshPublicProfiles } from "@/lib/company/refresh";
+import { runWeeklyDigest } from "@/lib/digest";
 
 /**
  * Tâches planifiées, appelables séparément (workflows n8n) ou ensemble (`/api/cron/check`).
@@ -31,9 +33,12 @@ export const TASKS = {
       const byOrg = new Map<string, string[]>();
       (stale ?? []).forEach((r) => byOrg.set(r.organization_id, [...(byOrg.get(r.organization_id) ?? []), r.event_id]));
       for (const [org, eventIds] of byOrg) await reanalyzeEvents(db, org, eventIds);
-      return { purged: data, trial, purgedAfterTrial, reanalysed: stale?.length ?? 0 };
+      // Profils créés depuis les registres publics : mise à jour mensuelle (effectif, convention, installations classées).
+      const profiles = await refreshPublicProfiles(db);
+      return { purged: data, trial, purgedAfterTrial, reanalysed: stale?.length ?? 0, profiles };
     },
   },
+  resume: { label: "Résumé hebdomadaire par e-mail (à lancer le lundi matin)", run: () => runWeeklyDigest(createAdminClient()) },
 } as const;
 
 export type TaskName = keyof typeof TASKS;

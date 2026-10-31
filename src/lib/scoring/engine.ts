@@ -5,7 +5,9 @@ import type { Analysis, Criterion, Dimension, EventInput, Level, MatchLevel, Mat
 
 /** Version du moteur : stockée avec chaque analyse pour pouvoir rejouer ou comparer les calculs. */
 // v2 : plafond du score selon la qualité du rapprochement (SCORE_CAP).
-export const ENGINE_VERSION = 2;
+// v3 : libellé de plusieurs mots évoqué seulement si deux mots significatifs au moins sont présents ;
+//      « forte » pour un article décrit dans un texte qui vise le secteur de l'entreprise, dans sa zone.
+export const ENGINE_VERSION = 3;
 
 /** Pondérations du cahier des charges V1.0 (§5). */
 export const WEIGHTS = { severity: 0.25, exposure: 0.3, urgency: 0.2, operational: 0.15, confidence: 0.1 } as const;
@@ -40,11 +42,21 @@ function citedCountries(e: EventInput, orgCountry: string): Set<string> {
   return new Set(e.countries.filter((c) => c !== "EU" && !EU.has(c) && c !== orgCountry));
 }
 
-/** Terme d'un libellé (nom, catégorie) présent dans le texte de l'événement. */
-function termHit(folded: string, label: string | null): string | null {
+/**
+ * Libellé (nom, catégorie) évoqué par le texte de l'événement : le libellé entier, ou — pour un libellé
+ * de plusieurs mots — au moins deux de ses mots significatifs. Un mot isolé d'un long libellé
+ * (« matière », « contact ») ne suffit pas : constaté sur données réelles, il rapprochait un article
+ * « matière plastique au contact des denrées alimentaires » de décisions de politique étrangère.
+ */
+export function termHit(folded: string, label: string | null): string | null {
   if (!label) return null;
   if (fold(label).trim().length >= 4 && hasTerm(folded, label)) return label;
-  return significantWords(label).find((w) => w.length >= 5 && hasTerm(folded, w)) ?? null;
+  const words = [...new Set(significantWords(label).filter((w) => w.length >= 5))];
+  const found = words.filter((w) => hasTerm(folded, w));
+  if (words.length <= 1) return found[0] ?? null;
+  // Au moins deux mots et au moins la moitié du libellé : « matière plastique » seuls ne désignent pas
+  // « matière plastique au contact des denrées alimentaires » dans un texte sur le PVC.
+  return found.length >= Math.max(2, Math.ceil(words.length / 2)) ? found.join(" + ") : null;
 }
 
 /**
@@ -78,6 +90,10 @@ export function matchEntities(e: EventInput, org: OrgContext): MatchedEntity[] {
     else if (catHit) put({ ...base, match_method: "catégorie", match_confidence: "potentielle", justification: `Catégorie d'achat « ${s.purchase_category} » évoquée (terme « ${catHit} ») ; pays d'origine non concerné ou non précisé.`, impact_dimensions: ["fournisseurs", "approvisionnement"] });
   }
 
+  // Secteur de l'entreprise visé par la publication, dans sa zone d'application (UE ou pays de l'entreprise).
+  const sectorHit = !!org.industry && e.sectors.includes(org.industry);
+  const inOrgZone = e.countries.includes(org.country) || (e.countries.includes("EU") && EU.has(org.country));
+
   // Articles
   const stockByProduct = new Map<string, OrgContext["stocks"]>();
   org.stocks.forEach((st) => stockByProduct.set(st.product_id, [...(stockByProduct.get(st.product_id) ?? []), st]));
@@ -91,6 +107,7 @@ export function matchEntities(e: EventInput, org: OrgContext): MatchedEntity[] {
     const dims: Dimension[] = stockByProduct.has(p.id) ? ["approvisionnement", "stocks", "operationnel"] : ["approvisionnement", "operationnel"];
     if (refHit) put({ ...base, match_method: "référence citée", match_confidence: "exacte", justification: `Référence « ${p.reference} » citée dans la publication.`, impact_dimensions: dims });
     else if (originHit && (nameHit || catHit)) put({ ...base, match_method: "origine + produit", match_confidence: "forte", justification: `Origine ${countryName(p.country_of_origin!)} (pays cité) et produit évoqué (terme « ${nameHit ?? catHit} »).`, impact_dimensions: [...dims, "financier"] });
+    else if ((nameHit || catHit) && sectorHit && inOrgZone) put({ ...base, match_method: "produit + secteur visé", match_confidence: "forte", justification: `Produit décrit par la publication (« ${nameHit ?? catHit} ») et secteur « ${org.industry} » visé, dans la zone d'application de l'entreprise.`, impact_dimensions: [...dims, "reglementaire"] });
     else if (originHit) put({ ...base, match_method: "origine", match_confidence: "potentielle", justification: `Article originaire de ${countryName(p.country_of_origin!)}, pays cité ; produit visé non établi.`, impact_dimensions: dims });
     else if (nameHit || catHit) put({ ...base, match_method: "produit évoqué", match_confidence: "potentielle", justification: `Terme « ${nameHit ?? catHit} » de l'article ou de sa famille présent dans la publication.`, impact_dimensions: dims });
   }
@@ -98,7 +115,6 @@ export function matchEntities(e: EventInput, org: OrgContext): MatchedEntity[] {
   // Sites : applicabilité géographique (texte français → sites en France ; texte UE → sites dans l'UE),
   // retenue seulement si le secteur de l'entreprise est visé ou si le pays du site est cité : sinon tout
   // texte européen désignerait tous les sites (bruit).
-  const sectorHit = !!org.industry && e.sectors.includes(org.industry);
   for (const site of org.sites) {
     const inZone = (e.countries.includes("FR") && site.country === "FR") || (e.countries.includes("EU") && EU.has(site.country));
     const thirdCountry = cited.has(site.country);

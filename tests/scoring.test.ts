@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WEIGHTS, analyzeEvent, levelOf, matchEntities } from "@/lib/scoring/engine";
+import { WEIGHTS, analyzeEvent, levelOf, matchEntities, termHit } from "@/lib/scoring/engine";
 import type { EventInput, OrgContext } from "@/lib/scoring/types";
 
 const NOW = new Date("2026-10-30T12:00:00Z");
@@ -140,6 +140,29 @@ describe("score d'exposition (CDC §5)", () => {
     expect(none.level).toBe("faible");
     // Correspondance forte : aucun plafond.
     expect(a.score).toBeGreaterThan(49);
+  });
+
+  it("libellé de plusieurs mots : un mot isolé ne suffit pas (cas réel v3)", () => {
+    const f = (s: string) => ` ${s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+    const label = "Matière plastique au contact des denrées alimentaires";
+    expect(termHit(f("Décision relative à la signature d'un accord ; contact avec les autorités"), label)).toBeNull();
+    expect(termHit(f("importations d'un certain polychlorure de vinyle ; matière plastique"), label)).toBeNull();
+    expect(termHit(f("matériaux et objets en matière plastique destinés à entrer en contact avec des denrées alimentaires"), label)).not.toBeNull();
+    expect(termHit(f("importations de silicium originaire de Chine"), "silicium")).toBe("silicium");
+  });
+
+  it("forte : article décrit par un texte qui vise le secteur de l'entreprise, dans sa zone (règlement 10/2011)", () => {
+    const fcm: EventInput = {
+      ...antidumping, category: "regulatory", countries: ["EU"], sectors: ["Agroalimentaire", "Chimie et plasturgie"], subjects: ["matière plastique"],
+      title: "Règlement (UE) 2026/2412 modifiant l'annexe I du règlement (UE) no 10/2011 concernant les matériaux et objets en matière plastique destinés à entrer en contact avec des denrées alimentaires",
+    };
+    const plast: OrgContext = {
+      ...empty, industry: "Chimie et plasturgie",
+      products: [{ id: "pp", reference: "PP-H120", name: "Polypropylène pour pots alimentaires", category: "Matière plastique au contact des denrées alimentaires", country_of_origin: "FR", criticality: "haute", primary_supplier_id: null, secondary_supplier_id: null }],
+    };
+    expect(matchEntities(fcm, plast).find((m) => m.entity_id === "pp")).toMatchObject({ match_confidence: "forte", match_method: "produit + secteur visé" });
+    // Même article, secteur de l'entreprise non visé : un seul indice → potentielle.
+    expect(matchEntities(fcm, { ...plast, industry: "Métallurgie et mécanique" }).find((m) => m.entity_id === "pp")?.match_confidence).toBe("potentielle");
   });
 
   it("urgence selon la date d'effet, valeur prudente si inconnue", () => {

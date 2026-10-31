@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "verify:sources": "vitest run --mode verify",
     "seed:demo": "node --env-file=.env.local scripts/seed-demo.mjs",
+    "seed:demo:plasturgie": "node --env-file=.env.local scripts/seed-demo.mjs plasturgie",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:start": "supabase start",

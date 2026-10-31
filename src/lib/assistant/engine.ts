@@ -5,6 +5,7 @@ import { RefRegistry } from "./refs";
 import { TOOL_DEFINITIONS, runTool, type ToolContext } from "./tools";
 
 export const ASSISTANT_MODEL = process.env.ANTHROPIC_ASSISTANT_MODEL || "claude-opus-5-5";
+const SUPPORTS_FALLBACK = /opus|sonnet|fable/.test(ASSISTANT_MODEL);
 const MAX_ROUNDS = 8;
 
 export const isAssistantConnected = () => !!process.env.ANTHROPIC_API_KEY;
@@ -61,8 +62,8 @@ export async function askAssistant(
       res = await create({
         model: ASSISTANT_MODEL,
         max_tokens: 16000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+        // Repli serveur en cas de refus : proposé pour Opus, Sonnet et Fable, pas pour Haiku.
+        ...(SUPPORTS_FALLBACK ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
         cache_control: { type: "ephemeral" },
         system: SYSTEM,
         tools: TOOL_DEFINITIONS as Anthropic.Beta.BetaTool[],

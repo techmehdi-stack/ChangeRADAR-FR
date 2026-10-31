@@ -42,6 +42,19 @@ export const MATERIALS: Material[] = [
   { id: "plastiques_primaires", label: "Matières plastiques de base, granulés (prix France)", group: "Plastiques et chimie", idbank: "010764925", kind: "indice", keywords: ["plastique", "polymere", "resine", "granule", "granules", "pvc", "polychlorure", "polyethylene", "pehd", "pebd", "polypropylene", "polystyrene", "abs", "polyamide", "polycarbonate", "pet"], sectors: [CHIM, AUTO, TEXT] },
   // Seul polymère publié séparément par l'INSEE (prix de production pour le marché français, vérifié le 01/11/2026).
   { id: "pvc", label: "PVC et mélanges à base de PVC (prix marché français)", group: "Plastiques et chimie", idbank: "010763821", kind: "indice", keywords: ["pvc", "polychlorure", "chlorure de polyvinyle", "polyvinyle"], sectors: [CHIM, BTP], parent: "plastiques_primaires" },
+  // Polymères détaillés : indice des prix de production ALLEMAND (Destatis, cube 61241BM007, base 100 en 2021),
+  // vérifié à jour en septembre 2026. L'INSEE ne publie pas ces polymères séparément. L'ABS est inclus dans les styréniques.
+  { id: "pe", label: "Polyéthylène, PE (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-2016103501", kind: "indice", keywords: ["polyethylene", "pehd", "pebd", "pe hd", "pe bd", "pelbd"], sectors: [CHIM], parent: "plastiques_primaires" },
+  { id: "pp", label: "Polypropylène, PP (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-201651300", kind: "indice", keywords: ["polypropylene"], sectors: [CHIM, AUTO], parent: "plastiques_primaires" },
+  { id: "styreniques", label: "Polymères du styrène : PS, ABS, SAN (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-2016203501", kind: "indice", keywords: ["polystyrene", "abs", "styrene", "styrenique", "san", "pse"], sectors: [CHIM, AUTO, ELEC], parent: "plastiques_primaires" },
+  { id: "pet", label: "PET, polyéthylène téréphtalate (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-2016406201", kind: "indice", keywords: ["pet", "polyethylene terephtalate", "polyester"], sectors: [CHIM, AGRO, TEXT], parent: "plastiques_primaires" },
+  { id: "pc", label: "Polycarbonate, PC (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-201640400", kind: "indice", keywords: ["polycarbonate"], sectors: [ELEC], parent: "plastiques_primaires" },
+  { id: "pa", label: "Polyamides, PA 6 et PA 66 (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-201654500", kind: "indice", keywords: ["polyamide", "nylon", "pa6", "pa66"], sectors: [AUTO, ELEC], parent: "plastiques_primaires" },
+  { id: "pom", label: "Polyacétals, POM (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-2016401301", kind: "indice", keywords: ["polyacetal", "pom", "polyoxymethylene"], sectors: [], parent: "plastiques_primaires" },
+  { id: "pu", label: "Polyuréthanes, PU (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-2016567051", kind: "indice", keywords: ["polyurethane", "mousse pu"], sectors: [BTP], parent: "plastiques_primaires" },
+  { id: "acryliques", label: "Polymères acryliques, PMMA (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-201653900", kind: "indice", keywords: ["acrylique", "pmma", "plexiglas"], sectors: [], parent: "plastiques_primaires" },
+  { id: "epoxy", label: "Résines époxy (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-201640308", kind: "indice", keywords: ["epoxy", "epoxyde", "resine epoxy"], sectors: [], parent: "plastiques_primaires" },
+  { id: "silicones", label: "Silicones (prix Allemagne)", group: "Plastiques et chimie", idbank: "destatis:GP19-2016570041", kind: "indice", keywords: ["silicone", "silicones"], sectors: [], parent: "plastiques_primaires" },
   { id: "plaques_plastique", label: "Plaques, feuilles, tubes et profilés plastiques (prix France)", group: "Plastiques et chimie", idbank: "010764944", kind: "indice", keywords: ["film", "films", "feuille plastique", "plaque", "gaine"], sectors: [CHIM, BTP] },
   { id: "emballages_plastique", label: "Emballages en plastique (prix France)", group: "Plastiques et chimie", idbank: "010764945", kind: "indice", keywords: ["emballage plastique", "emballages plastiques", "flacon", "bouteille plastique", "barquette", "sachet"], sectors: [AGRO, PHARMA, CHIM] },
   { id: "pieces_plastique", label: "Autres produits en plastique (prix France)", group: "Plastiques et chimie", idbank: "010764947", kind: "indice", keywords: ["piece plastique", "pieces plastiques", "piece injectee", "pieces injectees"], sectors: [AUTO] },
@@ -99,7 +112,7 @@ export const MATERIALS: Material[] = [
  */
 const PETRO = ["brent", "gaz_naturel", "electricite_gaz"];
 export const DRIVERS: Record<string, string[]> = {
-  plastiques_primaires: PETRO, pvc: PETRO, plaques_plastique: ["plastiques_primaires", "electricite_gaz"], emballages_plastique: ["plastiques_primaires", "electricite_gaz"],
+  plastiques_primaires: PETRO, pvc: PETRO, pe: PETRO, pp: PETRO, styreniques: PETRO, pet: PETRO, pc: PETRO, pa: PETRO, pom: PETRO, pu: PETRO, acryliques: PETRO, epoxy: PETRO, silicones: ["electricite_gaz"], plaques_plastique: ["plastiques_primaires", "electricite_gaz"], emballages_plastique: ["plastiques_primaires", "electricite_gaz"],
   pieces_plastique: ["plastiques_primaires", "electricite_gaz"], caoutchouc_synth: PETRO, chimie_organique: PETRO, peintures: ["chimie_organique", "brent"],
   pneumatiques: ["caoutchouc_naturel", "caoutchouc_synth"], acier: ["minerai_fer", "electricite_gaz", "gaz_naturel"], tubes_acier: ["acier"], structures_metal: ["acier"],
   fonderie: ["minerai_fer", "electricite_gaz"], alu_france: ["aluminium", "electricite_gaz"], cuivre_france: ["cuivre"], cables: ["cuivre", "plastiques_primaires"],
@@ -116,6 +129,8 @@ export const DRIVERS: Record<string, string[]> = {
 export const EVENT_TERMS: Record<string, string[]> = {
   plastiques_primaires: ["matieres plastiques", "polymeres", "polyethylene", "polypropylene", "polystyrene", "polyamide", "polycarbonate", "polyethylene terephtalate"],
   pvc: ["polychlorure de vinyle", "chlorure de polyvinyle", "pvc"],
+  pe: ["polyethylene"], pp: ["polypropylene"], styreniques: ["polystyrene", "acrylonitrile butadiene styrene", "styrene"], pet: ["polyethylene terephtalate", "pet", "polyester"],
+  pc: ["polycarbonate"], pa: ["polyamide"], pom: ["polyacetal"], pu: ["polyurethane"], acryliques: ["polymethacrylate", "acrylique"], epoxy: ["resines epoxy", "epoxy"], silicones: ["silicone"],
   emballages_plastique: ["emballages en plastique", "emballages plastiques", "dechets d emballages", "emballages et dechets"],
   caoutchouc_synth: ["caoutchouc synthetique", "elastomeres"], caoutchouc_naturel: ["caoutchouc naturel"],
   chimie_organique: ["produits chimiques organiques", "solvants"], pneumatiques: ["pneumatiques"],
@@ -130,5 +145,14 @@ export const EVENT_TERMS: Record<string, string[]> = {
 };
 
 export const MATERIAL_BY_ID = Object.fromEntries(MATERIALS.map((m) => [m.id, m]));
-export const ALL_IDBANKS = [...new Set(MATERIALS.map((m) => m.idbank))];
+export const isDestatis = (idbank: string) => idbank.startsWith("destatis:");
+/** Séries INSEE (identifiants à 9 chiffres) et codes produits Destatis (« GP19-… »). */
+export const ALL_IDBANKS = [...new Set(MATERIALS.map((m) => m.idbank).filter((id) => !isDestatis(id)))];
+export const DESTATIS_CODES = [...new Set(MATERIALS.map((m) => m.idbank).filter(isDestatis).map((id) => id.slice("destatis:".length)))];
 export const inseeSeriesUrl = (idbank: string) => `https://www.insee.fr/fr/statistiques/serie/${idbank}`;
+/** Lien vers la source et mention obligatoire de la licence. */
+export function sourceOf(idbank: string): { label: string; url: string; licence: string } {
+  return isDestatis(idbank)
+    ? { label: `Destatis, indice des prix de production, ${idbank.slice(9)}`, url: "https://www-genesis.destatis.de/datenbank/online/statistic/61241/table/61241-0004", licence: "© Statistisches Bundesamt (Destatis), Datenlizenz Deutschland – Namensnennung 2.0" }
+    : { label: `INSEE, série ${idbank}`, url: inseeSeriesUrl(idbank), licence: "Licence Ouverte (Etalab)" };
+}

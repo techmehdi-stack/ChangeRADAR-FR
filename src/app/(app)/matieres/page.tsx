@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
-import { MATERIALS, MATERIAL_BY_ID, inseeSeriesUrl } from "@/lib/prices/catalog";
+import { MATERIALS, MATERIAL_BY_ID, isDestatis, sourceOf } from "@/lib/prices/catalog";
 import { CATEGORY_LABEL, type EventCategory } from "@/lib/radar/types";
 import { ALERT_PCT, loadMaterialViews, matchMaterials, purchaseTermsOf, type MaterialView } from "@/lib/prices/store";
 
@@ -38,7 +38,7 @@ function MaterialCard({ v }: { v: MaterialView }) {
     <Card className="h-full">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{v.material.group} · {v.material.kind === "cours" ? "cours mondial" : "prix France, base 100 en 2021"}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{v.material.group} · {v.material.kind === "cours" ? "cours mondial" : isDestatis(v.material.idbank) ? "prix Allemagne, base 100 en 2021" : "prix France, base 100 en 2021"}</p>
           <h3 className="font-semibold text-navy-900">{v.material.label}</h3>
         </div>
         {v.variation.pct3 !== null && Math.abs(v.variation.pct3) >= ALERT_PCT && <Badge color={v.variation.pct3 > 0 ? "red" : "green"}>{v.variation.pct3 > 0 ? "Forte hausse" : "Forte baisse"}</Badge>}
@@ -77,7 +77,7 @@ function MaterialCard({ v }: { v: MaterialView }) {
       )}
       <p className="mt-3 text-xs text-ink-muted">{v.reason}</p>
       <p className="mt-1 text-[11px] text-ink-muted">
-        Source : <a href={inseeSeriesUrl(v.material.idbank)} target="_blank" rel="noopener noreferrer" className="underline">INSEE, série {v.material.idbank}</a>{s?.stopped ? " — série arrêtée par l'INSEE" : ""}
+        Source : <a href={sourceOf(v.material.idbank).url} target="_blank" rel="noopener noreferrer" className="underline">{sourceOf(v.material.idbank).label}</a> — {sourceOf(v.material.idbank).licence}{s?.stopped ? " — série arrêtée" : ""}
       </p>
     </Card>
   );
@@ -100,7 +100,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
         {showAll ? "Toutes les matières suivies par ChangeRadar." : viaPurchases
           ? "Matières reconnues dans vos familles d'achats, articles et fournisseurs."
           : <>Matières courantes de votre secteur{org?.industry ? ` (${org.industry})` : ""}. <Link href="/donnees/importer" className="text-brand-600 underline">Importez vos familles d&apos;achats</Link> pour ne suivre que les vôtres.</>}
-        {" "}Les indices donnent une tendance, pas le prix négocié avec vos fournisseurs. L&apos;INSEE ne publie qu&apos;un seul polymère à part (le PVC) ; les autres plastiques sont regroupés.
+        {" "}Les indices donnent une tendance, pas le prix négocié avec vos fournisseurs. Le PVC vient de l&apos;INSEE ; les autres polymères (PE, PP, PS et ABS, PET, PC, PA…) de l&apos;office statistique allemand Destatis, faute de série française : un bon repère européen, pas un prix français.
         Les arrêts d&apos;usine et ruptures chez les producteurs ne sont publiés que par la presse spécialisée payante : ils n&apos;apparaissent pas ici. Une variation de plus de {ALERT_PCT} % sur 3 mois est signalée dans le résumé du lundi.
         {" "}{showAll ? <Link href="/matieres" className="text-brand-600 underline">Revenir à mes matières</Link> : <Link href="/matieres?toutes=1" className="text-brand-600 underline">Voir toutes les matières ({MATERIALS.length})</Link>}
       </p>

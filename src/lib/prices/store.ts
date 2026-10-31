@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fold, hasTerm } from "@/lib/impact/text";
-import { ALL_IDBANKS, DRIVERS, EVENT_TERMS, MATERIALS, MATERIAL_BY_ID, type Material } from "./catalog";
+import { ALL_IDBANKS, DESTATIS_CODES, DRIVERS, EVENT_TERMS, MATERIALS, MATERIAL_BY_ID, type Material } from "./catalog";
+import { destatisConfigured, fetchDestatisSeries } from "./destatis";
 import { fetchInseeSeries } from "./insee";
 
 /** Seuil d'alerte : variation sur 3 mois, en valeur absolue (signalée dans le résumé et à l'écran). */
@@ -15,6 +16,17 @@ export async function collectPrices(db: SupabaseClient, now = new Date()) {
   if (last && now.getTime() - new Date(last.fetched_at).getTime() < 20 * 3_600_000) return { skipped: true, series: 0, observations: 0 };
   const start = new Date(Date.UTC(now.getUTCFullYear() - 3, now.getUTCMonth(), 1)).toISOString().slice(0, 7);
   const series = await fetchInseeSeries(ALL_IDBANKS, start);
+  // Polymères détaillés (Destatis) : seulement si un jeton est configuré ; une erreur n'empêche pas les séries INSEE.
+  let destatisError: string | null = null;
+  if (destatisConfigured()) {
+    try {
+      const de = await fetchDestatisSeries(DESTATIS_CODES, now.getUTCFullYear() - 3);
+      for (const s of de) s.title = MATERIALS.find((m) => m.idbank === s.idbank)?.label ?? s.title;
+      series.push(...de);
+    } catch (e) {
+      destatisError = (e as Error).message;
+    }
+  }
   let observations = 0;
   for (const s of series) {
     const latest = s.observations.at(-1);
@@ -29,8 +41,9 @@ export async function collectPrices(db: SupabaseClient, now = new Date()) {
       observations += s.observations.length;
     }
   }
-  const missing = ALL_IDBANKS.filter((id) => !series.some((s) => s.idbank === id));
-  return { skipped: false, series: series.length, observations, missing };
+  const expected = [...ALL_IDBANKS, ...(destatisConfigured() ? DESTATIS_CODES.map((c) => `destatis:${c}`) : [])];
+  const missing = expected.filter((id) => !series.some((s) => s.idbank === id));
+  return { skipped: false, series: series.length, observations, missing, destatis: destatisConfigured() ? (destatisError ?? "ok") : "non configuré" };
 }
 
 export type Variation = { pct3: number | null; pct12: number | null };

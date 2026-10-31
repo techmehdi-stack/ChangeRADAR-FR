@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseSdmx } from "@/lib/prices/insee";
 import { matchMaterials, recentStrongMoves, relatedEvents, variations, type MaterialView } from "@/lib/prices/store";
-import { DRIVERS, MATERIALS, ALL_IDBANKS } from "@/lib/prices/catalog";
+import { DESTATIS_CODES, DRIVERS, MATERIALS, ALL_IDBANKS } from "@/lib/prices/catalog";
+import { parseCube } from "@/lib/prices/destatis";
 
 // Extrait réel de la réponse SDMX de l'INSEE (cuivre, € par tonne), réduit à 4 observations.
 const XML = `<message:DataSet><Series IDBANK="010767327" TITLE_FR="Cuivre - Grade A - LME (London Metal Exchange) - Au comptant - Prix en euros par tonne" UNIT_MEASURE="EUROS" LAST_UPDATE="2026-10-28" FREQ="M">
@@ -19,6 +20,17 @@ describe("séries de l'INSEE", () => {
   it("variations sur 3 et 12 mois (cuivre : +48,3 % sur un an)", () => {
     expect(variations(parseSdmx(XML)[0].observations)).toEqual({ pct3: 14.4, pct12: 48.3 });
     expect(variations([])).toEqual({ pct3: null, pct12: null });
+  });
+
+  it("cube Destatis : codes du catalogue seulement, lignes répétées dédoublonnées, valeurs absentes ignorées", () => {
+    const cube = ["K;QEI;FACH-SCHL;FACH-SCHL;FACH-SCHL;ZI-WERT;WERT;QUALITAET", "D;GP19-201651300;DG;MONAT09;2026;125.6;e", "D;GP19-201651300;DG;MONAT06;2026;118.0;e",
+      "D;GP19-201651300;DG;MONAT09;2026;125.6;e", "D;GP19-201651300;DG;MONAT10;2026;...;e", "D;GP19--052010000;DG;MONAT09;2026;138.6;e"].join("\n");
+    const [pp, ...rest] = parseCube(cube, ["GP19-201651300"]);
+    expect(rest).toEqual([]);
+    expect(pp).toMatchObject({ idbank: "destatis:GP19-201651300", unit: "2021=100" });
+    expect(pp.observations).toEqual([{ period: "2026-06-01", value: 118 }, { period: "2026-09-01", value: 125.6 }]);
+    expect(DESTATIS_CODES).toContain("GP19-201651300");
+    expect(matchMaterials(["granulés ABS", "polypropylène copolymère"], null).map((m) => m.material.id)).toEqual(expect.arrayContaining(["styreniques", "pp"]));
   });
 
   it("catalogue : identifiants INSEE valides et uniques par matière", () => {

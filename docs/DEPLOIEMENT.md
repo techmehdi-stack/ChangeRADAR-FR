@@ -51,6 +51,7 @@ comptes. Aucune de ces étapes n'a été exécutée à votre place.
 | `ANTHROPIC_API_KEY` | non | active la classification IA et l'assistant ; sans clé, l'assistant est affiché « non connecté » |
 | `ANTHROPIC_MODEL`, `ANTHROPIC_ASSISTANT_MODEL` | non | modèles (défauts : `claude-sonnet-5-5` pour la classification, `claude-opus-5-5` pour l'assistant) |
 | `PISTE_CLIENT_ID`, `PISTE_CLIENT_SECRET`, `PISTE_OAUTH_URL`, `PISTE_API_URL` | non | connecteur Légifrance ; sans ces valeurs, la source est affichée « non connectée » |
+| `DESTATIS_TOKEN` | non | jeton d'API GENESIS-Online (compte gratuit Destatis) pour les prix des polymères (PE, PP, PS/ABS, PET, PC, PA…) ; sans lui, seules les séries INSEE sont collectées |
 
 3. Domaine : ajoutez `app.votre-domaine.fr` dans Vercel, HTTPS uniquement. L'en-tête HSTS est envoyé automatiquement en
    production (`next.config.ts`).

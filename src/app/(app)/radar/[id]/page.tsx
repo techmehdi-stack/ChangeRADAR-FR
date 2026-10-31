@@ -4,7 +4,7 @@ import { Badge, Card, PageHeader } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
 import { COUNTRY_LABEL, formatDate } from "@/lib/labels";
 import { CATEGORY_LABEL, type EventCategory } from "@/lib/radar/types";
-import { severityLevel } from "@/lib/radar/classify";
+import { ImpactPair } from "@/components/impact-pair";
 import { THEMES, isThemeId } from "@/lib/radar/themes";
 import { IconLink } from "@/components/landing/icons";
 import { AnalysisPanel } from "@/components/analysis-panel";
@@ -21,7 +21,6 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   if (!e) notFound();
   const { data: versions } = await supabase.from("event_versions").select("version_number, content, detected_at").eq("event_id", id).order("version_number", { ascending: false });
   const src = e.external_sources as { name: string; licence: string } | null;
-  const lvl = severityLevel(e.severity);
   const evidence = (e.evidence as string[]) ?? [];
   const uncertainties = (e.uncertainties as string[]) ?? [];
   const subjects = ((e.metadata as { subjects?: string[] })?.subjects ?? []) as string[];
@@ -50,9 +49,9 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card>
+            <div className="mb-3"><ImpactPair severity={e.severity} analysis={analysis} size="md" /></div>
             <div className="mb-4 flex flex-wrap gap-2">
               <Badge color="blue">{CATEGORY_LABEL[e.category as EventCategory]}</Badge>
-              <Badge color={lvl.color}>Gravité {lvl.label} · {e.severity}/100</Badge>
               <Badge>Confiance {e.confidence} %</Badge>
               <Badge>{e.classification_method === "ia" ? "Classification IA" : "Classification par règles"} · {e.validation_status === "valide" ? "validée" : "non validée"}</Badge>
             </div>

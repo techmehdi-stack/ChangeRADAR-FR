@@ -4,7 +4,8 @@ import { requireProfile } from "@/lib/supabase/server";
 import { readFlash, type Search } from "@/lib/flash";
 import { SECTORS, formatDate } from "@/lib/labels";
 import { CATEGORY_LABEL, type EventCategory } from "@/lib/radar/types";
-import { severityLevel } from "@/lib/radar/classify";
+import { ImpactPair } from "@/components/impact-pair";
+import { AutoSubmitForm } from "@/components/auto-submit-form";
 import { recomputeAnalyses } from "@/app/actions/radar";
 import { THEMES, THEME_IDS, isThemeId } from "@/lib/radar/themes";
 
@@ -13,6 +14,8 @@ export const metadata = { title: "Radar" };
 const PAGE = 20;
 const SOURCE_SHORT: Record<string, string> = { legifrance: "Journal officiel", kali: "Conventions collectives", bofip: "BOFiP", eurlex: "EUR-Lex" };
 const LEVELS: Record<string, [number, number, string]> = { critique: [75, 100, "Critique"], eleve: [50, 74, "Élevé"], modere: [25, 49, "Modéré"], faible: [0, 24, "Faible"] };
+/** Filtre « Impact pour vous » : niveaux retenus, rapprochement établi et analyse non écartée. */
+const IMPACT_FILTER: Record<string, string[]> = { haut: ["critique", "eleve"], modere: ["critique", "eleve", "modere"], lie: ["critique", "eleve", "modere", "faible"] };
 const safe = (q: string) => q.replace(/[,()%*\\]/g, " ").trim().slice(0, 80);
 
 export default async function RadarPage({ searchParams }: { searchParams: Search }) {
@@ -21,27 +24,47 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
   const f = {
     q: one(sp.q) ?? "", categorie: one(sp.categorie) ?? "", gravite: one(sp.gravite) ?? "", secteur: one(sp.secteur) ?? "",
     source: one(sp.source) ?? "", du: one(sp.du) ?? "", au: one(sp.au) ?? "", mes: one(sp.mes) === "1", page: Math.max(1, Number(one(sp.page)) || 1),
-    theme: one(sp.theme) ?? "",
+    theme: one(sp.theme) ?? "", impact: one(sp.impact) ?? "", tri: one(sp.tri) ?? "",
   };
   const { data: org } = await supabase.from("organizations").select("industry, watched_themes").single();
   const watched: string[] = org?.watched_themes ?? [];
 
-  let query = supabase
-    .from("external_events")
-    .select("id, title, category, source_id, published_at, effective_at, severity, confidence, sectors, countries, themes, classification_method, version, external_sources(name), impact_analyses(score, level, status, match_level)", { count: "exact" });
-  // Thèmes : « mes thèmes » (ceux suivis par l'entreprise) ou un thème précis.
-  if (f.theme === "mes" && watched.length) query = query.overlaps("themes", watched);
-  else if (isThemeId(f.theme)) query = query.contains("themes", [f.theme]);
-  if (f.q) query = query.ilike("title", `%${safe(f.q)}%`);
-  if (f.categorie in CATEGORY_LABEL) query = query.eq("category", f.categorie);
-  if (LEVELS[f.gravite]) query = query.gte("severity", LEVELS[f.gravite][0]).lte("severity", LEVELS[f.gravite][1]);
+  const EVENT_COLS = "id, title, category, source_id, published_at, effective_at, severity, confidence, sectors, countries, themes, classification_method, version, external_sources(name)";
   const sector = f.mes && org?.industry ? org.industry : f.secteur;
-  if (SECTORS.includes(sector)) query = query.contains("sectors", [sector]);
-  if (["eurlex", "legifrance", "kali", "bofip"].includes(f.source)) query = query.eq("source_id", f.source);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(f.du)) query = query.gte("published_at", f.du);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(f.au)) query = query.lte("published_at", f.au);
+  // Mêmes filtres sur les textes, que la requête parte des textes (p = "") ou des analyses (p = "external_events.").
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const filters = (q: any, p: string) => {
+    if (f.theme === "mes" && watched.length) q = q.overlaps(`${p}themes`, watched);
+    else if (isThemeId(f.theme)) q = q.contains(`${p}themes`, [f.theme]);
+    if (f.q) q = q.ilike(`${p}title`, `%${safe(f.q)}%`);
+    if (f.categorie in CATEGORY_LABEL) q = q.eq(`${p}category`, f.categorie);
+    if (LEVELS[f.gravite]) q = q.gte(`${p}severity`, LEVELS[f.gravite][0]).lte(`${p}severity`, LEVELS[f.gravite][1]);
+    if (SECTORS.includes(sector)) q = q.contains(`${p}sectors`, [sector]);
+    if (["eurlex", "legifrance", "kali", "bofip"].includes(f.source)) q = q.eq(`${p}source_id`, f.source);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(f.du)) q = q.gte(`${p}published_at`, f.du);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(f.au)) q = q.lte(`${p}published_at`, f.au);
+    return q;
+  };
   const from = (f.page - 1) * PAGE;
-  const { data: events, count } = await query.order("published_at", { ascending: false, nullsFirst: false }).order("severity", { ascending: false }).range(from, from + PAGE - 1);
+  type Row = Record<string, unknown> & { id: string; severity: number; impact_analyses: Array<{ score: number | null; level: string | null; status: string; match_level: string }> };
+  let events: Row[] = [];
+  let count = 0;
+  if (f.tri === "impact" || IMPACT_FILTER[f.impact]) {
+    // Tri ou filtre sur l'impact pour l'entreprise : la requête part de ses analyses (RLS : uniquement les siennes).
+    let q = supabase.from("impact_analyses").select(`score, level, status, match_level, external_events!inner(${EVENT_COLS})`, { count: "exact" });
+    if (IMPACT_FILTER[f.impact]) q = q.in("level", IMPACT_FILTER[f.impact]).neq("match_level", "non_etablie").neq("status", "ecartee");
+    q = filters(q, "external_events.");
+    const r = await q.order("score", { ascending: false, nullsFirst: false }).range(from, from + PAGE - 1);
+    events = (r.data ?? []).map((a) => ({ ...(a.external_events as unknown as Row), impact_analyses: [{ score: a.score, level: a.level, status: a.status, match_level: a.match_level }] }));
+    count = r.count ?? 0;
+  } else {
+    const q = filters(supabase.from("external_events").select(`${EVENT_COLS}, impact_analyses(score, level, status, match_level)`, { count: "exact" }), "");
+    const r = f.tri === "gravite"
+      ? await q.order("severity", { ascending: false }).order("published_at", { ascending: false, nullsFirst: false }).range(from, from + PAGE - 1)
+      : await q.order("published_at", { ascending: false, nullsFirst: false }).order("severity", { ascending: false }).range(from, from + PAGE - 1);
+    events = (r.data ?? []) as Row[];
+    count = r.count ?? 0;
+  }
   const [{ data: sources }, { data: priorities }] = await Promise.all([
     supabase.from("external_sources").select("id, name, last_status, last_checked_at"),
     supabase
@@ -53,7 +76,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
       .order("score", { ascending: false })
       .limit(5),
   ]);
-  const total = count ?? 0;
+  const total = count;
 
   const href = (patch: Record<string, string | number>) => {
     const p = new URLSearchParams(Object.entries({ ...f, mes: f.mes ? "1" : "", ...patch }).filter(([, v]) => v !== "").map(([k, v]) => [k, String(v)]));
@@ -119,13 +142,28 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
         ))}
       </div>
 
-      <form method="get" className="mb-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <AutoSubmitForm className="mb-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
         {f.theme && <input type="hidden" name="theme" value={f.theme} />}
         <Field label="Recherche"><Input name="q" defaultValue={f.q} placeholder="Titre…" /></Field>
+        <Field label="Impact pour vous">
+          <Select name="impact" defaultValue={f.impact}>
+            <option value="">Tous les textes</option>
+            <option value="haut">Critique ou élevé</option>
+            <option value="modere">Modéré et plus</option>
+            <option value="lie">Tout texte lié à mon entreprise</option>
+          </Select>
+        </Field>
+        <Field label="Trier par">
+          <Select name="tri" defaultValue={f.tri}>
+            <option value="">Plus récents</option>
+            <option value="impact">Impact pour vous</option>
+            <option value="gravite">Gravité du texte</option>
+          </Select>
+        </Field>
         <Field label="Catégorie">
           <Select name="categorie" defaultValue={f.categorie}><option value="">Toutes</option>{Object.entries(CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
         </Field>
-        <Field label="Gravité">
+        <Field label="Gravité du texte">
           <Select name="gravite" defaultValue={f.gravite}><option value="">Toutes</option>{Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v[2]} ({v[0]}–{v[1]})</option>)}</Select>
         </Field>
         <Field label="Secteur">
@@ -141,16 +179,19 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
           <Button type="submit">Filtrer</Button>
           <Link href="/radar" className="text-sm text-ink-muted underline">Réinitialiser</Link>
         </div>
-      </form>
+      </AutoSubmitForm>
 
+      <p className="mb-3 text-xs text-ink-muted">
+        <strong className="font-semibold text-slate-700">Gravité du texte</strong> : importance du texte en général (nature de l&apos;acte, délai, formulation), identique pour tous.{" "}
+        <strong className="font-semibold text-slate-700">Impact pour vous</strong> : ce qu&apos;il change pour votre entreprise, d&apos;après votre profil et vos données. Un texte grave peut n&apos;avoir aucun impact pour vous.
+      </p>
       <p className="mb-3 text-sm text-ink-muted">{total} événement{total > 1 ? "s" : ""}{f.theme === "mes" ? " · mes thèmes" : isThemeId(f.theme) ? ` · ${THEMES[f.theme].label}` : ""}{f.mes && org?.industry ? ` · secteur ${org.industry}` : ""}</p>
 
       {events?.length ? (
         <ul className="space-y-3">
-          {events.map((e) => {
-            const lvl = severityLevel(e.severity);
-            const src = (e.external_sources as unknown as { name: string } | null)?.name.split(" — ")[0];
-            const an = (e.impact_analyses as unknown as Array<{ score: number | null; level: string | null; status: string; match_level: string }>)?.[0];
+          {(events as unknown as Array<{ id: string; title: string; category: string; source_id: string; published_at: string | null; effective_at: string | null; severity: number; confidence: number; sectors: string[]; themes: string[] | null; classification_method: string; version: number; external_sources: unknown; impact_analyses: Row["impact_analyses"] }>).map((e) => {
+            const src = (e.external_sources as { name: string } | null)?.name.split(" — ")[0];
+            const an = e.impact_analyses?.[0];
             return (
               <li key={e.id}>
                 <Link href={`/radar/${e.id}`} className="block">
@@ -172,14 +213,9 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
                           </div>
                         )}
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-                        <Badge color={lvl.color}>Gravité {lvl.label} · {e.severity}</Badge>
-                        {an ? (
-                          an.score === null ? <span className="text-xs text-vigilance-700">Analyse insuffisante</span>
-                          : an.match_level === "non_etablie" ? <span className="text-xs text-ink-muted">Non rapproché de vos données</span>
-                          : <span className="text-xs font-medium text-navy-900">Votre score : {an.score}/100{an.status === "confirmee" ? " · confirmé" : an.status === "ecartee" ? " · écarté" : " · à valider"}</span>
-                        ) : <span className="text-xs text-ink-muted">Non analysé</span>}
-                        <span className="text-xs text-ink-muted">Confiance {e.confidence} % · {e.classification_method === "ia" ? "IA" : "règles"}</span>
+                      <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+                        <ImpactPair severity={e.severity} analysis={an} />
+                        <span className="text-[11px] text-ink-muted">Confiance {e.confidence} % · {e.classification_method === "ia" ? "IA" : "règles"}</span>
                       </div>
                     </div>
                   </Card>

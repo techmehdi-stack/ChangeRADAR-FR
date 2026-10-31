@@ -144,6 +144,34 @@ export const EVENT_TERMS: Record<string, string[]> = {
   ble: ["ble", "cereales"], mais: ["mais doux", "grains de mais", "mais grain"], soja: ["soja"], sucre: ["sucre"], cacao: ["cacao"], cafe: ["cafe"], coton: ["coton"], tissus: ["tissus", "textiles"],
 };
 
+/**
+ * Termes anglais, pour les textes américains (Federal Register) : intitulés des mesures antidumping et des
+ * décrets « section 232 » (constaté : « Softwood Lumber Products From Canada », « Passenger Vehicle and Light Truck Tires »).
+ */
+const EVENT_TERMS_EN: Record<string, string[]> = {
+  acier: ["steel", "wire rod", "rebar"], tubes_acier: ["welded pipe", "steel pipe", "line pipe"], fonderie: ["castings", "cast iron"],
+  aluminium: ["aluminum"], alu_france: ["aluminum"], cuivre: ["copper"], cuivre_france: ["copper"], nickel: ["nickel"], zinc: ["zinc"], etain: ["tin mill"],
+  pvc: ["polyvinyl chloride"], pet: ["polyethylene terephthalate"], styreniques: ["polystyrene"], pa: ["nylon"], pu: ["polyurethane"],
+  plastiques_primaires: ["polyethylene", "polypropylene", "plastic resin"], caoutchouc_synth: ["synthetic rubber"], caoutchouc_naturel: ["natural rubber"],
+  pneumatiques: ["tires", "tyres"], papier_carton: ["paper", "paperboard"], emballages_carton: ["paper bags", "corrugated"], pate_papier: ["wood pulp"],
+  panneaux_bois: ["softwood lumber", "lumber", "plywood", "hardwood"], bois_charpente: ["softwood lumber", "lumber"],
+  ciment: ["cement"], verre_plat: ["float glass", "solar glass"], verre_creux: ["glass containers"],
+  cables: ["cable", "wire"], piles_batteries: ["batteries", "lithium"], composants_elec: ["semiconductors", "chips"], moteurs_elec: ["electric motors", "transformers"],
+  transmission: ["bearings", "gears"], pieces_auto: ["automobile parts", "auto parts"],
+  ble: ["wheat"], soja: ["soybeans"], sucre: ["sugar"], cacao: ["cocoa"], cafe: ["coffee"], coton: ["cotton"], tissus: ["textiles", "woven fabric"], // « fabric » seul trouverait « Fabricated Structural Steel »
+  gaz_naturel: ["natural gas", "lng"], brent: ["crude oil"],
+};
+for (const [id, terms] of Object.entries(EVENT_TERMS_EN)) EVENT_TERMS[id] = [...(EVENT_TERMS[id] ?? []), ...terms];
+
+/**
+ * Termes qui écartent un texte pour une matière (constaté le 01/11/2026) : « Polyethylene Terephthalate » est du PET,
+ * pas du PE ; « Steel Wire Strand » ou « Welded Wire Mesh » sont de l'acier, pas des câbles électriques.
+ */
+export const EVENT_EXCLUDE: Record<string, string[]> = {
+  pe: ["terephthalate", "terephtalate"],
+  cables: ["steel wire", "wire strand", "wire mesh", "wire rod", "wire nails", "steel", "cables en acier"],
+};
+
 export const MATERIAL_BY_ID = Object.fromEntries(MATERIALS.map((m) => [m.id, m]));
 export const isDestatis = (idbank: string) => idbank.startsWith("destatis:");
 /** Séries INSEE (identifiants à 9 chiffres) et codes produits Destatis (« GP19-… »). */

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fold, hasTerm } from "@/lib/impact/text";
-import { ALL_IDBANKS, DESTATIS_CODES, DRIVERS, EVENT_TERMS, MATERIALS, MATERIAL_BY_ID, type Material } from "./catalog";
+import { ALL_IDBANKS, DESTATIS_CODES, DRIVERS, EVENT_EXCLUDE, EVENT_TERMS, MATERIALS, MATERIAL_BY_ID, type Material } from "./catalog";
 import { destatisConfigured, fetchDestatisSeries } from "./destatis";
 import { fetchInseeSeries } from "./insee";
 
@@ -100,7 +100,7 @@ export async function purchaseTermsOf(db: SupabaseClient, orgId?: string): Promi
   return [...terms].slice(0, 3000);
 }
 
-export type RelatedEvent = { id: string; title: string; published_at: string | null; category: string };
+export type RelatedEvent = { id: string; title: string; published_at: string | null; category: string; source_id?: string };
 export type MaterialView = MaterialMatch & {
   series: { title: string; unit: string | null; lastPeriod: string | null; lastValue: number | null; stopped: boolean; inseeUpdatedAt: string | null } | null;
   points: Array<{ period: string; value: number }>;
@@ -126,8 +126,12 @@ const NO_PRICE_EFFECT = /\b(substances? actives?|phytopharmaceutiques?|limites m
 export function relatedEvents(materialId: string, events: RelatedEvent[], limit = 3): RelatedEvent[] {
   const terms = EVENT_TERMS[materialId];
   if (!terms?.length) return [];
+  const exclude = EVENT_EXCLUDE[materialId] ?? [];
   return events
-    .filter((e) => e.category in EVENT_PRIORITY && !NO_PRICE_EFFECT.test(fold(e.title)) && terms.some((t) => hasTerm(fold(e.title), t)))
+    .filter((e) => {
+      const t = fold(e.title);
+      return e.category in EVENT_PRIORITY && !NO_PRICE_EFFECT.test(t) && terms.some((x) => hasTerm(t, x)) && !exclude.some((x) => hasTerm(t, x));
+    })
     .sort((a, b) => EVENT_PRIORITY[a.category] - EVENT_PRIORITY[b.category] || (b.published_at ?? "").localeCompare(a.published_at ?? ""))
     .slice(0, limit);
 }
@@ -154,7 +158,7 @@ export async function loadMaterialViews(db: SupabaseClient, matches: MaterialMat
     db.from("price_series").select("idbank, title, unit, last_period, last_value, stopped, insee_updated_at").in("idbank", ids),
     db.from("price_observations").select("idbank, period, value").in("idbank", ids).gte("period", since.toISOString().slice(0, 10)).order("period").limit(10000),
     context
-      ? db.from("external_events").select("id, title, published_at, category").gte("published_at", recent).in("category", Object.keys(EVENT_PRIORITY)).order("published_at", { ascending: false }).limit(8000)
+      ? db.from("external_events").select("id, title, published_at, category, source_id").gte("published_at", recent).in("category", Object.keys(EVENT_PRIORITY)).order("published_at", { ascending: false }).limit(8000)
       : Promise.resolve({ data: [] as RelatedEvent[] }),
   ]);
   const pointsOf = (idbank: string) => (obs ?? []).filter((o) => o.idbank === idbank).map((o) => ({ period: o.period as string, value: Number(o.value) }));

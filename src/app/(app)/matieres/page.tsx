@@ -7,6 +7,8 @@ import { ALERT_PCT, loadMaterialViews, matchMaterials, purchaseTermsOf, type Mat
 
 export const metadata = { title: "Prix des matières" };
 
+/** Origine du texte, affichée devant la catégorie. */
+const ORIGIN: Record<string, string> = { federal_register: "États-Unis · ", eurlex: "Union européenne · ", legifrance: "France · " };
 const num = (v: number) => v.toLocaleString("fr-FR", { maximumFractionDigits: v >= 1000 ? 0 : 1 });
 const month = (p: string | null) => (p ? new Date(`${p}T00:00:00Z`).toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }) : "—");
 
@@ -69,7 +71,7 @@ function MaterialCard({ v }: { v: MaterialView }) {
             {v.events.map((e) => (
               <li key={e.id} className="text-xs">
                 <Link href={`/radar/${e.id}`} className="line-clamp-2 text-brand-700 hover:underline">{e.title}</Link>
-                <span className="text-ink-muted">{CATEGORY_LABEL[e.category as EventCategory] ?? e.category} · {e.published_at ? new Date(`${e.published_at}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : ""}</span>
+                <span className="text-ink-muted">{ORIGIN[e.source_id ?? ""] ?? ""}{CATEGORY_LABEL[e.category as EventCategory] ?? e.category} · {e.published_at ? new Date(`${e.published_at}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : ""}</span>
               </li>
             ))}
           </ul>

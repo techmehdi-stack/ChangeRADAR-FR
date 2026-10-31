@@ -32,6 +32,8 @@ const OBLIGATION = ["obligatoire", "interdit", "interdiction", "doit", "doivent"
 const BASE_SEVERITY: Array<[RegExp, number, string]> = [
   [/^Accord de branche$/, 40, "accord ou avenant de convention collective"],
   [/^Doctrine fiscale$/, 35, "doctrine fiscale de l'administration (BOFiP)"],
+  [/^Décret présidentiel américain/, 55, "décret présidentiel américain sur les importations ou les sanctions"],
+  [/^Avis commercial américain$/, 35, "avis de défense commerciale américain (antidumping, droits compensateurs)"],
   [/^Rectificatif/i, 15, "rectificatif d'un acte existant"],
   [/^Loi\b|LOI/i, 65, "loi"],
   [/Ordonnance/i, 60, "ordonnance"],
@@ -54,7 +56,9 @@ const FRENCH_SOURCES = new Set(["legifrance", "kali", "bofip"]);
  * collective des transports routiers reste du droit du travail ; une actualité « TVA - transports aériens » reste
  * de la fiscalité. Les secteurs ne sont pas déduits : le nom d'une convention ne dit pas qui est exposé.
  */
-const SOURCE_THEMES: Record<string, ThemeId[]> = { kali: ["travail_rh"], bofip: ["fiscalite"] };
+const SOURCE_THEMES: Record<string, ThemeId[]> = { kali: ["travail_rh"], bofip: ["fiscalite"], federal_register: ["supply_chain"] };
+/** Pays d'application des sources hors France et Union européenne. */
+const SOURCE_COUNTRY: Record<string, string> = { federal_register: "US" };
 
 function themesFor(e: RawEvent, sourceId: string, category: EventCategory): ThemeId[] {
   return SOURCE_THEMES[sourceId] ?? classifyThemes({ title: e.title, description: e.description, subjects: e.metadata.subjects, category, nor: typeof e.metadata.nor === "string" ? e.metadata.nor : null });
@@ -88,7 +92,12 @@ export function classifyByRules(e: RawEvent, sourceId: string): Classification {
   if (sectors.length) evidence.push(`Secteurs : ${sectors.join(", ")} (termes présents dans le titre ou les thèmes).`);
   else if (!SOURCE_THEMES[sourceId]) uncertainties.push("Aucun secteur industriel identifié dans le titre et les thèmes.");
 
-  const countries = new Set<string>([FRENCH_SOURCES.has(sourceId) ? "FR" : "EU"]);
+  const countries = new Set<string>([SOURCE_COUNTRY[sourceId] ?? (FRENCH_SOURCES.has(sourceId) ? "FR" : "EU")]);
+  // Journal officiel américain : uniquement des mesures commerciales ou des sanctions (titres en anglais).
+  if (sourceId === "federal_register" && category === "regulatory") {
+    category = "commercial";
+    evidence.push("Catégorie : avis de défense commerciale ou décret sur les importations (Federal Register).");
+  }
   for (const s of subjects) {
     const c = parseCountry(s);
     if (c) countries.add(c);

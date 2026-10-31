@@ -12,7 +12,7 @@ import { THEMES, THEME_IDS, isThemeId } from "@/lib/radar/themes";
 export const metadata = { title: "Radar" };
 
 const PAGE = 20;
-const SOURCE_SHORT: Record<string, string> = { legifrance: "Journal officiel", kali: "Conventions collectives", bofip: "BOFiP", eurlex: "EUR-Lex" };
+const SOURCE_SHORT: Record<string, string> = { legifrance: "Journal officiel", kali: "Conventions collectives", bofip: "BOFiP", eurlex: "EUR-Lex", federal_register: "États-Unis" };
 const LEVELS: Record<string, [number, number, string]> = { critique: [75, 100, "Critique"], eleve: [50, 74, "Élevé"], modere: [25, 49, "Modéré"], faible: [0, 24, "Faible"] };
 /** Filtre « Impact pour vous » : niveaux retenus, rapprochement établi et analyse non écartée. */
 const IMPACT_FILTER: Record<string, string[]> = { haut: ["critique", "eleve"], modere: ["critique", "eleve", "modere"], lie: ["critique", "eleve", "modere", "faible"] };
@@ -40,7 +40,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
     if (f.categorie in CATEGORY_LABEL) q = q.eq(`${p}category`, f.categorie);
     if (LEVELS[f.gravite]) q = q.gte(`${p}severity`, LEVELS[f.gravite][0]).lte(`${p}severity`, LEVELS[f.gravite][1]);
     if (SECTORS.includes(sector)) q = q.contains(`${p}sectors`, [sector]);
-    if (["eurlex", "legifrance", "kali", "bofip"].includes(f.source)) q = q.eq(`${p}source_id`, f.source);
+    if (["eurlex", "legifrance", "kali", "bofip", "federal_register"].includes(f.source)) q = q.eq(`${p}source_id`, f.source);
     if (/^\d{4}-\d{2}-\d{2}$/.test(f.du)) q = q.gte(`${p}published_at`, f.du);
     if (/^\d{4}-\d{2}-\d{2}$/.test(f.au)) q = q.lte(`${p}published_at`, f.au);
     return q;
@@ -170,7 +170,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
           <Select name="secteur" defaultValue={f.secteur}><option value="">Tous</option>{SECTORS.map((s) => <option key={s}>{s}</option>)}</Select>
         </Field>
         <Field label="Source">
-          <Select name="source" defaultValue={f.source}><option value="">Toutes</option><option value="eurlex">EUR-Lex</option><option value="legifrance">Légifrance — Journal officiel</option><option value="kali">Conventions collectives</option><option value="bofip">BOFiP — doctrine fiscale</option></Select>
+          <Select name="source" defaultValue={f.source}><option value="">Toutes</option><option value="eurlex">EUR-Lex</option><option value="legifrance">Légifrance — Journal officiel</option><option value="kali">Conventions collectives</option><option value="bofip">BOFiP — doctrine fiscale</option><option value="federal_register">États-Unis — mesures commerciales</option></Select>
         </Field>
         <Field label="Publié du"><Input type="date" name="du" defaultValue={f.du} /></Field>
         <Field label="au"><Input type="date" name="au" defaultValue={f.au} /></Field>

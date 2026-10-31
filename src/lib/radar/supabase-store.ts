@@ -4,11 +4,12 @@ import type { RadarStore } from "./collect";
 import type { Classification, RawEvent } from "./types";
 import { bofipConnector } from "./connectors/bofip";
 import { eurlexConnector } from "./connectors/eurlex";
+import { federalRegisterConnector } from "./connectors/federal-register";
 import { kaliConnector } from "./connectors/kali";
 import { legifranceConnector } from "./connectors/legifrance";
 import type { RadarConnector } from "./types";
 
-export const RADAR_CONNECTORS: Record<string, RadarConnector> = { eurlex: eurlexConnector, legifrance: legifranceConnector, kali: kaliConnector, bofip: bofipConnector };
+export const RADAR_CONNECTORS: Record<string, RadarConnector> = { eurlex: eurlexConnector, legifrance: legifranceConnector, kali: kaliConnector, bofip: bofipConnector, federal_register: federalRegisterConnector };
 
 function row(e: RawEvent, c: Classification, hash: string) {
   return {

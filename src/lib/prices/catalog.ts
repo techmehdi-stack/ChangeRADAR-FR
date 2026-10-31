@@ -92,6 +92,14 @@ export const MATERIALS: Material[] = [
   { id: "transmission", label: "Engrenages et organes de transmission (prix France)", group: "Mécanique", idbank: "010765012", kind: "indice", keywords: ["roulement", "roulements", "engrenage", "engrenages", "transmission"], sectors: [EQUIP] },
   { id: "pieces_auto", label: "Pièces et accessoires automobiles (prix France)", group: "Mécanique", idbank: "010765027", kind: "indice", keywords: ["piece automobile", "pieces automobiles", "equipement automobile"], sectors: [AUTO, TRANS] },
   // Agricole et alimentaire
+  // Céréales : cotations hebdomadaires de la Commission européenne sur les places françaises (€ par tonne, rendu port).
+  { id: "ble_meunier_rouen", label: "Blé tendre meunier, Rouen (€/t)", group: "Agricole et alimentaire", idbank: "ec:FR:milling-wheat:rouen", kind: "cours", keywords: ["ble", "ble tendre", "ble meunier", "cereale", "cereales"], sectors: [AGRO] },
+  { id: "ble_meunier_lapallice", label: "Blé tendre meunier, La Pallice (€/t)", group: "Agricole et alimentaire", idbank: "ec:FR:milling-wheat:la-pallice", kind: "cours", keywords: ["ble", "ble tendre", "ble meunier"], sectors: [] },
+  { id: "orge_fourragere", label: "Orge fourragère, Rouen (€/t)", group: "Agricole et alimentaire", idbank: "ec:FR:feed-barley:rouen", kind: "cours", keywords: ["orge", "orge fourragere", "escourgeon"], sectors: [AGRO] },
+  { id: "orge_brasserie", label: "Orge de brasserie, moyenne de l'UE (€/t)", group: "Agricole et alimentaire", idbank: "ec:EU:malting-barley:national-average", kind: "cours", keywords: ["orge de brasserie", "orge brassicole", "malt", "malterie"], sectors: [AGRO] },
+  { id: "ble_dur", label: "Blé dur, La Pallice (€/t)", group: "Agricole et alimentaire", idbank: "ec:FR:durum-wheat:la-pallice", kind: "cours", keywords: ["ble dur", "semoule"], sectors: [] },
+  { id: "mais_rhin", label: "Maïs fourrager, Rhin (€/t)", group: "Agricole et alimentaire", idbank: "ec:FR:feed-maize:rhin", kind: "cours", keywords: ["mais grain", "mais fourrager", "grains de mais"], sectors: [AGRO] },
+  { id: "mais_bordeaux", label: "Maïs fourrager, Bordeaux (€/t)", group: "Agricole et alimentaire", idbank: "ec:FR:feed-maize:bordeaux", kind: "cours", keywords: ["mais grain", "mais fourrager", "grains de mais"], sectors: [] },
   { id: "ble", label: "Blé (cours, cents US par boisseau)", group: "Agricole et alimentaire", idbank: "010002046", kind: "cours", keywords: ["ble", "farine", "cereale", "cereales"], sectors: [AGRO] },
   { id: "mais", label: "Maïs (cours)", group: "Agricole et alimentaire", idbank: "010002058", kind: "cours", keywords: ["mais", "amidon"], sectors: [AGRO] },
   { id: "soja", label: "Fèves de soja (cours)", group: "Agricole et alimentaire", idbank: "010002054", kind: "cours", keywords: ["soja"], sectors: [AGRO] },
@@ -118,7 +126,11 @@ export const DRIVERS: Record<string, string[]> = {
   fonderie: ["minerai_fer", "electricite_gaz"], alu_france: ["aluminium", "electricite_gaz"], cuivre_france: ["cuivre"], cables: ["cuivre", "plastiques_primaires"],
   usinage: ["acier", "electricite_gaz"], outillage: ["acier"], transmission: ["acier"], pieces_auto: ["acier", "plastiques_primaires"],
   ciment: ["electricite_gaz", "gaz_naturel"], verre_plat: ["gaz_naturel"], verre_creux: ["gaz_naturel"], papier_carton: ["pate_papier", "gaz_naturel"],
-  emballages_carton: ["papier_carton", "pate_papier"], raffinage: ["brent"], gazole: ["brent"], farines: ["ble"], tissus: ["coton"], aluminium: ["electricite_gaz"],
+  emballages_carton: ["papier_carton", "pate_papier"], raffinage: ["brent"], gazole: ["brent"], farines: ["ble_meunier_rouen", "ble"], tissus: ["coton"], aluminium: ["electricite_gaz"],
+  // Céréales : marché mondial (cours américain), engrais azotés (gaz), transport (gazole).
+  ble_meunier_rouen: ["ble", "gaz_naturel", "gazole"], ble_meunier_lapallice: ["ble", "gaz_naturel", "gazole"], ble_dur: ["ble", "gaz_naturel"],
+  orge_fourragere: ["ble_meunier_rouen", "mais_rhin", "gaz_naturel"], orge_brasserie: ["orge_fourragere", "gaz_naturel"],
+  mais_rhin: ["mais", "gaz_naturel", "gazole"], mais_bordeaux: ["mais", "gaz_naturel", "gazole"],
 };
 
 /**
@@ -141,7 +153,10 @@ export const EVENT_TERMS: Record<string, string[]> = {
   ciment: ["ciment", "clinker"], verre_plat: ["verre plat", "vitrage solaire", "verre solaire"], verre_creux: ["verre creux", "recipients en verre"],
   composants_elec: ["semi conducteurs", "composants electroniques"], cables: ["cables", "fibres optiques"], piles_batteries: ["batteries", "piles"],
   // « maïs » seul confondrait la conjonction « mais » : formes composées uniquement.
-  ble: ["ble", "cereales"], mais: ["mais doux", "grains de mais", "mais grain"], soja: ["soja"], sucre: ["sucre"], cacao: ["cacao"], cafe: ["cafe"], coton: ["coton"], tissus: ["tissus", "textiles"],
+  ble: ["ble", "cereales"], mais: ["mais doux", "grains de mais", "mais grain"], soja: ["soja"],
+  ble_meunier_rouen: ["ble", "cereales", "farine"], ble_meunier_lapallice: ["ble", "cereales"], ble_dur: ["ble dur", "pates alimentaires"],
+  orge_fourragere: ["orge", "cereales"], orge_brasserie: ["orge de brasserie", "orge brassicole", "malt", "biere"],
+  mais_rhin: ["grains de mais", "mais grain", "mais doux"], mais_bordeaux: ["grains de mais", "mais grain"], sucre: ["sucre"], cacao: ["cacao"], cafe: ["cafe"], coton: ["coton"], tissus: ["tissus", "textiles"],
 };
 
 /**
@@ -158,7 +173,8 @@ const EVENT_TERMS_EN: Record<string, string[]> = {
   ciment: ["cement"], verre_plat: ["float glass", "solar glass"], verre_creux: ["glass containers"],
   cables: ["cable", "wire"], piles_batteries: ["batteries", "lithium"], composants_elec: ["semiconductors", "chips"], moteurs_elec: ["electric motors", "transformers"],
   transmission: ["bearings", "gears"], pieces_auto: ["automobile parts", "auto parts"],
-  ble: ["wheat"], soja: ["soybeans"], sucre: ["sugar"], cacao: ["cocoa"], cafe: ["coffee"], coton: ["cotton"], tissus: ["textiles", "woven fabric"], // « fabric » seul trouverait « Fabricated Structural Steel »
+  ble: ["wheat"], soja: ["soybeans"], ble_meunier_rouen: ["wheat", "grain exports"], ble_meunier_lapallice: ["wheat"], ble_dur: ["durum"],
+  orge_fourragere: ["barley"], orge_brasserie: ["malting barley", "malt"], mais_rhin: ["corn", "maize"], mais_bordeaux: ["corn", "maize"], sucre: ["sugar"], cacao: ["cocoa"], cafe: ["coffee"], coton: ["cotton"], tissus: ["textiles", "woven fabric"], // « fabric » seul trouverait « Fabricated Structural Steel »
   gaz_naturel: ["natural gas", "lng"], brent: ["crude oil"],
 };
 for (const [id, terms] of Object.entries(EVENT_TERMS_EN)) EVENT_TERMS[id] = [...(EVENT_TERMS[id] ?? []), ...terms];
@@ -175,11 +191,13 @@ export const EVENT_EXCLUDE: Record<string, string[]> = {
 export const MATERIAL_BY_ID = Object.fromEntries(MATERIALS.map((m) => [m.id, m]));
 export const isDestatis = (idbank: string) => idbank.startsWith("destatis:");
 /** Séries INSEE (identifiants à 9 chiffres) et codes produits Destatis (« GP19-… »). */
-export const ALL_IDBANKS = [...new Set(MATERIALS.map((m) => m.idbank).filter((id) => !isDestatis(id)))];
+export const isEc = (idbank: string) => idbank.startsWith("ec:");
+export const ALL_IDBANKS = [...new Set(MATERIALS.map((m) => m.idbank).filter((id) => /^\d{9}$/.test(id)))];
 export const DESTATIS_CODES = [...new Set(MATERIALS.map((m) => m.idbank).filter(isDestatis).map((id) => id.slice("destatis:".length)))];
 export const inseeSeriesUrl = (idbank: string) => `https://www.insee.fr/fr/statistiques/serie/${idbank}`;
 /** Lien vers la source et mention obligatoire de la licence. */
 export function sourceOf(idbank: string): { label: string; url: string; licence: string } {
+  if (isEc(idbank)) return { label: "Commission européenne, prix des céréales (hebdomadaire)", url: "https://agridata.ec.europa.eu/extensions/DataPortal/cereals.html", licence: "© Union européenne, CC BY 4.0" };
   return isDestatis(idbank)
     ? { label: `Destatis, indice des prix de production, ${idbank.slice(9)}`, url: "https://www-genesis.destatis.de/datenbank/online/statistic/61241/table/61241-0004", licence: "© Statistisches Bundesamt (Destatis), Datenlizenz Deutschland – Namensnennung 2.0" }
     : { label: `INSEE, série ${idbank}`, url: inseeSeriesUrl(idbank), licence: "Licence Ouverte (Etalab)" };

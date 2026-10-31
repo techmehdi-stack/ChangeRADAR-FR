@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
-import { MATERIALS, MATERIAL_BY_ID, isDestatis, sourceOf } from "@/lib/prices/catalog";
+import { MATERIALS, MATERIAL_BY_ID, isDestatis, isEc, sourceOf } from "@/lib/prices/catalog";
 import { CATEGORY_LABEL, type EventCategory } from "@/lib/radar/types";
 import { loadPress, type PressItem } from "@/lib/press/store";
 import { ALERT_PCT, loadMaterialViews, matchMaterials, purchaseTermsOf, type MaterialView } from "@/lib/prices/store";
@@ -23,13 +23,14 @@ function Change({ label, pct }: { label: string; pct: number | null }) {
 
 /** Courbe des 24 derniers mois, sans axe (tendance seulement ; les valeurs exactes sont écrites à côté). */
 function Sparkline({ points, label }: { points: MaterialView["points"]; label: string }) {
-  const pts = points.slice(-24);
+  // Séries hebdomadaires (céréales) : 52 dernières semaines ; mensuelles : 24 derniers mois.
+  const pts = points.length > 40 ? points.slice(-52) : points.slice(-24);
   if (pts.length < 2) return null;
   const vals = pts.map((p) => p.value);
   const min = Math.min(...vals), max = Math.max(...vals), w = 160, h = 40;
   const xy = pts.map((p, i) => `${((i / (pts.length - 1)) * w).toFixed(1)},${(h - 4 - ((p.value - min) / (max - min || 1)) * (h - 8)).toFixed(1)}`).join(" ");
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={`${label} : de ${num(vals[0])} à ${num(vals.at(-1)!)} sur ${pts.length} mois`} className="text-navy-700">
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={`${label} : de ${num(vals[0])} à ${num(vals.at(-1)!)} sur ${pts.length} relevés`} className="text-navy-700">
       <polyline points={xy} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
@@ -61,7 +62,7 @@ function MaterialCard({ v, press }: { v: MaterialView; press: PressItem[] }) {
     <Card className="h-full">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{v.material.group} · {v.material.kind === "cours" ? "cours mondial" : isDestatis(v.material.idbank) ? "prix Allemagne, base 100 en 2021" : "prix France, base 100 en 2021"}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{v.material.group} · {isEc(v.material.idbank) ? "prix de marché hebdomadaire" : v.material.kind === "cours" ? "cours mondial" : isDestatis(v.material.idbank) ? "prix Allemagne, base 100 en 2021" : "prix France, base 100 en 2021"}</p>
           <h3 className="font-semibold text-navy-900">{v.material.label}</h3>
         </div>
         {v.variation.pct3 !== null && Math.abs(v.variation.pct3) >= ALERT_PCT && <Badge color={v.variation.pct3 > 0 ? "red" : "green"}>{v.variation.pct3 > 0 ? "Forte hausse" : "Forte baisse"}</Badge>}
@@ -70,7 +71,7 @@ function MaterialCard({ v, press }: { v: MaterialView; press: PressItem[] }) {
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-2xl font-semibold tabular-nums text-navy-900">{num(s.lastValue)}</p>
-            <p className="text-xs text-ink-muted">{month(s.lastPeriod)}</p>
+            <p className="text-xs text-ink-muted">{isEc(v.material.idbank) && s.lastPeriod ? `semaine du ${new Date(`${s.lastPeriod}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" })}` : month(s.lastPeriod)}</p>
             <p className="mt-1 flex gap-3"><Change label="3 mois" pct={v.variation.pct3} /><Change label="12 mois" pct={v.variation.pct12} /></p>
           </div>
           <Sparkline points={v.points} label={v.material.label} />

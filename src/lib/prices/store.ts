@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fold, hasTerm } from "@/lib/impact/text";
 import { ALL_IDBANKS, DESTATIS_CODES, DRIVERS, EVENT_EXCLUDE, EVENT_TERMS, MATERIALS, MATERIAL_BY_ID, type Material } from "./catalog";
 import { destatisConfigured, fetchDestatisSeries } from "./destatis";
+import { EC_SERIES, fetchEcCereals } from "./agrifood";
 import { fetchInseeSeries } from "./insee";
 
 /** Seuil d'alerte : variation sur 3 mois, en valeur absolue (signalée dans le résumé et à l'écran). */
@@ -16,6 +17,13 @@ export async function collectPrices(db: SupabaseClient, now = new Date()) {
   if (last && now.getTime() - new Date(last.fetched_at).getTime() < 20 * 3_600_000) return { skipped: true, series: 0, observations: 0 };
   const start = new Date(Date.UTC(now.getUTCFullYear() - 3, now.getUTCMonth(), 1)).toISOString().slice(0, 7);
   const series = await fetchInseeSeries(ALL_IDBANKS, start);
+  // Céréales (Commission européenne, hebdomadaire) : une erreur n'empêche pas les autres séries.
+  let ecError: string | null = null;
+  try {
+    series.push(...(await fetchEcCereals(new Date(Date.UTC(now.getUTCFullYear() - 3, now.getUTCMonth(), 1)))));
+  } catch (e) {
+    ecError = (e as Error).message;
+  }
   // Polymères détaillés (Destatis) : seulement si un jeton est configuré ; une erreur n'empêche pas les séries INSEE.
   let destatisError: string | null = null;
   if (destatisConfigured()) {
@@ -41,9 +49,9 @@ export async function collectPrices(db: SupabaseClient, now = new Date()) {
       observations += s.observations.length;
     }
   }
-  const expected = [...ALL_IDBANKS, ...(destatisConfigured() ? DESTATIS_CODES.map((c) => `destatis:${c}`) : [])];
+  const expected = [...ALL_IDBANKS, ...EC_SERIES.map((s) => s.idbank), ...(destatisConfigured() ? DESTATIS_CODES.map((c) => `destatis:${c}`) : [])];
   const missing = expected.filter((id) => !series.some((s) => s.idbank === id));
-  return { skipped: false, series: series.length, observations, missing, destatis: destatisConfigured() ? (destatisError ?? "ok") : "non configuré" };
+  return { skipped: false, series: series.length, observations, missing, cereales: ecError ?? "ok", destatis: destatisConfigured() ? (destatisError ?? "ok") : "non configuré" };
 }
 
 export type Variation = { pct3: number | null; pct12: number | null };
@@ -52,11 +60,18 @@ export type Variation = { pct3: number | null; pct12: number | null };
 export function variations(obs: Array<{ period: string; value: number }>): Variation {
   const last = obs.at(-1);
   if (!last) return { pct3: null, pct12: null };
+  // Valeur à la même date N mois plus tôt, ou la plus proche à 10 jours près (séries hebdomadaires des céréales :
+  // la semaine cotée peut commencer juste avant ou juste après) ; sinon pas de variation plutôt qu'une comparaison faussée.
   const back = (months: number) => {
     const d = new Date(`${last.period}T00:00:00Z`);
     d.setUTCMonth(d.getUTCMonth() - months);
-    const p = d.toISOString().slice(0, 10);
-    return obs.find((o) => o.period === p);
+    const target = d.getTime();
+    let best: { period: string; value: number } | undefined;
+    for (const o of obs) {
+      const gap = Math.abs(new Date(`${o.period}T00:00:00Z`).getTime() - target);
+      if (gap <= 10 * 86_400_000 && (!best || gap < Math.abs(new Date(`${best.period}T00:00:00Z`).getTime() - target))) best = o;
+    }
+    return best;
   };
   const pct = (o?: { value: number }) => (o && o.value ? Math.round(((last.value - o.value) / o.value) * 1000) / 10 : null);
   return { pct3: pct(back(3)), pct12: pct(back(12)) };

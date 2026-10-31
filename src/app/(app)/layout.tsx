@@ -25,30 +25,31 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   const i = { width: 18, height: 18 };
 
+  // Lot I : l'essentiel du dirigeant d'abord ; les modules achats (facultatifs) et les outils ensuite.
   const sections: NavSection[] = [
     {
-      title: "Veille",
+      title: "L'essentiel",
       items: [
-        { href: "/tableau-de-bord", label: "Tableau de bord", icon: <IconGrid {...i} /> },
-        { href: "/radar", label: "Radar", icon: <IconTarget {...i} /> },
-        { href: "/assistant", label: "Assistant IA", icon: <IconSparkle {...i} /> },
-        { href: "/alertes", label: "Alertes", badge: newAlerts ?? 0, icon: <IconAlert {...i} /> },
-        { href: "/sources", label: "Mes sources", icon: <IconRadio {...i} /> },
+        { href: "/tableau-de-bord", label: "À traiter", icon: <IconGrid {...i} /> },
+        { href: "/radar", label: "Tous les textes", icon: <IconTarget {...i} /> },
+        { href: "/actions", label: "Actions", badge: openActions ?? 0, icon: <IconList {...i} /> },
+        { href: "/reporting", label: "Rapports", icon: <IconDoc {...i} /> },
       ],
     },
     {
-      title: "Supply chain",
+      title: "Achats et fournisseurs",
       items: [
-        { href: "/donnees", label: "Intelligence interne", icon: <IconDoc {...i} /> },
+        { href: "/donnees", label: "Mes données d'achats", icon: <IconDoc {...i} /> },
         { href: "/cartographie", label: "Cartographie", icon: <IconNetwork {...i} /> },
-        { href: "/actions", label: "Centre d'actions", badge: openActions ?? 0, icon: <IconList {...i} /> },
-        { href: "/fournisseurs", label: "Vigilance fournisseurs", badge: watched ?? 0, icon: <IconBuilding {...i} /> },
-        { href: "/reporting", label: "Reporting", icon: <IconDoc {...i} /> },
+        { href: "/fournisseurs", label: "Fournisseurs", badge: watched ?? 0, icon: <IconBuilding {...i} /> },
       ],
     },
     {
-      title: "Administration",
+      title: "Outils",
       items: [
+        { href: "/assistant", label: "Assistant IA", icon: <IconSparkle {...i} /> },
+        { href: "/alertes", label: "Pages suivies", badge: newAlerts ?? 0, icon: <IconAlert {...i} /> },
+        { href: "/sources", label: "Gérer les pages", icon: <IconRadio {...i} /> },
         ...(profile.role === "admin" ? [{ href: "/journal", label: "Journal", icon: <IconJournal {...i} /> }] : []),
         { href: "/parametres", label: "Paramètres", icon: <IconSettings {...i} /> },
       ],

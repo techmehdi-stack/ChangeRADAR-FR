@@ -121,7 +121,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
           <h1 className="text-2xl font-semibold tracking-tight text-navy-900 sm:text-3xl">Bonjour{firstName ? ` ${firstName}` : ""}</h1>
           <p className="mt-1 text-sm text-zinc-600">D&apos;abord ce qui demande votre attention, puis le reste de votre veille.</p>
         </div>
-        <ButtonLink href="/sources/nouvelle">+ Ajouter une source</ButtonLink>
+        <ButtonLink href="/reporting" variant="secondary">Rapport du mois</ButtonLink>
       </div>
 
       {pending && (

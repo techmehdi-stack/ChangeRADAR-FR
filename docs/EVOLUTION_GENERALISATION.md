@@ -20,6 +20,7 @@ Décisions du 31/10/2026 :
 | D. Nouvelles sources | Conventions collectives (Légifrance, fond KALI : accords et avenants rattachés à leur IDCC) ; doctrine fiscale (actualités BOFiP-Impôts, open data DGFiP) ; moteur v5 (ces deux sources rapprochées par le profil seulement) | **Livré le 31/10/2026** |
 | F. Démarrage automatique | Le dirigeant tape le nom ou le SIREN, choisit parmi les homonymes, vérifie un profil pré-rempli (secteur, effectif, convention collective, régime fiscal probable, installations classées, index égalité, bilan GES), chaque valeur avec sa source ; analyse des 90 derniers jours lancée aussitôt ; mise à jour mensuelle | **Livré le 31/10/2026** |
 | G. « À traiter maintenant » | Tableau de bord ouvert sur les textes élevés ou critiques qui concernent directement l'entreprise (pourquoi, quoi faire, échéance), puis « à surveiller » ; résumé par e-mail le lundi, sans envoi s'il n'y a rien de nouveau | **Livré le 31/10/2026** |
+| I. Sobriété et simplicité | Page d'accueil : 1 322 → 696 éléments (globe SVG de ≈ 260 éléments remplacé par un dégradé CSS, 5 sections redondantes retirées) ; menu de l'application regroupé (l'essentiel / achats et fournisseurs / outils) ; aucune police web, aucun traceur ; résumé hebdomadaire au lieu d'e-mails unitaires | **Livré le 31/10/2026** (mesure EcoIndex sur la version de production à faire) |
 | E. Positionnement | Page d'accueil multi-thèmes, offres par thème, présentation commerciale mise à jour | À faire |
 
 ## Lots B et C — constats sur données réelles et règles retenues

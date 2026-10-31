@@ -362,6 +362,29 @@ describe.skipIf(!enabled)("isolation des organisations (RLS)", () => {
     expect(active).toEqual([]);
   });
 
+  it("essai non poursuivi : suppression définitive après 90 jours, suspendue par une demande d'abonnement", async () => {
+    const { purgeExpiredTrials } = await import("@/lib/organization-purge");
+    const mk = async (label: string) => {
+      const u = await userClient(admin, label);
+      const org = (await u.client.rpc("create_organization", { p_name: `Essai ${label}`, p_industry: "", p_functions: [] })).data as string;
+      await admin.from("organizations").update({ subscription_status: "expire", trial_ends_at: new Date(Date.now() - 91 * 86_400_000).toISOString() }).eq("id", org);
+      return { u, org };
+    };
+    const gone = await mk("purge");
+    const kept = await mk("garde");
+    await admin.from("subscription_requests").insert({ organization_id: kept.org, plan_code: "equipe" });
+
+    expect(await purgeExpiredTrials(admin)).toBeGreaterThanOrEqual(1);
+    expect((await admin.from("organizations").select("id").eq("id", gone.org)).data).toEqual([]);
+    expect((await admin.auth.admin.getUserById(gone.u.id)).data.user).toBeNull();
+    expect((await admin.from("audit_log").select("action").eq("target_id", gone.org)).data).toEqual([{ action: "organization.purge_after_trial" }]);
+    // Demande d'abonnement en cours : rien n'est supprimé.
+    expect((await admin.from("organizations").select("id").eq("id", kept.org)).data).toHaveLength(1);
+
+    await admin.from("organizations").delete().eq("id", kept.org);
+    await admin.auth.admin.deleteUser(kept.u.id);
+  });
+
   it("un membre (non administrateur) ne peut pas gérer les sources", async () => {
     const m = await userClient(admin, "membre");
     await admin.from("profiles").insert({ id: m.id, organization_id: orgA, email: m.email, role: "member" });

@@ -16,6 +16,10 @@ export default async function SignUpPage({ searchParams }: { searchParams: Searc
       <form action={signUp} className="space-y-4">
         <Field label="Adresse e-mail professionnelle"><Input type="email" name="email" autoComplete="email" required /></Field>
         <Field label="Mot de passe" hint={PASSWORD_RULES}><Input type="password" name="password" minLength={12} maxLength={128} autoComplete="new-password" required /></Field>
+        <label className="flex items-start gap-2 text-xs text-zinc-600">
+          <input type="checkbox" name="accept_terms" required className="mt-0.5" />
+          <span>J&apos;accepte les <Link href="/cgv" target="_blank" className="text-brand-700 underline">conditions générales de vente et d&apos;utilisation</Link> et j&apos;ai pris connaissance de la <Link href="/confidentialite" target="_blank" className="text-brand-700 underline">politique de confidentialité</Link>. Service réservé aux professionnels.</span>
+        </label>
         <Button className="w-full" type="submit">Démarrer mon essai gratuit</Button>
       </form>
       <p className="mt-4 text-xs text-zinc-500">

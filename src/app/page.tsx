@@ -453,6 +453,11 @@ export default function Home() {
             ChangeRadar fournit une veille informative. Il ne constitue pas un conseil juridique et ne garantit pas la conformité réglementaire.
             Les noms des sources citées appartiennent à leurs éditeurs respectifs.
           </p>
+          <nav className="flex gap-4 text-xs" aria-label="Informations légales">
+            <Link href="/mentions-legales" className="hover:text-white">Mentions légales</Link>
+            <Link href="/confidentialite" className="hover:text-white">Confidentialité</Link>
+            <Link href="/cgv" className="hover:text-white">CGV</Link>
+          </nav>
         </div>
       </footer>
     </div>

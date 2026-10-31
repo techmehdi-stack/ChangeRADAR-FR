@@ -4,6 +4,7 @@ import { Badge, Button, Card, Field, Flash, PageHeader, Select, Textarea } from 
 import { requireProfile } from "@/lib/supabase/server";
 import { readFlash, type Search } from "@/lib/flash";
 import { formatDate } from "@/lib/labels";
+import { LEGAL } from "@/lib/legal";
 
 export const metadata = { title: "Abonnement" };
 
@@ -20,7 +21,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
   const statusCard =
     subscription.status === "actif" ? { color: "green" as const, label: "Abonnement actif", text: "Votre abonnement est actif. Pour changer de formule, envoyez une demande ci-dessous." }
     : subscription.status === "essai" ? { color: "blue" as const, label: "Essai gratuit", text: subscription.daysLeft != null ? `Il vous reste ${subscription.daysLeft} jour${subscription.daysLeft > 1 ? "s" : ""} d'essai (jusqu'au ${formatDate(subscription.endsAt, false)}). Aucune carte bancaire n'est demandée.` : "Essai gratuit en cours." }
-    : { color: "red" as const, label: "Essai terminé", text: "L'accès aux écrans est suspendu, mais vos données sont conservées. Demandez l'activation de votre abonnement : l'accès est rétabli dès sa validation." };
+    : { color: "red" as const, label: "Essai terminé", text: `L'accès aux écrans est suspendu. Vos données sont conservées ${LEGAL.retentionAfterTrialDays} jours après la fin de l'essai, puis supprimées. Demandez l'activation de votre abonnement : l'accès est rétabli dès sa validation.` };
 
   return (
     <>
@@ -32,7 +33,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
           <p className="text-sm text-zinc-700">{statusCard.text}</p>
           <ul className="mt-4 space-y-1 text-sm text-ink-muted">
             <li>• Pendant l&apos;essai, toutes les fonctions sont ouvertes.</li>
-            <li>• À la fin de l&apos;essai, vos données restent conservées et exportables.</li>
+            <li>• À la fin de l&apos;essai, vos données restent exportables pendant {LEGAL.retentionAfterTrialDays} jours, puis sont supprimées sans abonnement.</li>
             <li>• Aucun prélèvement automatique : rien n&apos;est facturé sans votre accord.</li>
           </ul>
           {isAdmin && (

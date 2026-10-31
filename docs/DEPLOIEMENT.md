@@ -129,7 +129,9 @@ les analyses produites par l'ancienne version.
 - [ ] Sauvegardes vérifiées et restauration testée.
 - [ ] Domaine d'envoi d'e-mails vérifié (SPF, DKIM, DMARC).
 - [ ] Pare-feu applicatif actif ; outil de suivi des erreurs branché (Sentry ou équivalent).
-- [ ] Mentions légales, politique de confidentialité, registre des traitements (RGPD) et contrat de sous-traitance avec
+- [ ] **Informations légales complétées** dans `src/lib/legal.ts` (raison sociale, SIREN, siège, directeur de la publication, contacts, adresses des hébergeurs, tribunal) : plus aucune mention « à compléter » sur /mentions-legales, /confidentialite et /cgv.
+- [ ] **Relecture par un juriste** des mentions légales, de la politique de confidentialité et des CGV (modèles rédigés le 31/10/2026).
+- [ ] Registre des traitements (RGPD) et contrat de sous-traitance avec
       Supabase, Vercel, Resend et Anthropic (le texte des questions posées à l'assistant est transmis à Anthropic).
 - [ ] Test d'intrusion réalisé par un prestataire.
 - [ ] Aucune organisation de démonstration (`select name from organizations where is_demo;`) en production.

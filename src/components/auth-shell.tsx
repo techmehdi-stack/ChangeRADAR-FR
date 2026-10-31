@@ -27,6 +27,11 @@ export function AuthShell({ title, children, footer, wide = false }: { title: st
           <h1 className="mb-6 text-2xl font-semibold tracking-tight text-navy-900">{title}</h1>
           <div className="rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-[0_10px_40px_rgba(16,24,40,0.06)]">{children}</div>
           {footer && <div className="mt-4 text-center text-sm text-zinc-600">{footer}</div>}
+          <nav className="mt-6 flex justify-center gap-4 text-xs text-zinc-500" aria-label="Informations légales">
+            <Link href="/mentions-legales" className="hover:text-zinc-800">Mentions légales</Link>
+            <Link href="/confidentialite" className="hover:text-zinc-800">Confidentialité</Link>
+            <Link href="/cgv" className="hover:text-zinc-800">CGV</Link>
+          </nav>
         </div>
       </main>
     </div>

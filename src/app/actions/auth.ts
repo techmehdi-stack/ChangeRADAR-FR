@@ -8,6 +8,7 @@ import { safeRedirectPath } from "@/lib/security/redirect";
 import { allow, allowByIp, TOO_MANY } from "@/lib/security/rate-limit";
 import { audit } from "@/lib/security/audit";
 import { PASSWORD_RULES, passwordSchema } from "@/lib/security/password";
+import { LEGAL } from "@/lib/legal";
 
 const Email = z.string().trim().toLowerCase().email("Adresse e-mail invalide").max(254);
 
@@ -40,13 +41,16 @@ export async function signUp(formData: FormData) {
   if (!email.success) back("/inscription", "erreur", email.error.issues[0].message);
   const password = passwordSchema.safeParse(formData.get("password"));
   if (!password.success) back("/inscription", "erreur", password.error.issues[0].message);
+  if (formData.get("accept_terms") !== "on") back("/inscription", "erreur", "Veuillez accepter les conditions générales et la politique de confidentialité.");
   if (!(await allowByIp("signup"))) back("/inscription", "erreur", TOO_MANY);
 
   const supabase = await createClient();
+  // Preuve de l'acceptation : version des documents et horodatage, fixés par le serveur.
+  const acceptance = { terms_version: LEGAL.version, terms_accepted_at: new Date().toISOString() };
   const { data, error } = await supabase.auth.signUp({
     email: email.data,
     password: password.data,
-    options: { emailRedirectTo: `${appOrigin()}/auth/callback?suite=/onboarding` },
+    options: { emailRedirectTo: `${appOrigin()}/auth/callback?suite=/onboarding`, data: acceptance },
   });
   if (error) {
     // Ne révèle pas si l'adresse possède déjà un compte.
@@ -54,7 +58,7 @@ export async function signUp(formData: FormData) {
     back("/connexion", "ok", "Si cette adresse peut être utilisée, un e-mail de confirmation vient d'être envoyé. Sinon, connectez-vous.");
   }
   if (!data.session) back("/connexion", "ok", "Compte créé. Confirmez votre adresse via le lien reçu par e-mail, puis connectez-vous.");
-  await audit({ organizationId: null, userId: data.user?.id ?? null, email: email.data, action: "auth.signup" });
+  await audit({ organizationId: null, userId: data.user?.id ?? null, email: email.data, action: "auth.signup", details: acceptance });
   redirect("/onboarding");
 }
 

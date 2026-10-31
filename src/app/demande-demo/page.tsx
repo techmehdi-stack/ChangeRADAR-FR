@@ -37,7 +37,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Search 
           </div>
           <label className="flex items-start gap-2 text-xs text-ink-muted sm:col-span-2">
             <input type="checkbox" name="consent" required className="mt-0.5" />
-            J&apos;accepte que ChangeRadar utilise ces informations pour me recontacter au sujet de cette démonstration. Elles ne sont ni revendues ni utilisées à d&apos;autres fins.
+            <span>J&apos;accepte que ChangeRadar utilise ces informations pour me recontacter au sujet de cette démonstration. Elles ne sont ni revendues ni utilisées à d&apos;autres fins, et sont conservées 3 ans au plus (<Link href="/confidentialite" className="underline">politique de confidentialité</Link>).</span>
           </label>
           <div className="sm:col-span-2"><Button type="submit" className="w-full">Envoyer la demande</Button></div>
         </form>

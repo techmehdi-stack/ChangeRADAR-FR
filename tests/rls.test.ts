@@ -219,7 +219,7 @@ describe.skipIf(!enabled)("isolation des organisations (RLS)", () => {
 
   it("événements externes : lisibles par tous, jamais modifiables par un client", async () => {
     const { data: sources } = await a.client.from("external_sources").select("id");
-    expect(sources?.map((s) => s.id).sort()).toEqual(["eurlex", "legifrance"]);
+    expect(sources?.map((s) => s.id).sort()).toEqual(["bofip", "eurlex", "kali", "legifrance"]);
     const forged = await a.client.from("external_events").insert({
       source_id: "eurlex", external_reference: "FAUX", title: "Événement inventé", category: "regulatory", source_url: "https://x", content_hash: "h", severity: 99, confidence: 99,
     });

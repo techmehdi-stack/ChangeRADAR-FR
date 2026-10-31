@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { fold, hasTerm } from "@/lib/impact/text";
-import { classifyThemes } from "./themes";
+import { classifyThemes, type ThemeId } from "./themes";
 import { parseCountry } from "@/lib/internal/values";
 import { SECTORS } from "@/lib/labels";
 import type { Classification, EventCategory, RawEvent } from "./types";
@@ -30,6 +30,8 @@ const OBLIGATION = ["obligatoire", "interdit", "interdiction", "doit", "doivent"
 
 /** Gravité de base selon la nature de l'acte (barème explicable). */
 const BASE_SEVERITY: Array<[RegExp, number, string]> = [
+  [/^Accord de branche$/, 40, "accord ou avenant de convention collective"],
+  [/^Doctrine fiscale$/, 35, "doctrine fiscale de l'administration (BOFiP)"],
   [/^Rectificatif/i, 15, "rectificatif d'un acte existant"],
   [/^Loi\b|LOI/i, 65, "loi"],
   [/Ordonnance/i, 60, "ordonnance"],
@@ -43,6 +45,20 @@ const BASE_SEVERITY: Array<[RegExp, number, string]> = [
 ];
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+
+/** Sources françaises (les autres connecteurs publient pour l'Union européenne). */
+const FRENCH_SOURCES = new Set(["legifrance", "kali", "bofip"]);
+
+/**
+ * Sources spécialisées : leur thème est connu d'avance et remplace le classement par mots-clés. Une convention
+ * collective des transports routiers reste du droit du travail ; une actualité « TVA - transports aériens » reste
+ * de la fiscalité. Les secteurs ne sont pas déduits : le nom d'une convention ne dit pas qui est exposé.
+ */
+const SOURCE_THEMES: Record<string, ThemeId[]> = { kali: ["travail_rh"], bofip: ["fiscalite"] };
+
+function themesFor(e: RawEvent, sourceId: string, category: EventCategory): ThemeId[] {
+  return SOURCE_THEMES[sourceId] ?? classifyThemes({ title: e.title, description: e.description, subjects: e.metadata.subjects, category, nor: typeof e.metadata.nor === "string" ? e.metadata.nor : null });
+}
 
 function daysBetween(a: string, b: string) {
   return (new Date(b).getTime() - new Date(a).getTime()) / 86_400_000;
@@ -68,11 +84,11 @@ export function classifyByRules(e: RawEvent, sourceId: string): Classification {
   else if (eco) category = "economic";
   evidence.push(`Catégorie : ${geo ? `terme « ${geo} »` : com ? `terme « ${com} »` : eco ? `terme « ${eco} »` : "texte officiel à portée réglementaire"}.`);
 
-  const sectors = SECTORS.filter((s) => (SECTOR_TERMS[s] ?? []).some((t) => hasTerm(text, t)));
+  const sectors = SOURCE_THEMES[sourceId] ? [] : SECTORS.filter((s) => (SECTOR_TERMS[s] ?? []).some((t) => hasTerm(text, t)));
   if (sectors.length) evidence.push(`Secteurs : ${sectors.join(", ")} (termes présents dans le titre ou les thèmes).`);
-  else uncertainties.push("Aucun secteur industriel identifié dans le titre et les thèmes.");
+  else if (!SOURCE_THEMES[sourceId]) uncertainties.push("Aucun secteur industriel identifié dans le titre et les thèmes.");
 
-  const countries = new Set<string>([sourceId === "legifrance" ? "FR" : "EU"]);
+  const countries = new Set<string>([FRENCH_SOURCES.has(sourceId) ? "FR" : "EU"]);
   for (const s of subjects) {
     const c = parseCountry(s);
     if (c) countries.add(c);
@@ -111,7 +127,7 @@ export function classifyByRules(e: RawEvent, sourceId: string): Classification {
     evidence,
     uncertainties,
     method: "regles",
-    themes: classifyThemes({ title: e.title, description: e.description, subjects: e.metadata.subjects, category, nor: typeof e.metadata.nor === "string" ? e.metadata.nor : null }),
+    themes: themesFor(e, sourceId, category),
   };
 }
 
@@ -170,7 +186,7 @@ export async function classify(e: RawEvent, sourceId: string): Promise<Classific
     return {
       category: ai.category,
       summary: ai.summary,
-      sectors: ai.sectors.filter((s) => SECTORS.includes(s)),
+      sectors: SOURCE_THEMES[sourceId] ? [] : ai.sectors.filter((s) => SECTORS.includes(s)),
       countries: [...new Set(ai.countries.map((c) => c.toUpperCase()).filter((c) => /^[A-Z]{2}$/.test(c)))],
       severity: rules.severity,
       confidence: Math.min(rules.confidence, Math.round(ai.confidence)),
@@ -178,7 +194,7 @@ export async function classify(e: RawEvent, sourceId: string): Promise<Classific
       evidence: [...ai.evidence, rules.evidence.find((x) => x.startsWith("Gravité")) ?? ""].filter(Boolean),
       uncertainties: ai.uncertainties,
       method: "ia",
-      themes: classifyThemes({ title: e.title, description: e.description, subjects: e.metadata.subjects, category: ai.category, nor: typeof e.metadata.nor === "string" ? e.metadata.nor : null }),
+      themes: themesFor(e, sourceId, ai.category),
     };
   } catch (err) {
     rules.uncertainties.push(`Classification IA indisponible (${(err as Error).message}) : règles appliquées.`);

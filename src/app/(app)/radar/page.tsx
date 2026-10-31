@@ -11,6 +11,7 @@ import { THEMES, THEME_IDS, isThemeId } from "@/lib/radar/themes";
 export const metadata = { title: "Radar" };
 
 const PAGE = 20;
+const SOURCE_SHORT: Record<string, string> = { legifrance: "Journal officiel", kali: "Conventions collectives", bofip: "BOFiP", eurlex: "EUR-Lex" };
 const LEVELS: Record<string, [number, number, string]> = { critique: [75, 100, "Critique"], eleve: [50, 74, "Élevé"], modere: [25, 49, "Modéré"], faible: [0, 24, "Faible"] };
 const safe = (q: string) => q.replace(/[,()%*\\]/g, " ").trim().slice(0, 80);
 
@@ -36,7 +37,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
   if (LEVELS[f.gravite]) query = query.gte("severity", LEVELS[f.gravite][0]).lte("severity", LEVELS[f.gravite][1]);
   const sector = f.mes && org?.industry ? org.industry : f.secteur;
   if (SECTORS.includes(sector)) query = query.contains("sectors", [sector]);
-  if (f.source === "eurlex" || f.source === "legifrance") query = query.eq("source_id", f.source);
+  if (["eurlex", "legifrance", "kali", "bofip"].includes(f.source)) query = query.eq("source_id", f.source);
   if (/^\d{4}-\d{2}-\d{2}$/.test(f.du)) query = query.gte("published_at", f.du);
   if (/^\d{4}-\d{2}-\d{2}$/.test(f.au)) query = query.lte("published_at", f.au);
   const from = (f.page - 1) * PAGE;
@@ -113,7 +114,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
         {(sources ?? []).map((s) => (
           <span key={s.id} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1">
             <span className={`h-2 w-2 rounded-full ${s.last_status === "ok" ? "bg-positive-500" : s.last_status === "error" ? "bg-risk-500" : "bg-slate-300"}`} aria-hidden="true" />
-            {s.name.split(" — ")[0]} · {s.last_status === "ok" ? `à jour (${formatDate(s.last_checked_at)})` : s.last_status === "error" ? "en erreur" : "non connectée"}
+            {SOURCE_SHORT[s.id] ?? s.name.split(" — ")[0]} · {s.last_status === "ok" ? `à jour (${formatDate(s.last_checked_at)})` : s.last_status === "error" ? "en erreur" : "non connectée"}
           </span>
         ))}
       </div>
@@ -131,7 +132,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
           <Select name="secteur" defaultValue={f.secteur}><option value="">Tous</option>{SECTORS.map((s) => <option key={s}>{s}</option>)}</Select>
         </Field>
         <Field label="Source">
-          <Select name="source" defaultValue={f.source}><option value="">Toutes</option><option value="eurlex">EUR-Lex</option><option value="legifrance">Légifrance</option></Select>
+          <Select name="source" defaultValue={f.source}><option value="">Toutes</option><option value="eurlex">EUR-Lex</option><option value="legifrance">Légifrance — Journal officiel</option><option value="kali">Conventions collectives</option><option value="bofip">BOFiP — doctrine fiscale</option></Select>
         </Field>
         <Field label="Publié du"><Input type="date" name="du" defaultValue={f.du} /></Field>
         <Field label="au"><Input type="date" name="au" defaultValue={f.au} /></Field>

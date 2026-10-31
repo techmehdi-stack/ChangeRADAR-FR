@@ -15,13 +15,13 @@ const RUN: Record<string, { label: string; color: "green" | "red" | "gray" | "bl
 export default async function RadarSourcesPage({ searchParams }: { searchParams: Search }) {
   const { error, ok } = await readFlash(searchParams);
   const { supabase, profile } = await requireProfile();
+  const ids = Object.keys(RADAR_CONNECTORS);
   const [{ data: sources }, { data: runs }, ...counts] = await Promise.all([
     supabase.from("external_sources").select("*").order("id"),
     supabase.from("external_collection_runs").select("id, source_id, started_at, finished_at, status, items_seen, items_new, items_updated, error_message").order("started_at", { ascending: false }).limit(30),
-    supabase.from("external_events").select("id", { count: "exact", head: true }).eq("source_id", "eurlex"),
-    supabase.from("external_events").select("id", { count: "exact", head: true }).eq("source_id", "legifrance"),
+    ...ids.map((id) => supabase.from("external_events").select("id", { count: "exact", head: true }).eq("source_id", id)),
   ]);
-  const countOf = { eurlex: counts[0].count ?? 0, legifrance: counts[1].count ?? 0 } as Record<string, number>;
+  const countOf = Object.fromEntries(ids.map((id, i) => [id, counts[i].count ?? 0])) as Record<string, number>;
 
   return (
     <>
@@ -55,9 +55,8 @@ export default async function RadarSourcesPage({ searchParams }: { searchParams:
               {s.last_error && <p className="mt-3 rounded-lg bg-risk-50 p-3 text-sm text-risk-700">{s.last_error}</p>}
               {!connected && s.requires_credentials && (
                 <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-ink-muted">
-                  Pour connecter Légifrance : créez une application sur piste.gouv.fr, abonnez-la à l&apos;API Légifrance, puis renseignez
+                  Pour connecter Légifrance (Journal officiel et conventions collectives) : créez une application sur piste.gouv.fr, abonnez-la à l&apos;API Légifrance, puis renseignez
                   <code className="mx-1 rounded bg-white px-1">PISTE_CLIENT_ID</code> et <code className="mx-1 rounded bg-white px-1">PISTE_CLIENT_SECRET</code>.
-                  Le connecteur a été développé d&apos;après la documentation publique et reste à valider avec ces identifiants.
                 </p>
               )}
               {profile.role === "admin" && (

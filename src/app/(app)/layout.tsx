@@ -124,7 +124,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {org?.is_demo && (
           <div role="note" className="border-b border-vigilance-100 bg-vigilance-50 px-4 py-2 text-center text-sm text-vigilance-700 sm:px-6">
             <strong>Organisation de démonstration.</strong> Fournisseurs, articles, stocks, achats et actions sont <strong>fictifs</strong>.
-            Les événements du Radar sont de vrais textes officiels (Journal officiel, EUR-Lex).
+            Les événements du Radar sont de vrais textes officiels (Journal officiel, EUR-Lex, conventions collectives, BOFiP).
           </div>
         )}
         <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>

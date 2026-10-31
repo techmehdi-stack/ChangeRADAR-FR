@@ -9,11 +9,12 @@ import { ConnectorNotConfigured, type RadarConnector, type RawEvent } from "../t
  * affichée « non connectée » et aucune donnée n'est inventée.
  */
 const OAUTH_URL = process.env.PISTE_OAUTH_URL || "https://oauth.piste.gouv.fr/api/oauth/token";
-const API_URL = process.env.PISTE_API_URL || "https://api.piste.gouv.fr/dila/legifrance/lf-engine-app";
+export const API_URL = process.env.PISTE_API_URL || "https://api.piste.gouv.fr/dila/legifrance/lf-engine-app";
 
 let cachedToken: { value: string; expires: number } | null = null;
 
-async function token(): Promise<string> {
+/** Jeton OAuth PISTE, partagé par les connecteurs Légifrance (JORF) et conventions collectives (KALI). */
+export async function token(): Promise<string> {
   const id = process.env.PISTE_CLIENT_ID;
   const secret = process.env.PISTE_CLIENT_SECRET;
   if (!id || !secret) throw new ConnectorNotConfigured("Identifiants PISTE absents (PISTE_CLIENT_ID, PISTE_CLIENT_SECRET).");
@@ -40,7 +41,7 @@ type SearchResult = {
   dateDebut?: string | number;
 };
 
-const toDate = (v: unknown): string | null => {
+export const toDate = (v: unknown): string | null => {
   if (v == null || v === "") return null;
   const d = typeof v === "number" ? new Date(v) : new Date(String(v));
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);

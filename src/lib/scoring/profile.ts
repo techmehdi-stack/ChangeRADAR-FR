@@ -63,12 +63,21 @@ function travail({ folded, profile }: Ctx): MatchedEntity | null {
   const collective = /convention collective|accord(s)? (de branche|regionaux|regional|territorial|national|professionnel)|avenant/.test(folded);
   // 1. Convention collective : seule celle de l'entreprise compte ; les autres branches sont écartées.
   if (collective) {
-    const hit = profile.idcc.find((n) => re(folded, new RegExp(`\\b(idcc|n)\\s+0*${n}\\b`)) || (IDCC_NAMES[n] && hasTerm(folded, IDCC_NAMES[n])));
+    // Texte rattaché à son IDCC (conventions collectives KALI) : seul le numéro fait foi, pas l'intitulé
+    // (les deux conventions du bâtiment, 1596 et 1597, portent le même nom).
+    const cited = [...folded.matchAll(/\bidcc\s+0*(\d{1,4})\b/g)].map((m) => Number(m[1]));
+    const hit = cited.length
+      ? profile.idcc.find((n) => cited.includes(n))
+      : profile.idcc.find((n) => re(folded, new RegExp(`\\bn\\s+0*${n}\\b`)) || (IDCC_NAMES[n] && hasTerm(folded, IDCC_NAMES[n])));
     if (!hit) return null;
     const name = IDCC_NAMES[hit] ? `${IDCC_NAMES[hit]} (IDCC ${hit})` : `IDCC ${hit}`;
     // Un accord territorial ou régional ne couvre qu'une partie du territoire : à vérifier selon les sites.
     if (/accords? (territorial|territoriaux|regional|regionaux|departemental)/.test(folded)) {
       return entity("travail_rh", `idcc-${hit}-territorial`, `accord territorial, convention ${name}`, "accord territorial de la branche", "potentielle", `Accord territorial de votre convention collective (${name}) : vérifier s'il couvre le département de vos sites.`);
+    }
+    // Accord non étendu : il n'oblige que les adhérents d'une organisation patronale signataire.
+    if (/\bnon etendu\b/.test(folded)) {
+      return entity("travail_rh", `idcc-${hit}`, `convention collective ${name}`, "convention collective visée (texte non étendu)", "forte", `Texte de votre convention collective (${name}), non étendu à ce jour : il s'applique si votre entreprise adhère à une organisation patronale signataire, et à toute la branche s'il est étendu.`);
     }
     return entity("travail_rh", `idcc-${hit}`, `convention collective ${name}`, "convention collective visée", "exacte", `Votre convention collective (${name}) est visée par le texte : salaires minima, classifications ou règles applicables à vos salariés.`);
   }

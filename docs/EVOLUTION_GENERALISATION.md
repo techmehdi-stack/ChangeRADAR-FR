@@ -17,7 +17,7 @@ Décisions du 31/10/2026 :
 | Conformité du site | Mentions légales (LCEN), politique de confidentialité (RGPD, cookies), CGV/CGU B2B avec annexe de sous-traitance (art. 28) ; acceptation horodatée et versionnée à l'inscription ; liens dans tous les pieds de page ; suppression automatique 90 jours après un essai non poursuivi. **Informations de l'éditeur à compléter dans `src/lib/legal.ts` et relecture par un juriste** | **Livré le 31/10/2026** |
 | B. Thèmes de veille | 6 thèmes (achats et commerce international, environnement et QHSE, travail et RH, fiscalité et comptabilité, transport, juridique général) ; classement déterministe par mots-clés du titre et des thèmes officiels, ministère émetteur (code NOR) en appui ; gestion interne de l'État et fonction publique écartées ; onglets « Mes thèmes » et par thème dans le Radar, étiquettes sur chaque texte | **Livré le 31/10/2026** |
 | C. Profil de pertinence | Profil dans Paramètres (thèmes suivis, convention collective IDCC, régime fiscal, ICPE, substances dangereuses, activité de transport ; effectif repris de l'organisation) ; règles explicites et justifiées (moteur v4) ; un profil suffit pour obtenir des analyses sans données d'achats ; recommandation propre à chaque thème ; étape « Premiers pas » | **Livré le 31/10/2026** |
-| D. Nouvelles sources | Conventions collectives et codes consolidés (Légifrance), doctrine fiscale (BOFiP), environnement, transport — licences et accès vérifiés au préalable | À faire |
+| D. Nouvelles sources | Conventions collectives (Légifrance, fond KALI : accords et avenants rattachés à leur IDCC) ; doctrine fiscale (actualités BOFiP-Impôts, open data DGFiP) ; moteur v5 (ces deux sources rapprochées par le profil seulement) | **Livré le 31/10/2026** |
 | E. Positionnement | Page d'accueil multi-thèmes, offres par thème, présentation commerciale mise à jour | À faire |
 
 ## Lots B et C — constats sur données réelles et règles retenues
@@ -38,6 +38,22 @@ Décisions du 31/10/2026 :
 - **ICPE, substances dangereuses, transport, impôt sur les sociétés** : correspondance forte quand le profil le justifie.
 - Limites : le classement par mots-clés reste imparfait (cas limites isolés, par exemple un appel au mécénat classé en
   fiscalité) ; l'appartenance d'un site à un département n'est pas encore connue (accords territoriaux).
+
+## Lot D — nouvelles sources (vérifiées le 31/10/2026)
+
+- **Conventions collectives** (`src/lib/radar/connectors/kali.ts`) : fond KALI de l'API Légifrance, mêmes identifiants
+  PISTE, Licence Ouverte. ≈ 45 textes publiés au Bulletin officiel des conventions collectives par mois. Les titres ne
+  nomment pas la convention : la fiche de chaque texte (`/consult/kaliText`) donne son IDCC et son intitulé, ajoutés au
+  titre. Rapprochement par le **numéro** IDCC seulement (pas par l'intitulé : 1596 et 1597 portent le même nom) ; texte
+  étendu → exacte, non étendu → forte (applicable aux adhérents d'une organisation signataire) ; autre branche → écarté.
+- **Doctrine fiscale** (`src/lib/radar/connectors/bofip.ts`) : jeu de données « BOFiP Impôts - publications en
+  vigueur » (data.economie.gouv.fr, Licence Ouverte, sans identifiants). Seules les **actualités** sont collectées
+  (≈ 15 par mois), des séries utiles aux entreprises (IS, BIC, TVA, TCA, taxes, contrôle, recouvrement…) ; la
+  fiscalité personnelle seule (RPPM, PAT, IR, BA, BNC) est écartée.
+- Thème imposé par la source (travail/RH, fiscalité) et aucun secteur déduit ; rapprochement par le **profil
+  seulement** : constaté avant correction, des processus « emballage » étaient rapprochés d'un accord de la branche du sport.
+- **Non retenus** : codes consolidés (leurs modifications paraissent déjà au Journal officiel, collecté) ; environnement
+  et transport (couverts par le Journal officiel, EUR-Lex et les pages vérifiées du catalogue, dont AIDA et INRS).
 
 ## Lot A — détails techniques
 

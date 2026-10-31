@@ -9,7 +9,12 @@ import { PROFILE_RECOMMENDATION, hasProfileData, matchProfile } from "./profile"
 // v3 : libellé de plusieurs mots évoqué seulement si deux mots significatifs au moins sont présents ;
 //      « forte » pour un article décrit dans un texte qui vise le secteur de l'entreprise, dans sa zone.
 // v4 : rapprochement par le profil de veille (thèmes suivis, effectif, convention collective, ICPE…).
-export const ENGINE_VERSION = 4;
+// v5 : conventions collectives (KALI) et doctrine fiscale (BOFiP) rapprochées par le profil seulement ;
+//      convention identifiée par son IDCC quand le texte le cite ; accord non étendu en « forte ».
+export const ENGINE_VERSION = 5;
+
+/** Sources dont l'applicabilité ne dépend que du profil (voir matchEntities). */
+const PROFILE_ONLY_SOURCES = new Set(["kali", "bofip"]);
 
 /** Pondérations du cahier des charges V1.0 (§5). */
 export const WEIGHTS = { severity: 0.25, exposure: 0.3, urgency: 0.2, operational: 0.15, confidence: 0.1 } as const;
@@ -78,9 +83,16 @@ export function matchEntities(e: EventInput, org: OrgContext): MatchedEntity[] {
     const prev = out.get(key);
     if (!prev || RANK[m.match_confidence] > RANK[prev.match_confidence]) out.set(key, m);
   };
+  // Conventions collectives et doctrine fiscale : seul le profil les rend applicables. Un accord de branche
+  // ne vise ni les fournisseurs, ni les articles, ni les processus (constaté : « emballage » rapproché d'un accord du sport).
+  const profileOnly = PROFILE_ONLY_SOURCES.has(e.source_id);
+  const suppliers = profileOnly ? [] : org.suppliers;
+  const products = profileOnly ? [] : org.products;
+  const sites = profileOnly ? [] : org.sites;
+  const nodes = profileOnly ? [] : org.nodes;
 
   // Fournisseurs
-  for (const s of org.suppliers) {
+  for (const s of suppliers) {
     const weight = (CRIT_WEIGHT[s.criticality] ?? 0.75) + (STRAT_BONUS[s.strategic_status] ?? 0);
     const base = { entity_type: "supplier" as const, entity_id: s.id, entity_label: s.name, weight };
     const nameHit = fold(s.name).trim().length >= 4 && hasTerm(folded, s.name);
@@ -99,7 +111,7 @@ export function matchEntities(e: EventInput, org: OrgContext): MatchedEntity[] {
   // Articles
   const stockByProduct = new Map<string, OrgContext["stocks"]>();
   org.stocks.forEach((st) => stockByProduct.set(st.product_id, [...(stockByProduct.get(st.product_id) ?? []), st]));
-  for (const p of org.products) {
+  for (const p of products) {
     const weight = CRIT_WEIGHT[p.criticality] ?? 0.75;
     const base = { entity_type: "product" as const, entity_id: p.id, entity_label: `${p.reference} — ${p.name}`, weight };
     const refHit = p.reference.length >= 4 && fold(text).includes(` ${fold(p.reference).trim()} `);
@@ -117,7 +129,7 @@ export function matchEntities(e: EventInput, org: OrgContext): MatchedEntity[] {
   // Sites : applicabilité géographique (texte français → sites en France ; texte UE → sites dans l'UE),
   // retenue seulement si le secteur de l'entreprise est visé ou si le pays du site est cité : sinon tout
   // texte européen désignerait tous les sites (bruit).
-  for (const site of org.sites) {
+  for (const site of sites) {
     const inZone = (e.countries.includes("FR") && site.country === "FR") || (e.countries.includes("EU") && EU.has(site.country));
     const thirdCountry = cited.has(site.country);
     if ((inZone && sectorHit) || thirdCountry) {
@@ -134,7 +146,7 @@ export function matchEntities(e: EventInput, org: OrgContext): MatchedEntity[] {
 
   // Cartographie : processus et flux rapprochés par thème (moteur de la fiche d'impact).
   const themes = new Set(detectThemes(text).map((t) => t.id));
-  for (const n of org.nodes.filter((x) => x.type === "processus" || x.type === "flux")) {
+  for (const n of nodes.filter((x) => x.type === "processus" || x.type === "flux")) {
     const shared = n.themes.filter((t) => themes.has(t));
     const nameHit = termHit(folded, n.name);
     if (nameHit || shared.length) {

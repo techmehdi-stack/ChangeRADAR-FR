@@ -1,4 +1,4 @@
-import { IconAlert, IconArrow, IconNetwork } from "./icons";
+import { IconAlert, IconArrow, IconUsers } from "./icons";
 
 /** Générateur pseudo-aléatoire déterministe : même dessin à chaque rendu. */
 function rng(seed: number) {
@@ -88,14 +88,17 @@ const EuFlag = () => (
   </svg>
 );
 
-/** Illustration du hero (exemples fictifs) : un globe de données et trois types d'alertes. */
+/**
+ * Illustration du hero : trois alertes d'exemple, une par thème, construites sur le modèle de textes réels
+ * (avenant de convention collective, enregistrement des importations de PVC, installations classées).
+ */
 export function HeroVisual() {
   return (
-    <div className="relative mx-auto hidden aspect-square w-full max-w-[540px] sm:block" role="img" aria-label="Illustration : ChangeRadar surveille textes officiels et fournisseurs et signale les changements">
+    <div className="relative mx-auto hidden aspect-square w-full max-w-[540px] sm:block" role="img" aria-label="Illustration : ChangeRadar ne retient que les textes qui s'appliquent à votre entreprise et explique pourquoi">
       <Globe />
-      <FloatCard icon={<EuFlag />} title="Nouvelle réglementation UE" meta="Exemple · il y a 12 min" tone="blue" className="right-0 top-[12%]" />
-      <FloatCard icon={<IconAlert width={18} height={18} />} title="Fournisseur : procédure collective" meta="Exemple · BODACC · il y a 1 h" tone="red" className="-right-4 top-[42%]" />
-      <FloatCard icon={<IconNetwork width={18} height={18} />} title="Fiche d'impact : 3 processus" meta="Exemple · il y a 2 h" tone="teal" className="bottom-[12%] right-[8%]" />
+      <FloatCard icon={<IconUsers width={18} height={18} />} title="Convention collective : nouveaux salaires minima" meta="Exemple · Travail / RH · vous concerne" tone="teal" className="right-0 top-[12%]" />
+      <FloatCard icon={<IconAlert width={18} height={18} />} title="Antidumping PVC : 46 % de vos achats" meta="Exemple · Achats · critique" tone="red" className="-right-4 top-[42%]" />
+      <FloatCard icon={<EuFlag />} title="Installations classées : nouvelles valeurs" meta="Exemple · Environnement · votre site" tone="blue" className="bottom-[12%] right-[8%]" />
     </div>
   );
 }

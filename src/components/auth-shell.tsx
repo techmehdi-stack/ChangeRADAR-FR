@@ -11,9 +11,9 @@ export function AuthShell({ title, children, footer, wide = false }: { title: st
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_15%,rgba(18,107,250,0.28),transparent_55%)]" />
         <Link href="/"><Logo tone="light" /></Link>
         <div>
-          <h2 className="max-w-md text-3xl font-semibold leading-tight tracking-tight">Anticipez les changements qui impactent votre supply chain.</h2>
+          <h2 className="max-w-md text-3xl font-semibold leading-tight tracking-tight">Anticipez les changements qui impactent votre entreprise.</h2>
           <ul className="mt-8 space-y-3 text-white/80">
-            {["Veille sur les textes officiels, preuve à l'appui", "Situation légale et financière de vos fournisseurs", "Fiche d'impact : où regarder dans l'entreprise"].map((p) => (
+            {["Journal officiel et textes européens, chaque jour", "Seulement ce qui s'applique à votre profil, expliqué", "Actions, responsables et synthèse mensuelle"].map((p) => (
               <li key={p} className="flex items-center gap-3"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-600"><IconCheck width={12} height={12} strokeWidth={3} /></span>{p}</li>
             ))}
           </ul>

@@ -5,16 +5,16 @@ import { HeroVisual } from "@/components/landing/hero-visual";
 import { LaptopDashboard, LogisticsScene } from "@/components/landing/illustrations";
 import {
   IconAlert, IconArrow, IconBell, IconBuilding, IconCheck, IconClock, IconDoc, IconLink, IconMail, IconNetwork,
-  IconPlay, IconRadio, IconShield, IconSparkle, IconUsers,
+  IconEuro, IconLeaf, IconPlay, IconRadio, IconScale, IconShield, IconSparkle, IconTruck, IconUsers, IconX,
 } from "@/components/landing/icons";
 
 export const metadata: Metadata = {
-  title: "ChangeRadar — Anticipez les changements qui impactent votre supply chain",
+  title: "ChangeRadar — Anticipez les changements qui impactent votre entreprise",
   description:
-    "ChangeRadar surveille textes officiels et fournisseurs, détecte chaque modification et indique où regarder dans votre entreprise : fournisseurs, flux, produits et processus concernés.",
+    "Veille réglementaire personnalisée pour les PME de l'industrie, du transport et du BTP : Journal officiel et textes européens triés chaque jour selon votre profil (convention collective, effectif, installations classées, flotte, achats).",
   openGraph: {
-    title: "ChangeRadar — Anticipez les changements qui impactent votre supply chain",
-    description: "Veille réglementaire, suivi des fournisseurs et fiches d'impact opérationnel pour les PME industrielles.",
+    title: "ChangeRadar — Anticipez les changements qui impactent votre entreprise",
+    description: "Seulement les textes qui s'appliquent à votre entreprise, expliqués, avec l'action à mener. Essai gratuit 30 jours.",
     locale: "fr_FR",
     type: "website",
   },
@@ -48,10 +48,11 @@ function SectionTitle({ eyebrow, title, intro }: { eyebrow?: string; title: stri
 const FAQ = [
   { q: "ChangeRadar remplace-t-il un juriste ou un organisme certificateur ?", a: "Non. ChangeRadar vous aide à ne pas manquer une évolution, à savoir où regarder et à tracer vos décisions. Les synthèses sont informatives et doivent être vérifiées dans le texte officiel ; elles ne constituent pas un conseil juridique et ne garantissent pas votre conformité." },
   { q: "Comment savoir si le résumé et la fiche d'impact sont fiables ?", a: "Chaque alerte affiche la comparaison avant/après et le lien vers le document d'origine. Le résumé ne s'appuie que sur le texte récupéré, et chaque élément de la fiche d'impact est justifié par le passage qui l'a déclenché ou par un lien de votre cartographie." },
-  { q: "Quelles sources puis-je suivre ?", a: "Un catalogue de sources officielles vérifiées (INRS, ANSES, AIDA, douane, BOFiP, CNIL, EASA…), toute page web publique autorisée, et la situation légale de vos fournisseurs français (Sirene, BODACC). Les connecteurs Légifrance et EUR-Lex passeront par leurs API officielles." },
+  { q: "Quelles sources sont surveillées ?", a: "Le Journal officiel de la République française (via l'API officielle Légifrance) et le Journal officiel de l'Union européenne (EUR-Lex), collectés chaque jour, ainsi que la situation légale de vos fournisseurs français (Sirene, BODACC). Vous pouvez y ajouter des pages publiques précises à suivre (INRS, AIDA, BOFiP…)." },
+  { q: "Comment ChangeRadar sait-il qu'un texte me concerne ?", a: "Grâce à votre profil (thèmes suivis, convention collective, effectif, installations classées, substances, flotte, régime fiscal) et, si vous les importez, à vos fournisseurs, articles et achats. Chaque rapprochement est expliqué ; un lien seulement possible est signalé « à vérifier » et ne peut jamais être classé critique." },
   { q: "Faut-il une carte bancaire pour essayer ?", a: "Non. L'essai dure 30 jours, toutes fonctions ouvertes, sans carte bancaire ni engagement. À la fin, vos données sont conservées : vous demandez l'activation de l'abonnement si vous souhaitez continuer. Rien n'est prélevé automatiquement." },
   { q: "Mes données sont-elles isolées de celles des autres clients ?", a: "Oui. Chaque organisation dispose d'un espace cloisonné au niveau de la base de données, testé automatiquement. Votre cartographie et vos fiches d'impact ne sont visibles que de votre équipe." },
-  { q: "Comment importer ma cartographie fournisseurs ?", a: "Depuis un simple export Excel (CSV) : une ligne par dépendance — fournisseur, famille d'achats, produit, processus, site, flux. Les doublons sont fusionnés, et vous pouvez compléter à la main." },
+  { q: "Faut-il importer mes données pour commencer ?", a: "Non. Le profil suffit pour les thèmes travail, fiscalité, environnement, transport et juridique. L'import Excel ou CSV de vos fournisseurs, articles, stocks et achats (facultatif) ajoute l'analyse de votre exposition sur les achats." },
 ];
 
 /** Les six modules du CDC V1.0. « soon » : affiché honnêtement comme en préparation tant qu'il n'est pas livré. */
@@ -64,11 +65,30 @@ const MODULES: Array<{ title: string; status: "ok" | "soon"; icon: React.ReactNo
   { title: "Reporting et intelligence économique", status: "ok", icon: <IconDoc />, text: "Synthèses hebdomadaires et mensuelles, évolution des risques, exports PDF et Excel." },
 ] as const;
 
+/** Les six thèmes de veille (lot B), chacun illustré par un type de texte réellement publié. */
+const THEME_CARDS = [
+  { title: "Droit du travail et RH", icon: <IconUsers />, chip: "bg-emerald-50 text-emerald-700", text: "Conventions collectives, salaires minima, seuils d'effectif, formation, santé au travail.", example: "avenant salaires minima de votre convention collective." },
+  { title: "Environnement et QHSE", icon: <IconLeaf />, chip: "bg-green-50 text-green-700", text: "Installations classées, déchets, substances (REACH, CLP), sécurité au travail, contact alimentaire.", example: "nouvelles valeurs d'émissions pour les ICPE soumises à autorisation." },
+  { title: "Transport", icon: <IconTruck />, chip: "bg-sky-50 text-sky-700", text: "Poids lourds, temps de conduite, marchandises dangereuses, aides et obligations du secteur.", example: "règles européennes sur les véhicules utilitaires lourds." },
+  { title: "Achats et commerce international", icon: <IconNetwork />, chip: "bg-brand-50 text-brand-700", text: "Antidumping, sanctions et gels d'avoirs, douane, origine des produits, défaillance de fournisseurs.", example: "enregistrement des importations de PVC d'Asie." },
+  { title: "Fiscalité et comptabilité", icon: <IconEuro />, chip: "bg-amber-50 text-amber-700", text: "Impôt sur les sociétés, TVA, taxes, facturation électronique, crédits d'impôt.", example: "date d'entrée en vigueur d'une réduction de taxe." },
+  { title: "Veille juridique générale", icon: <IconScale />, chip: "bg-slate-100 text-slate-700", text: "Droit des sociétés, délais de paiement, données personnelles, entreprises en difficulté.", example: "nouvelle règle sur les délais de paiement entre entreprises." },
+];
+
+/** Exemple de tri selon le profil, sur le modèle de textes réels d'octobre 2026. */
+const PROFILE_EXAMPLES = [
+  { kept: true, title: "Avenant à la convention collective de la plasturgie", why: "Retenu : c'est votre convention collective (correspondance exacte)." },
+  { kept: true, title: "Enregistrement des importations de PVC (UE)", why: "Retenu : 2 de vos fournisseurs et 46 % de vos achats sont concernés." },
+  { kept: true, title: "Agents cancérigènes ou mutagènes au travail (UE)", why: "Retenu : vous utilisez des substances dangereuses." },
+  { kept: false, title: "Avenant à la convention des distributeurs conseils", why: "Écarté : autre branche professionnelle." },
+  { kept: false, title: "Homologation d'une substance active de pesticide", why: "Écarté : produits phytopharmaceutiques, hors de votre activité." },
+];
+
 const USE_CASES = [
-  { who: "Achats", situation: "Une nouvelle exigence documentaire vise certains fournisseurs", steps: ["Détection de la nouvelle version du texte, preuve avant/après", "Familles d'achats et fournisseurs concernés identifiés", "Action « collecter les déclarations » assignée avec échéance"] },
-  { who: "Supply chain", situation: "Une règle de transport peut renchérir vos flux", steps: ["Thème transport reconnu dans le texte modifié", "Flux logistiques et sites desservis signalés", "Vérification des coûts et conditions de transport planifiée"] },
-  { who: "Qualité / QHSE", situation: "Une évolution environnementale touche vos installations", steps: ["Processus et sites liés à la thématique mis en évidence", "Points à vérifier tirés du texte, sans interprétation inventée", "Fiche d'impact imprimable pour le comité de direction"] },
-  { who: "Direction / finance", situation: "Un sous-traitant critique entre en procédure collective", steps: ["Annonce BODACC détectée sur un fournisseur suivi", "Niveau de vigilance « Alerte » et e-mail aux responsables", "Produits et sites dépendants visibles dans la cartographie"] },
+  { who: "Direction générale", situation: "Savoir chaque mois ce qui change pour l'entreprise", steps: ["Les risques prioritaires, chiffrés et expliqués", "Synthèse mensuelle PDF pour le comité de direction", "Décisions et actions tracées"] },
+  { who: "RH et paie", situation: "Un avenant de votre convention collective est étendu", steps: ["Texte reconnu par votre numéro de convention (IDCC)", "Les avenants des autres branches sont écartés", "Action « mettre à jour la grille de salaires » avec échéance"] },
+  { who: "Qualité, QHSE", situation: "Une règle environnementale vise vos installations", steps: ["Installation classée et substances déclarées dans votre profil", "Points à vérifier tirés du texte, sans interprétation inventée", "Responsable, échéance et historique pour les audits"] },
+  { who: "Achats et exploitation", situation: "Une mesure antidumping ou une règle transport vous touche", steps: ["Fournisseurs, articles et part des achats exposés", "Stocks sous le seuil de sécurité signalés", "Vigilance financière des fournisseurs (BODACC)"] },
 ];
 
 const FEATURE_ALERTS = [
@@ -87,6 +107,8 @@ export default function Home() {
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <Link href="/" aria-label="ChangeRadar, accueil"><Logo tone="light" /></Link>
             <nav aria-label="Navigation de la page" className="hidden items-center gap-8 text-sm text-white/75 md:flex">
+              <a href="#themes" className="hover:text-white">Thèmes</a>
+              <a href="#profil" className="hover:text-white">Votre profil</a>
               <a href="#modules" className="hover:text-white">Modules</a>
               <a href="#cas-usage" className="hover:text-white">Cas d&apos;usage</a>
               <a href="#tarifs" className="hover:text-white">Tarifs</a>
@@ -103,14 +125,14 @@ export default function Home() {
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-14">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-brand-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Veille réglementaire, fournisseurs et impact supply chain
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Veille réglementaire personnalisée · industrie, transport, BTP
             </p>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.3rem]">
-              Anticipez les changements qui impactent votre <span className="text-brand-400">supply chain</span>
+              Anticipez les changements qui impactent votre <span className="text-brand-400">entreprise</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-white/75">
-              ChangeRadar surveille les textes officiels et la situation de vos fournisseurs, détecte chaque modification et vous indique
-              où regarder dans l&apos;entreprise : fournisseurs, flux, produits et processus concernés.
+              Journal officiel et textes européens triés chaque jour selon votre profil — convention collective, effectif,
+              installations classées, flotte, achats. Seulement ce qui vous concerne, expliqué, avec l&apos;action à mener.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500">
@@ -124,9 +146,9 @@ export default function Home() {
 
             <dl className="mt-10 grid max-w-xl grid-cols-1 gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
               {[
-                [<IconRadio key="i" width={22} height={22} />, "10+", "sources officielles vérifiées"],
-                [<IconShield key="i" width={22} height={22} />, "100 %", "des alertes avec preuve et lien source"],
-                [<IconBuilding key="i" width={22} height={22} />, "2 registres", "officiels (Sirene, BODACC) pour vos fournisseurs"],
+                [<IconRadio key="i" width={22} height={22} />, "Chaque jour", "Journal officiel et textes européens collectés"],
+                [<IconShield key="i" width={22} height={22} />, "6 thèmes", "travail, fiscalité, environnement, transport, achats, juridique"],
+                [<IconClock key="i" width={22} height={22} />, "30 jours", "d'essai gratuit, sans carte bancaire"],
               ].map(([icon, v, l], i) => (
                 <div key={i} className="flex items-start gap-3">
                   <span className="mt-0.5 text-brand-300">{icon}</span>
@@ -143,13 +165,74 @@ export default function Home() {
         {/* ================= Sources ================= */}
         <section aria-labelledby="sources-title" className="border-b border-zinc-100 bg-white">
           <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-            <p id="sources-title" className="text-center text-sm text-zinc-500">Des sources officielles, vérifiées avant d&apos;être proposées</p>
+            <p id="sources-title" className="text-center text-sm text-zinc-500">Des sources officielles, collectées et triées chaque jour</p>
             <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-center sm:grid-cols-4 lg:grid-cols-8">
-              {["INRS", "ANSES", "AIDA · INERIS", "Douane", "BOFiP", "CNIL", "EASA", "BODACC"].map((n) => (
+              {["Journal officiel", "EUR-Lex", "BODACC", "Sirene", "INRS", "AIDA · INERIS", "BOFiP", "Douane"].map((n) => (
                 <li key={n} className="text-[15px] font-semibold text-zinc-400">{n}</li>
               ))}
             </ul>
             <p className="mt-5 text-center text-xs text-zinc-400">ChangeRadar n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs.</p>
+          </div>
+        </section>
+
+        {/* ================= Six thèmes ================= */}
+        <section id="themes" className="scroll-mt-20 bg-white py-20 lg:py-28">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <SectionTitle eyebrow="Six thèmes de veille" title="Toute la réglementation qui touche une PME industrielle" intro="Vous choisissez les thèmes suivis. Chaque texte publié est classé automatiquement, preuve à l'appui." />
+            <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {THEME_CARDS.map((t) => (
+                <li key={t.title} className="rounded-2xl border border-slate-200 bg-white p-6">
+                  <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${t.chip}`}>{t.icon}</span>
+                  <h3 className="mt-4 font-semibold text-navy-900">{t.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-ink-muted">{t.text}</p>
+                  <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"><span className="font-semibold">Exemple : </span>{t.example}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* ================= Votre profil ================= */}
+        <section id="profil" className="scroll-mt-20 bg-[#f4f7fc] py-20 lg:py-28">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
+            <div>
+              <Eyebrow>Votre profil de veille</Eyebrow>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Des centaines de textes par semaine. Seuls ceux qui vous concernent.</h2>
+              <p className="mt-4 text-lg leading-8 text-zinc-600">
+                Cinq minutes pour décrire votre entreprise : ChangeRadar écarte le reste et explique, pour chaque texte retenu, pourquoi il vous concerne et quoi vérifier.
+              </p>
+              <ul className="mt-6 space-y-3 text-[15px] text-zinc-700">
+                {[
+                  "Votre convention collective est reconnue ; celles des autres branches sont écartées",
+                  "Les seuils d'effectif cités (« au moins 50 salariés ») sont comparés au vôtre",
+                  "Installations classées, substances dangereuses, flotte de véhicules, régime fiscal",
+                  "Vos fournisseurs et articles importés : antidumping, sanctions, origine des produits",
+                ].map((p) => (
+                  <li key={p} className="flex items-start gap-3"><IconCheck width={18} height={18} className="mt-0.5 shrink-0 text-emerald-600" />{p}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_30px_70px_rgba(10,22,51,0.10)]" role="img" aria-label="Exemple de tri des textes selon le profil d'une PME de plasturgie">
+              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Exemple · PME de plasturgie, 50 à 249 salariés</p>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                {["Convention plasturgie (IDCC 292)", "Installation classée", "Flotte en compte propre", "Achats de PVC importé"].map((t) => (
+                  <span key={t} className="rounded-full bg-brand-50 px-2.5 py-1 font-medium text-brand-700">{t}</span>
+                ))}
+              </div>
+              <ul className="mt-5 divide-y divide-zinc-100 text-sm">
+                {PROFILE_EXAMPLES.map((x) => (
+                  <li key={x.title} className="flex items-start gap-3 py-3">
+                    <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${x.kept ? "bg-emerald-50 text-emerald-600" : "bg-zinc-100 text-zinc-400"}`}>
+                      {x.kept ? <IconCheck width={14} height={14} strokeWidth={3} /> : <IconX width={14} height={14} strokeWidth={3} />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block font-medium ${x.kept ? "text-navy-900" : "text-zinc-400 line-through"}`}>{x.title}</span>
+                      <span className="block text-xs text-zinc-500">{x.why}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
 
@@ -355,9 +438,9 @@ export default function Home() {
             <SectionTitle eyebrow="Mise en route" title="Opérationnel en trois étapes" intro="Aucune installation, aucune compétence technique." />
             <ol className="mt-12 grid gap-6 md:grid-cols-3">
               {[
-                ["Choisissez vos sources et fournisseurs", "Catalogue vérifié, pages publiques, fournisseurs par SIREN."],
-                ["Importez votre cartographie", "Un export Excel de vos dépendances suffit ; complétez à la main."],
-                ["Décidez en quelques minutes", "Résumé, preuve, où regarder et actions : qualifiez puis assignez."],
+                ["Décrivez votre entreprise", "Thèmes, convention collective, effectif, installations : 5 minutes, sans compétence technique."],
+                ["Importez vos achats (facultatif)", "Un export Excel de vos fournisseurs, articles et stocks pour mesurer votre exposition."],
+                ["Recevez seulement l'essentiel", "Chaque texte retenu est expliqué, avec l'action à mener et son responsable."],
               ].map(([t, d], i) => (
                 <li key={t} className="rounded-2xl border border-zinc-200 bg-white p-6">
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{i + 1}</span>
@@ -435,7 +518,7 @@ export default function Home() {
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-24">
             <Eyebrow dark>Prêt à prendre une longueur d&apos;avance ?</Eyebrow>
             <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-[2.6rem] sm:leading-tight">Rejoignez les PME qui anticipent leurs changements avec ChangeRadar</h2>
-            <p className="mt-4 max-w-xl text-lg text-white/75">Créez votre espace, ajoutez vos sources et vos fournisseurs, importez votre cartographie : votre première fiche d&apos;impact en quelques minutes.</p>
+            <p className="mt-4 max-w-xl text-lg text-white/75">Créez votre espace, décrivez votre entreprise en 5 minutes : les textes qui vous concernent apparaissent aussitôt. 30 jours gratuits, sans carte bancaire.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">
                 Démarrer l'essai gratuit de 30 jours <IconArrow width={16} height={16} />

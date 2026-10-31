@@ -14,7 +14,7 @@
         "url": "https://VOTRE-DOMAINE.fr/api/tasks/maintenance",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "options": { "timeout": 120000 }
+        "options": { "timeout": 900000 }
       },
       "name": "Purge des données expirées",
       "type": "n8n-nodes-base.httpRequest",

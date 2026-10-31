@@ -91,7 +91,7 @@ describe("workflows n8n livrés", () => {
 
   it("appels HTTP : tâches existantes, authentification par identifiant n8n, aucun secret dans les fichiers", () => {
     const http = workflows.flatMap(({ w }) => w.nodes.filter((n: { type: string }) => n.type === "n8n-nodes-base.httpRequest"));
-    expect(http.length).toBe(5);
+    expect(http.length).toBe(6);
     for (const n of http) {
       const task = /\/api\/tasks\/([a-z]+)$/.exec(n.parameters.url)?.[1];
       expect(TASK_NAMES).toContain(task);

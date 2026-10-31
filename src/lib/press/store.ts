@@ -1,0 +1,79 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchRecyclageFeed, type PressArticle } from "./sources";
+
+const GAP_MS = 15_000;
+const RETRY_MS = 30_000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function save(db: SupabaseClient, articles: PressArticle[]) {
+  if (!articles.length) return 0;
+  const { error } = await db.from("press_articles").upsert(articles, { onConflict: "material_id,url", ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
+  return articles.length;
+}
+
+/**
+ * Collecte quotidienne (tâche « presse ») : flux Recyclage Récupération, puis GDELT matière par matière, les moins
+ * récemment collectées d'abord, une requête toutes les 8 s et un nouvel essai en cas de refus. `budgetMs` borne la
+ * durée : les matières non traitées le seront au passage suivant. Les articles de plus de 60 jours sont supprimés.
+ */
+// 3 minutes : la route des tâches est limitée à 300 s en production (constaté : 273 s avec un budget de 4 minutes,
+// la dernière requête et son nouvel essai dépassant le budget).
+export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wait = sleep) {
+  const started = Date.now();
+  let saved = 0;
+  const errors: string[] = [];
+  try {
+    saved += await save(db, await fetchRecyclageFeed());
+  } catch (e) {
+    errors.push((e as Error).message);
+  }
+  const { data: done } = await db.from("press_fetch").select("material_id, fetched_at");
+  const last = new Map((done ?? []).map((d) => [d.material_id, d.fetched_at as string]));
+  // Suivi par groupe de matières (« plastiques », « metaux »…), les moins récemment collectés d'abord.
+  const order = PRESS_GROUPS.map((g) => g.id).sort((a, b) => (last.get(a) ?? "").localeCompare(last.get(b) ?? ""));
+  let fetched = 0;
+  let limited = 0;
+  for (const id of order) {
+    if (Date.now() - started > budgetMs) break;
+    let articles: PressArticle[] | null = null;
+    let error: string | null = null;
+    for (let attempt = 0; attempt < 2 && articles === null; attempt++) {
+      try {
+        articles = await fetchGdelt(id);
+      } catch (e) {
+        error = (e as Error).message;
+        if (e instanceof RateLimited && attempt === 0) await wait(RETRY_MS);
+        else break;
+      }
+    }
+    if (articles) {
+      saved += await save(db, articles);
+      fetched += 1;
+      await db.from("press_fetch").upsert({ material_id: id, fetched_at: new Date().toISOString(), status: "ok", error: null });
+    } else {
+      limited += 1;
+      // La date n'avance pas : la matière repassera en tête au prochain passage.
+      await db.from("press_fetch").upsert({ material_id: id, fetched_at: last.get(id) ?? new Date(0).toISOString(), status: "error", error });
+    }
+    await wait(GAP_MS);
+  }
+  await db.from("press_articles").delete().lt("seen_at", new Date(Date.now() - 60 * 86_400_000).toISOString());
+  return { saved, groups: fetched, refused: limited, remaining: order.length - fetched - limited, errors };
+}
+
+export type PressItem = { title: string; url: string; domain: string | null; seen_at: string; source: string };
+
+/** 3 articles au plus par matière, des 14 derniers jours, les plus récents d'abord. */
+export async function loadPress(db: SupabaseClient, materialIds: string[]): Promise<Record<string, PressItem[]>> {
+  const ids = materialIds.filter((id) => PRESS_TERMS[id]);
+  if (!ids.length) return {};
+  const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
+  const { data } = await db.from("press_articles").select("material_id, title, url, domain, seen_at, source").in("material_id", ids).gte("seen_at", since).order("seen_at", { ascending: false }).limit(ids.length * 20);
+  const out: Record<string, PressItem[]> = {};
+  for (const a of data ?? []) {
+    const list = (out[a.material_id] ??= []);
+    if (list.length < 3) list.push({ title: a.title, url: a.url, domain: a.domain, seen_at: a.seen_at, source: a.source });
+  }
+  return out;
+}

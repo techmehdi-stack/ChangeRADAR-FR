@@ -3,6 +3,7 @@ import { Badge, Card, PageHeader } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
 import { MATERIALS, MATERIAL_BY_ID, isDestatis, sourceOf } from "@/lib/prices/catalog";
 import { CATEGORY_LABEL, type EventCategory } from "@/lib/radar/types";
+import { loadPress, type PressItem } from "@/lib/press/store";
 import { ALERT_PCT, loadMaterialViews, matchMaterials, purchaseTermsOf, type MaterialView } from "@/lib/prices/store";
 
 export const metadata = { title: "Prix des matières" };
@@ -34,7 +35,27 @@ function Sparkline({ points, label }: { points: MaterialView["points"]; label: s
   );
 }
 
-function MaterialCard({ v }: { v: MaterialView }) {
+const PRESS_SOURCE: Record<string, string> = { gdelt: "via GDELT Project", recyclage_recuperation: "Recyclage Récupération" };
+
+/** Presse NON vérifiée : titre, média, date et lien uniquement ; jamais d'alerte ni d'effet sur un score. */
+function PressBlock({ items }: { items: PressItem[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="mt-3 border-t border-slate-100 pt-2">
+      <p className="text-xs font-medium text-slate-700">Actualité <span className="font-normal text-vigilance-700">(presse, non vérifiée)</span></p>
+      <ul className="mt-1 space-y-1">
+        {items.map((a) => (
+          <li key={a.url} className="text-xs">
+            <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="line-clamp-2 text-slate-800 underline decoration-slate-300 hover:text-brand-700">{a.title}</a>
+            <span className="text-ink-muted">{a.domain ?? ""} · {new Date(a.seen_at).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })} · {PRESS_SOURCE[a.source] ?? a.source}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function MaterialCard({ v, press }: { v: MaterialView; press: PressItem[] }) {
   const s = v.series;
   return (
     <Card className="h-full">
@@ -77,6 +98,7 @@ function MaterialCard({ v }: { v: MaterialView }) {
           </ul>
         </div>
       )}
+      <PressBlock items={press} />
       <p className="mt-3 text-xs text-ink-muted">{v.reason}</p>
       <p className="mt-1 text-[11px] text-ink-muted">
         Source : <a href={sourceOf(v.material.idbank).url} target="_blank" rel="noopener noreferrer" className="underline">{sourceOf(v.material.idbank).label}</a> — {sourceOf(v.material.idbank).licence}{s?.stopped ? " — série arrêtée" : ""}
@@ -94,6 +116,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
   const matches = showAll ? MATERIALS.map((m) => ({ material: m, reason: "Catalogue complet", via: "secteur" as const })) : matchMaterials(terms, org?.industry ?? null);
   const views = (await loadMaterialViews(supabase, matches, true)).sort((a, b) => Math.abs(b.variation.pct3 ?? 0) - Math.abs(a.variation.pct3 ?? 0));
   const viaPurchases = matches.some((m) => m.via === "achats");
+  const press = await loadPress(supabase, views.map((v) => v.material.id));
 
   return (
     <>
@@ -103,11 +126,11 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
           ? "Matières reconnues dans vos familles d'achats, articles et fournisseurs."
           : <>Matières courantes de votre secteur{org?.industry ? ` (${org.industry})` : ""}. <Link href="/donnees/importer" className="text-brand-600 underline">Importez vos familles d&apos;achats</Link> pour ne suivre que les vôtres.</>}
         {" "}Les indices donnent une tendance, pas le prix négocié avec vos fournisseurs. Le PVC vient de l&apos;INSEE ; les autres polymères (PE, PP, PS et ABS, PET, PC, PA…) de l&apos;office statistique allemand Destatis, faute de série française : un bon repère européen, pas un prix français.
-        Les arrêts d&apos;usine et ruptures chez les producteurs ne sont publiés que par la presse spécialisée payante : ils n&apos;apparaissent pas ici. Une variation de plus de {ALERT_PCT} % sur 3 mois est signalée dans le résumé du lundi.
+        La rubrique « Actualité » reprend des titres de presse (GDELT Project, Recyclage Récupération) sans les vérifier : elle ne déclenche aucune alerte. La presse spécialisée payante n&apos;y figure pas. Une variation de plus de {ALERT_PCT} % sur 3 mois est signalée dans le résumé du lundi.
         {" "}{showAll ? <Link href="/matieres" className="text-brand-600 underline">Revenir à mes matières</Link> : <Link href="/matieres?toutes=1" className="text-brand-600 underline">Voir toutes les matières ({MATERIALS.length})</Link>}
       </p>
       {views.length ? (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{views.map((v) => <li key={v.material.id}><MaterialCard v={v} /></li>)}</ul>
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{views.map((v) => <li key={v.material.id}><MaterialCard v={v} press={press[v.material.id] ?? []} /></li>)}</ul>
       ) : <p className="text-sm text-ink-muted">Renseignez votre secteur dans Paramètres, ou importez vos familles d&apos;achats, pour voir les matières qui vous concernent.</p>}
     </>
   );

@@ -1,0 +1,145 @@
+import { fold, hasTerm } from "@/lib/impact/text";
+import { EVENT_EXCLUDE } from "@/lib/prices/catalog";
+
+/**
+ * Actualité des matières, presse NON VÉRIFIÉE (vérifié le 01/11/2026) :
+ * - GDELT Project (api.gdeltproject.org, recherche d'articles) : réutilisation libre, y compris commerciale, avec
+ *   citation ; débit très limité (« une requête toutes les 5 secondes », refus fréquents) ;
+ * - flux RSS de Recyclage Récupération : aucune restriction d'accès pour les robots.
+ * Seuls le titre, le média, la date et le lien sont conservés : jamais le contenu des articles.
+ */
+const GDELT_URL = process.env.GDELT_DOC_URL || "https://api.gdeltproject.org/api/v2/doc/doc";
+const RR_FEED = process.env.RECYCLAGE_RECUPERATION_FEED || "https://www.recyclage-recuperation.fr/rss";
+
+export type PressArticle = { material_id: string; url: string; title: string; domain: string | null; language: string | null; source: "gdelt" | "recyclage_recuperation"; seen_at: string };
+
+/** Termes de recherche par matière (anglais et français), limités aux matières dont la presse parle. */
+export const PRESS_TERMS: Record<string, string[]> = {
+  plastiques_primaires: ["plastic resin", "plastics industry", "plasturgie"],
+  pvc: ["polyvinyl chloride", "PVC", "polychlorure de vinyle"],
+  pe: ["polyethylene", "polyéthylène"], pp: ["polypropylene", "polypropylène"],
+  pet: ["PET resin", "polyethylene terephthalate", "PET recyclé"], styreniques: ["polystyrene", "polystyrène", "ABS resin"],
+  acier: ["steel", "acier", "sidérurgie"], aluminium: ["aluminium", "aluminum"], cuivre: ["copper", "cuivre"],
+  nickel: ["nickel"], zinc: ["zinc"], minerai_fer: ["iron ore", "minerai de fer"],
+  brent: ["crude oil", "Brent", "pétrole brut"], gaz_naturel: ["natural gas", "LNG", "gaz naturel"],
+  electricite_gaz: ["electricity prices", "power prices", "prix de l'électricité"],
+  emballages_carton: ["containerboard", "corrugated packaging", "carton ondulé"], pate_papier: ["wood pulp", "pâte à papier"],
+  bois_charpente: ["lumber", "sawmill", "scierie"], ciment: ["cement", "ciment"], caoutchouc_naturel: ["natural rubber", "caoutchouc naturel"],
+  ble: ["wheat", "blé"], sucre: ["sugar", "sucre"], cacao: ["cocoa", "cacao"], cafe: ["coffee", "café"], coton: ["cotton", "coton"],
+  composants_elec: ["semiconductor", "semi-conducteurs", "chip shortage"], piles_batteries: ["lithium", "battery materials"],
+};
+/**
+ * Requêtes GDELT GROUPÉES (constaté le 01/11/2026) : une requête par matière (27) est refusée par le débit de GDELT,
+ * et une requête de près de 300 caractères est rejetée (« too short or too long »). Six requêtes courtes par jour,
+ * 250 articles chacune, réparties ensuite entre les matières d'après le titre.
+ */
+export const PRESS_GROUPS: Array<{ id: string; terms: string[]; materials: string[] }> = [
+  { id: "plastiques", terms: ["PVC", "polyethylene", "polypropylene", "polystyrene", "plasturgie"], materials: ["pvc", "pe", "pp", "pet", "styreniques", "plastiques_primaires"] },
+  { id: "metaux", terms: ["steel", "acier", "aluminium", "aluminum", "copper", "nickel", "iron ore"], materials: ["acier", "aluminium", "cuivre", "nickel", "zinc", "minerai_fer"] },
+  { id: "energie", terms: ["crude oil", "natural gas", "LNG", "electricity prices", "power prices"], materials: ["brent", "gaz_naturel", "electricite_gaz"] },
+  { id: "papier_bois", terms: ["containerboard", "wood pulp", "lumber", "cement", "carton ondulé"], materials: ["emballages_carton", "pate_papier", "bois_charpente", "ciment"] },
+  { id: "agricole", terms: ["wheat", "sugar", "cocoa", "coffee", "cotton", "natural rubber"], materials: ["ble", "sucre", "cacao", "cafe", "coton", "caoutchouc_naturel"] },
+  { id: "electronique", terms: ["semiconductor", "lithium", "chip shortage"], materials: ["composants_elec", "piles_batteries"] },
+];
+/** Ce qui fait bouger un prix (liste courte : la longueur des requêtes est limitée). */
+const CONTEXT = ["price", "prices", "prix", "shortage", "tariff", "plant"];
+export const MAX_QUERY_LENGTH = 200;
+/**
+ * Bruit constaté le 01/11/2026 : comptes rendus financiers et chroniques boursières (« Sensex falls », « FPIs withdraw »,
+ * « Upcoming IPO GMP »), contenus de consommation (« toolbox rivals… for less »).
+ */
+const FINANCE_NOISE = /\b(earnings call|transcript|stock|stocks|shares|dividend|price target|morningstar|analyst rating|q[1-4] \d{4}|sensex|nifty|fpis?|equities|ipo|gmp|market triggers|stock market|investors? guide|toolbox|for less|best deals?|review)\b/;
+/**
+ * Pays des médias retenus (champ « sourcecountry » de GDELT) : Europe, Amérique du Nord et grands pays producteurs.
+ * Constaté : la presse anglophone indienne domine les résultats avec des chroniques boursières locales.
+ */
+const COUNTRIES = new Set(["France", "Belgium", "Switzerland", "Luxembourg", "Canada", "United States", "United Kingdom", "Ireland", "Germany", "Netherlands", "Italy", "Spain", "Portugal", "Austria", "Sweden", "Norway", "Finland", "Denmark", "Poland", "Australia", "Chile", "Peru", "Brazil", "South Africa", "Japan", "Singapore"]);
+
+const quote = (t: string) => (/\s|-|'/.test(t) ? `"${t.replace(/"/g, "")}"` : t);
+export function gdeltQuery(groupId: string): string | null {
+  const g = PRESS_GROUPS.find((x) => x.id === groupId);
+  if (!g) return null;
+  return `(${g.terms.map(quote).join(" OR ")}) (${CONTEXT.map(quote).join(" OR ")}) (sourcelang:english OR sourcelang:french)`;
+}
+
+/** Garde un article si son TITRE cite la matière (et pas un terme d'exclusion) et n'est pas un contenu financier. */
+export function relevantTitle(materialId: string, title: string): boolean {
+  const t = fold(title);
+  const terms = PRESS_TERMS[materialId] ?? [];
+  return terms.some((x) => hasTerm(t, x)) && !(EVENT_EXCLUDE[materialId] ?? []).some((x) => hasTerm(t, x)) && !FINANCE_NOISE.test(t);
+}
+
+const clean = (s: string) => s.replace(/\s+/g, " ").replace(/\s([,:;!?.])/g, "$1").trim().slice(0, 400);
+const gdeltDate = (s: string | undefined) => {
+  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(s ?? "");
+  return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : null;
+};
+
+type GdeltArticle = { url?: string; title?: string; seendate?: string; domain?: string; language?: string; sourcecountry?: string };
+
+/** Réponse GDELT → articles retenus, répartis entre les matières du groupe d'après le titre (fonction pure, testée). */
+export function parseGdelt(materialIds: string[], json: { articles?: GdeltArticle[] }): PressArticle[] {
+  const out: PressArticle[] = [];
+  const seenTitles = new Set<string>();
+  for (const a of json.articles ?? []) {
+    const seen = gdeltDate(a.seendate);
+    if (!a.url || !/^https?:\/\//.test(a.url) || !a.title || !seen) continue;
+    if (a.language && !/^(english|french)$/i.test(a.language)) continue;
+    if (a.sourcecountry && !COUNTRIES.has(a.sourcecountry)) continue;
+    const title = clean(a.title);
+    const key = fold(title).trim();
+    if (seenTitles.has(key)) continue; // même dépêche reprise par plusieurs sites
+    seenTitles.add(key);
+    for (const materialId of materialIds) {
+      if (relevantTitle(materialId, title)) out.push({ material_id: materialId, url: a.url, title, domain: a.domain ?? null, language: a.language ?? null, source: "gdelt", seen_at: seen });
+    }
+  }
+  return out;
+}
+
+export class RateLimited extends Error {}
+
+export async function fetchGdelt(groupId: string): Promise<PressArticle[]> {
+  const q = gdeltQuery(groupId);
+  const g = PRESS_GROUPS.find((x) => x.id === groupId);
+  if (!q || !g) return [];
+  const params = new URLSearchParams({ query: q, mode: "artlist", maxrecords: "250", format: "json", timespan: "7d", sort: "datedesc" });
+  // 90 s : une réponse de 250 articles dépasse parfois 40 s (constaté : « fetch failed »).
+  const res = await fetch(`${GDELT_URL}?${params}`, { headers: { "User-Agent": "ChangeRadar/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(90_000), cache: "no-store" });
+  if (res.status === 429) throw new RateLimited("GDELT : trop de requêtes, nouvel essai plus tard.");
+  if (!res.ok) throw new Error(`GDELT : HTTP ${res.status}`);
+  const text = await res.text();
+  // GDELT répond parfois en texte (requête trop courte, mot vide) : aucun article plutôt qu'une erreur.
+  if (!text.trim().startsWith("{")) {
+    if (/too short or too long/i.test(text)) throw new Error(`GDELT : requête rejetée (${q.length} caractères).`);
+    return [];
+  }
+  return parseGdelt(g.materials, JSON.parse(text));
+}
+
+const tag = (item: string, name: string) => {
+  const m = new RegExp(`<${name}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${name}>`).exec(item);
+  return m ? m[1].replace(/&amp;/g, "&").replace(/&#039;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : null;
+};
+
+/** Flux RSS de Recyclage Récupération → articles rattachés aux matières citées dans le titre (fonction pure, testée). */
+export function parseRecyclageFeed(xml: string): PressArticle[] {
+  const out: PressArticle[] = [];
+  for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/g)) {
+    const title = tag(m[0], "title");
+    const link = tag(m[0], "link");
+    const date = tag(m[0], "pubDate");
+    const seen = date ? new Date(date) : null;
+    if (!title || !link || !/^https?:\/\//.test(link) || !seen || Number.isNaN(seen.getTime())) continue;
+    for (const materialId of Object.keys(PRESS_TERMS)) {
+      if (relevantTitle(materialId, title)) out.push({ material_id: materialId, url: link, title: clean(title), domain: "recyclage-recuperation.fr", language: "French", source: "recyclage_recuperation", seen_at: seen.toISOString() });
+    }
+  }
+  return out;
+}
+
+export async function fetchRecyclageFeed(): Promise<PressArticle[]> {
+  const res = await fetch(RR_FEED, { headers: { "User-Agent": "ChangeRadar/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(30_000), cache: "no-store" });
+  if (!res.ok) throw new Error(`Recyclage Récupération : HTTP ${res.status}`);
+  return parseRecyclageFeed(await res.text());
+}

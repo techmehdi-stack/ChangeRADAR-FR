@@ -9,6 +9,7 @@ import { ENGINE_VERSION } from "@/lib/scoring/engine";
 import { refreshPublicProfiles } from "@/lib/company/refresh";
 import { runWeeklyDigest } from "@/lib/digest";
 import { collectPrices } from "@/lib/prices/store";
+import { collectPress } from "@/lib/press/store";
 
 /**
  * Tâches planifiées, appelables séparément (workflows n8n) ou ensemble (`/api/cron/check`).
@@ -53,6 +54,8 @@ export const TASKS = {
     },
   },
   resume: { label: "Résumé hebdomadaire par e-mail (à lancer le lundi matin)", run: () => runWeeklyDigest(createAdminClient()) },
+  // Hors de /api/cron/check : jusqu'à 3 minutes et demie (débit GDELT limité), à planifier à part une fois par jour.
+  presse: { label: "Actualité des matières (presse non vérifiée : GDELT, Recyclage Récupération)", run: () => collectPress(createAdminClient()) },
 } as const;
 
 export type TaskName = keyof typeof TASKS;

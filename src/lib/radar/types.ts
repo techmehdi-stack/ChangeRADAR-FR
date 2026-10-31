@@ -27,6 +27,8 @@ export type Classification = {
   evidence: string[];
   uncertainties: string[];
   method: "ia" | "regles";
+  /** Thèmes de veille (toujours déterministes, voir themes.ts). */
+  themes: string[];
 };
 
 /** Un connecteur ne fait que collecter ; il ignore tout de l'analyse en aval. */

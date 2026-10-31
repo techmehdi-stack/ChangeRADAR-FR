@@ -13,7 +13,7 @@ type Step = { done: boolean; label: string; hint: string; href: string };
 export async function GettingStarted({ supabase }: { supabase: SupabaseClient }) {
   const head = { count: "exact" as const, head: true };
   const [org, sources, runs, nodes, suppliers, members, invites] = await Promise.all([
-    supabase.from("organizations").select("industry, employee_count").single(),
+    supabase.from("organizations").select("industry, employee_count, idcc, tax_regime, icpe, hazardous_substances, transport_activity").single(),
     supabase.from("sources").select("id", head),
     supabase.from("check_runs").select("id", head),
     supabase.from("dependency_nodes").select("id", head),
@@ -23,6 +23,10 @@ export async function GettingStarted({ supabase }: { supabase: SupabaseClient })
   ]);
   const steps: Step[] = [
     { done: !!org.data?.industry && !!org.data?.employee_count, label: "Compléter le profil de l'entreprise", hint: "Secteur et taille affinent l'analyse.", href: "/parametres" },
+    {
+      done: !!org.data?.idcc || !!org.data?.tax_regime || !!org.data?.icpe || !!org.data?.hazardous_substances || (org.data?.transport_activity ?? "aucune") !== "aucune",
+      label: "Renseigner votre profil de veille", hint: "Thèmes, convention collective, ICPE, transport : seuls les textes qui vous concernent ressortent.", href: "/parametres#profil",
+    },
     { done: (sources.count ?? 0) > 0, label: "Choisir des sources à surveiller", hint: "Catalogue vérifié ou page web publique.", href: "/sources/nouvelle" },
     { done: (runs.count ?? 0) > 0, label: "Lancer une première vérification", hint: "Enregistre la version de référence.", href: "/sources" },
     { done: (nodes.count ?? 0) > 0, label: "Importer vos données internes", hint: "Fournisseurs, familles d'achats, produits, sites.", href: "/cartographie/importer" },

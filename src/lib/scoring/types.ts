@@ -1,5 +1,7 @@
+import type { OrgProfile } from "./profile";
+
 export type MatchLevel = "exacte" | "forte" | "potentielle" | "non_etablie";
-export type EntityType = "supplier" | "product" | "site" | "stock" | "category" | "node";
+export type EntityType = "supplier" | "product" | "site" | "stock" | "category" | "node" | "profil";
 export type Dimension = "reglementaire" | "fournisseurs" | "operationnel" | "approvisionnement" | "stocks" | "financier" | "geographique";
 export type Level = "faible" | "modere" | "eleve" | "critique";
 
@@ -17,6 +19,8 @@ export type EventInput = {
   effective_at: string | null;
   subjects: string[];
   source_id: string;
+  /** Thèmes de veille de la publication (voir radar/themes.ts). */
+  themes?: string[];
 };
 
 export type OrgContext = {
@@ -34,6 +38,8 @@ export type OrgContext = {
   stocks: Array<{ product_id: string; site_id: string | null; available_quantity: number; safety_stock: number | null; average_consumption: number | null; lead_time_days: number | null }>;
   /** Éléments de la cartographie (processus, flux… non couverts par les tables ci-dessus). */
   nodes: Array<{ id: string; type: string; name: string; keywords: string[]; themes: string[] }>;
+  /** Profil de veille (thèmes suivis, effectif, convention collective, ICPE, transport…). */
+  profile?: OrgProfile;
 };
 
 export type MatchedEntity = {

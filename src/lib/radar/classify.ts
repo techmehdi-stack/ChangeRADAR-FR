@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { fold, hasTerm } from "@/lib/impact/text";
+import { classifyThemes } from "./themes";
 import { parseCountry } from "@/lib/internal/values";
 import { SECTORS } from "@/lib/labels";
 import type { Classification, EventCategory, RawEvent } from "./types";
@@ -110,6 +111,7 @@ export function classifyByRules(e: RawEvent, sourceId: string): Classification {
     evidence,
     uncertainties,
     method: "regles",
+    themes: classifyThemes({ title: e.title, description: e.description, subjects: e.metadata.subjects, category, nor: typeof e.metadata.nor === "string" ? e.metadata.nor : null }),
   };
 }
 
@@ -176,6 +178,7 @@ export async function classify(e: RawEvent, sourceId: string): Promise<Classific
       evidence: [...ai.evidence, rules.evidence.find((x) => x.startsWith("Gravité")) ?? ""].filter(Boolean),
       uncertainties: ai.uncertainties,
       method: "ia",
+      themes: classifyThemes({ title: e.title, description: e.description, subjects: e.metadata.subjects, category: ai.category, nor: typeof e.metadata.nor === "string" ? e.metadata.nor : null }),
     };
   } catch (err) {
     rules.uncertainties.push(`Classification IA indisponible (${(err as Error).message}) : règles appliquées.`);

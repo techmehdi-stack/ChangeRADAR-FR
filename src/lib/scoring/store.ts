@@ -2,13 +2,14 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ENGINE_VERSION, WEIGHTS, analyzeEvent } from "./engine";
 import type { EventInput, OrgContext } from "./types";
+import { parseIdcc } from "./profile";
 
-const EVENT_COLUMNS = "id, title, summary, description, category, sectors, countries, severity, confidence, published_at, effective_at, metadata, source_id";
+const EVENT_COLUMNS = "id, title, summary, description, category, sectors, countries, severity, confidence, published_at, effective_at, metadata, source_id, themes";
 
 /** Contexte interne d'une organisation (client service role, filtré explicitement par organisation). */
 export async function loadOrgContext(db: SupabaseClient, orgId: string): Promise<OrgContext> {
   const [org, sites, suppliers, products, stocks, nodes] = await Promise.all([
-    db.from("organizations").select("industry, country").eq("id", orgId).single(),
+    db.from("organizations").select("industry, country, employee_count, watched_themes, idcc, tax_regime, icpe, hazardous_substances, transport_activity").eq("id", orgId).single(),
     db.from("industrial_sites").select("id, name, country, city").eq("organization_id", orgId).limit(5000),
     db.from("suppliers").select("id, name, country, purchase_category, annual_purchase_amount, criticality, strategic_status, lead_time_days, siren").eq("organization_id", orgId).limit(20000),
     db.from("products").select("id, reference, name, category, country_of_origin, criticality, primary_supplier_id, secondary_supplier_id").eq("organization_id", orgId).limit(50000),
@@ -33,13 +34,22 @@ export async function loadOrgContext(db: SupabaseClient, orgId: string): Promise
       lead_time_days: s.lead_time_days,
     })),
     nodes: nodes.data ?? [],
+    profile: org.data ? {
+      watchedThemes: org.data.watched_themes ?? [],
+      employeeCount: org.data.employee_count ?? null,
+      idcc: parseIdcc(org.data.idcc),
+      taxRegime: org.data.tax_regime === "is" || org.data.tax_regime === "ir" ? org.data.tax_regime : null,
+      icpe: !!org.data.icpe,
+      hazardous: !!org.data.hazardous_substances,
+      transport: org.data.transport_activity === "compte_propre" || org.data.transport_activity === "compte_autrui" ? org.data.transport_activity : "aucune",
+    } : undefined,
   };
 }
 
-type EventRow = { id: string; title: string; summary: string | null; description: string | null; category: string; sectors: string[]; countries: string[]; severity: number; confidence: number; published_at: string | null; effective_at: string | null; metadata: { subjects?: string[] } | null; source_id: string };
+type EventRow = { id: string; title: string; summary: string | null; description: string | null; category: string; sectors: string[]; countries: string[]; severity: number; confidence: number; published_at: string | null; effective_at: string | null; metadata: { subjects?: string[] } | null; source_id: string; themes?: string[] | null };
 
 export function toEventInput(r: EventRow): EventInput {
-  return { ...r, subjects: r.metadata?.subjects ?? [] };
+  return { ...r, subjects: r.metadata?.subjects ?? [], themes: r.themes ?? [] };
 }
 
 /**

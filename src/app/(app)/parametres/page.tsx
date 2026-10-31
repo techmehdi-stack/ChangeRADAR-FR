@@ -1,4 +1,5 @@
-import { addSite, deleteSite, inviteMember, setRole, updateOrganization, updateProfile } from "@/app/actions/settings";
+import { addSite, deleteSite, inviteMember, setRole, updateOrganization, updateProfile, updateWatchProfile } from "@/app/actions/settings";
+import { THEMES, THEME_IDS } from "@/lib/radar/themes";
 import { signOutEverywhere } from "@/app/actions/auth";
 import { deleteOrganization } from "@/app/actions/organization-data";
 import { Badge, Button, Card, Field, Flash, Input, PageHeader, Select } from "@/components/ui";
@@ -95,6 +96,45 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
             <p className="mt-1 text-zinc-600">{sourceCount ?? 0} / {plan?.max_sources} sources · {members?.length ?? 0} / {plan?.max_users} utilisateurs</p>
             <p className="mt-1 text-xs text-zinc-500">Aucun paiement en ligne : l&apos;abonnement et le changement de formule se font sur demande. <a href="/abonnement" className="text-brand-600 underline">Abonnement</a></p>
           </div>
+        </Card>
+
+        <Card className="lg:col-span-2" id="profil">
+          <h2 className="mb-1 font-semibold">Profil de veille</h2>
+          <p className="mb-4 text-sm text-ink-muted">Ces critères permettent de ne retenir que les textes qui s&apos;appliquent vraiment à votre entreprise, en expliquant pourquoi. L&apos;effectif se règle dans la carte « Organisation ».</p>
+          <form action={updateWatchProfile} className="grid gap-6 lg:grid-cols-2">
+            <fieldset disabled={!isAdmin}>
+              <legend className="mb-2 text-sm font-medium text-zinc-800">Thèmes suivis</legend>
+              <div className="space-y-2">
+                {THEME_IDS.map((t) => (
+                  <label key={t} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="watched_themes" value={t} defaultChecked={(org?.watched_themes ?? []).includes(t)} /> {THEMES[t].label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset disabled={!isAdmin} className="space-y-4">
+              <Field label="Convention(s) collective(s) — numéro IDCC" hint="Figure sur vos bulletins de paie (ex. 292 pour la plasturgie). Plusieurs numéros séparés par des virgules.">
+                <Input name="idcc" defaultValue={org?.idcc ?? ""} placeholder="ex. 292" inputMode="numeric" maxLength={60} />
+              </Field>
+              <Field label="Imposition des bénéfices">
+                <Select name="tax_regime" defaultValue={org?.tax_regime ?? ""}>
+                  <option value="">Non précisé</option>
+                  <option value="is">Impôt sur les sociétés</option>
+                  <option value="ir">Impôt sur le revenu</option>
+                </Select>
+              </Field>
+              <Field label="Activité de transport">
+                <Select name="transport_activity" defaultValue={org?.transport_activity ?? "aucune"}>
+                  <option value="aucune">Aucun véhicule ni transport</option>
+                  <option value="compte_propre">Véhicules pour nos propres besoins (compte propre)</option>
+                  <option value="compte_autrui">Transport pour le compte de clients (compte d&apos;autrui)</option>
+                </Select>
+              </Field>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="icpe" defaultChecked={!!org?.icpe} /> Nous exploitons une installation classée (ICPE)</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="hazardous_substances" defaultChecked={!!org?.hazardous_substances} /> Nous utilisons ou stockons des substances dangereuses</label>
+              {isAdmin && <Button type="submit">Enregistrer le profil</Button>}
+            </fieldset>
+          </form>
         </Card>
 
         <Card className="lg:col-span-2">

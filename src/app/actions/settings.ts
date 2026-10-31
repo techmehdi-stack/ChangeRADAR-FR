@@ -7,6 +7,7 @@ import { back } from "@/lib/flash";
 import { allow, TOO_MANY } from "@/lib/security/rate-limit";
 import { audit } from "@/lib/security/audit";
 import { EMPLOYEE_RANGES, JOB_FUNCTIONS } from "@/lib/labels";
+import { THEME_IDS, type ThemeId } from "@/lib/radar/themes";
 
 const P = "/parametres";
 
@@ -54,6 +55,33 @@ export async function updateOrganization(formData: FormData) {
   if (error) back(P, "erreur", error.message);
   await audit({ organizationId: profile.organization_id, userId: profile.id, email: profile.email, action: "organization.update", details: { name: name.data, ...fields.data } });
   back(P, "ok", "Organisation mise à jour.");
+}
+
+/** Profil de veille : thèmes suivis et critères qui rendent un texte applicable à l'entreprise. */
+export async function updateWatchProfile(formData: FormData) {
+  const parsed = z.object({
+    watched_themes: z.array(z.enum(THEME_IDS as [ThemeId, ...ThemeId[]])).max(THEME_IDS.length),
+    idcc: z.string().trim().max(60).regex(/^(\s*\d{1,4}(\s*,\s*\d{1,4})*\s*)?$/, "Numéros IDCC : chiffres séparés par des virgules (ex. 292, 3248).").transform((v) => v || null),
+    tax_regime: z.union([z.literal(""), z.enum(["is", "ir"])]).transform((v) => v || null),
+    icpe: z.boolean(),
+    hazardous_substances: z.boolean(),
+    transport_activity: z.enum(["aucune", "compte_propre", "compte_autrui"]),
+  }).safeParse({
+    watched_themes: formData.getAll("watched_themes").map(String),
+    idcc: formData.get("idcc") ?? "",
+    tax_regime: formData.get("tax_regime") ?? "",
+    icpe: formData.get("icpe") === "on",
+    hazardous_substances: formData.get("hazardous_substances") === "on",
+    transport_activity: formData.get("transport_activity") ?? "aucune",
+  });
+  if (!parsed.success) back(`${P}#profil`, "erreur", parsed.error.issues[0].message);
+  if (!parsed.data.watched_themes.length) back(`${P}#profil`, "erreur", "Choisissez au moins un thème de veille.");
+  const { supabase, profile } = await requireAdmin();
+  if (!(await allow("write", profile.id))) back(P, "erreur", TOO_MANY);
+  const { error } = await supabase.from("organizations").update(parsed.data).eq("id", profile.organization_id);
+  if (error) back(`${P}#profil`, "erreur", error.message);
+  await audit({ organizationId: profile.organization_id, userId: profile.id, email: profile.email, action: "organization.watch_profile", details: parsed.data });
+  back(P, "ok", "Profil de veille enregistré. Lancez « Recalculer mes analyses » dans le Radar pour l'appliquer aux textes déjà collectés (les nouveaux textes en tiennent compte automatiquement).");
 }
 
 export async function addSite(formData: FormData) {

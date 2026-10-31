@@ -34,6 +34,7 @@ async function token(): Promise<string> {
 type SearchResult = {
   titles?: Array<{ id?: string; cid?: string; title?: string }>;
   nature?: string;
+  nor?: string;
   datePublication?: string | number;
   date?: string | number;
   dateDebut?: string | number;
@@ -87,7 +88,8 @@ export function parseSearchResults(results: SearchResult[]): RawEvent[] {
       published_at: published,
       effective_at: toDate(r.dateDebut),
       source_url: `https://www.legifrance.gouv.fr/jorf/id/${id}`,
-      metadata: { act_type: r.nature ?? undefined, subjects: [] },
+      // NOR : identifiant du texte dont les 3 premières lettres désignent le ministère émetteur.
+      metadata: { act_type: r.nature ?? undefined, subjects: [], nor: typeof r.nor === "string" && /^[A-Z]{4}\d{7}[A-Z]$/.test(r.nor) ? r.nor : undefined },
     });
   }
   return out;

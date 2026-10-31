@@ -2,12 +2,14 @@ import { fold, hasTerm, significantWords } from "@/lib/impact/text";
 import { detectThemes } from "@/lib/impact/analyze";
 import { COUNTRY_LABEL } from "@/lib/labels";
 import type { Analysis, Criterion, Dimension, EventInput, Level, MatchLevel, MatchedEntity, OrgContext } from "./types";
+import { PROFILE_RECOMMENDATION, hasProfileData, matchProfile } from "./profile";
 
 /** Version du moteur : stockée avec chaque analyse pour pouvoir rejouer ou comparer les calculs. */
 // v2 : plafond du score selon la qualité du rapprochement (SCORE_CAP).
 // v3 : libellé de plusieurs mots évoqué seulement si deux mots significatifs au moins sont présents ;
 //      « forte » pour un article décrit dans un texte qui vise le secteur de l'entreprise, dans sa zone.
-export const ENGINE_VERSION = 3;
+// v4 : rapprochement par le profil de veille (thèmes suivis, effectif, convention collective, ICPE…).
+export const ENGINE_VERSION = 4;
 
 /** Pondérations du cahier des charges V1.0 (§5). */
 export const WEIGHTS = { severity: 0.25, exposure: 0.3, urgency: 0.2, operational: 0.15, confidence: 0.1 } as const;
@@ -145,6 +147,9 @@ export function matchEntities(e: EventInput, org: OrgContext): MatchedEntity[] {
     }
   }
 
+  // Profil de l'entreprise : thèmes suivis, effectif, convention collective, ICPE, transport, fiscalité.
+  for (const m of matchProfile(folded, e.themes ?? [], org.profile, inOrgZone, sectorHit)) put(m);
+
   return [...out.values()].sort((a, b) => RANK[b.match_confidence] - RANK[a.match_confidence] || b.weight - a.weight || a.entity_label.localeCompare(b.entity_label, "fr"));
 }
 
@@ -158,9 +163,9 @@ function daysUntil(from: Date, iso: string) {
  * Si l'organisation n'a aucune donnée interne, l'analyse est « insuffisante » : aucun score n'est fabriqué.
  */
 export function analyzeEvent(e: EventInput, org: OrgContext, now = new Date()): Analysis {
-  const data_used = { fournisseurs: org.suppliers.length, articles: org.products.length, stocks: org.stocks.length, sites: org.sites.length, cartographie: org.nodes.length };
+  const data_used = { fournisseurs: org.suppliers.length, articles: org.products.length, stocks: org.stocks.length, sites: org.sites.length, cartographie: org.nodes.length, profil: hasProfileData(org.profile) ? 1 : 0 };
   const uncertainties: string[] = [];
-  const hasData = org.suppliers.length + org.products.length + org.sites.length + org.nodes.length > 0;
+  const hasData = org.suppliers.length + org.products.length + org.sites.length + org.nodes.length > 0 || hasProfileData(org.profile);
 
   if (!hasData) {
     return {
@@ -251,7 +256,7 @@ export function analyzeEvent(e: EventInput, org: OrgContext, now = new Date()): 
   const byType = (t: string) => entities.filter((m) => m.entity_type === t).length;
   const capNote = score < raw ? ` Plafonné (calcul brut : ${raw}) faute de correspondance forte.` : "";
   const explanation = entities.length
-    ? `Score ${score}/100 (${LEVEL_LABEL[level]}). Meilleure correspondance : ${best} — ${[byType("supplier") && `${byType("supplier")} fournisseur(s)`, byType("product") && `${byType("product")} article(s)`, byType("site") && `${byType("site")} site(s)`, byType("node") && `${byType("node")} processus ou flux`].filter(Boolean).join(", ")}.${capNote} Indicateur de priorisation, pas une probabilité.`
+    ? `Score ${score}/100 (${LEVEL_LABEL[level]}). Meilleure correspondance : ${best} — ${[byType("supplier") && `${byType("supplier")} fournisseur(s)`, byType("product") && `${byType("product")} article(s)`, byType("site") && `${byType("site")} site(s)`, byType("node") && `${byType("node")} processus ou flux`, byType("profil") && `${byType("profil")} critère(s) de votre profil`].filter(Boolean).join(", ")}.${capNote} Indicateur de priorisation, pas une probabilité.`
     : `Score ${score}/100 (${LEVEL_LABEL[level]}) : aucun élément de vos données n'est rapproché de cette publication.${capNote}`;
 
   return {
@@ -311,6 +316,12 @@ function recommend(e: EventInput, entities: MatchedEntity[], level: Level, org: 
       priority: prio === "critique" ? "haute" : prio,
       rationale: "Sites situés dans la zone d'application du texte ; applicabilité non établie automatiquement.",
     });
+  }
+  // Vérifications propres aux thèmes rapprochés par le profil (une par thème).
+  for (const m of entities.filter((x) => x.entity_type === "profil")) {
+    const theme = m.entity_id.split(":")[0];
+    const r = PROFILE_RECOMMENDATION[theme];
+    if (r && !recos.some((x) => x.title === r.title)) recos.push({ ...r, priority: m.match_confidence === "potentielle" && prio === "critique" ? "haute" : prio, rationale: m.justification });
   }
   recos.push({
     title: "Lire le texte officiel et qualifier l'analyse",

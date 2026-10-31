@@ -22,7 +22,11 @@ const PROFILES = {
   metallurgie: {
     email: "demo@changeradar.test",
     user: { full_name: "Compte démo", job_function: "Achats" },
-    org: { name: "Équipements Rhône Démo (fictive)", industry: "Métallurgie et mécanique", employee_count: "250-999", functions: ["Achats", "Qualité / QHSE", "Supply chain"] },
+    org: {
+      name: "Équipements Rhône Démo (fictive)", industry: "Métallurgie et mécanique", employee_count: "250-999", functions: ["Achats", "Qualité / QHSE", "Supply chain"],
+      // Profil de veille : convention collective nationale de la métallurgie (IDCC 3248).
+      idcc: "3248", tax_regime: "is", icpe: true, hazardous_substances: false, transport_activity: "compte_propre",
+    },
     sites: [
       ["Usine de Vénissieux (fictive)", "Vénissieux", "Usinage et assemblage"],
       ["Atelier de Valenciennes (fictif)", "Valenciennes", "Traitement de surface"],
@@ -56,7 +60,11 @@ const PROFILES = {
   plasturgie: {
     email: "dg-plasturgie@changeradar.test",
     user: { full_name: "Camille Rey (DG, démo)", job_function: "Direction générale" },
-    org: { name: "Plastiques du Haut-Jura Démo (fictive)", industry: "Chimie et plasturgie", employee_count: "50-249", functions: ["Direction générale", "Achats", "Qualité / QHSE", "Production"] },
+    org: {
+      name: "Plastiques du Haut-Jura Démo (fictive)", industry: "Chimie et plasturgie", employee_count: "50-249", functions: ["Direction générale", "Achats", "Qualité / QHSE", "Production"],
+      // Profil de veille : convention collective de la plasturgie (IDCC 292), ICPE, additifs classés.
+      idcc: "292", tax_regime: "is", icpe: true, hazardous_substances: true, transport_activity: "compte_propre",
+    },
     sites: [
       ["Usine d'Oyonnax (fictive)", "Oyonnax", "Injection d'emballages alimentaires"],
       ["Atelier de Saint-Claude (fictif)", "Saint-Claude", "Extrusion et thermoformage"],

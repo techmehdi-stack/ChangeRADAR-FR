@@ -6,6 +6,7 @@ import { SECTORS, formatDate } from "@/lib/labels";
 import { CATEGORY_LABEL, type EventCategory } from "@/lib/radar/types";
 import { severityLevel } from "@/lib/radar/classify";
 import { recomputeAnalyses } from "@/app/actions/radar";
+import { THEMES, THEME_IDS, isThemeId } from "@/lib/radar/themes";
 
 export const metadata = { title: "Radar" };
 
@@ -19,12 +20,17 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
   const f = {
     q: one(sp.q) ?? "", categorie: one(sp.categorie) ?? "", gravite: one(sp.gravite) ?? "", secteur: one(sp.secteur) ?? "",
     source: one(sp.source) ?? "", du: one(sp.du) ?? "", au: one(sp.au) ?? "", mes: one(sp.mes) === "1", page: Math.max(1, Number(one(sp.page)) || 1),
+    theme: one(sp.theme) ?? "",
   };
-  const { data: org } = await supabase.from("organizations").select("industry").single();
+  const { data: org } = await supabase.from("organizations").select("industry, watched_themes").single();
+  const watched: string[] = org?.watched_themes ?? [];
 
   let query = supabase
     .from("external_events")
-    .select("id, title, category, source_id, published_at, effective_at, severity, confidence, sectors, countries, classification_method, version, external_sources(name), impact_analyses(score, level, status, match_level)", { count: "exact" });
+    .select("id, title, category, source_id, published_at, effective_at, severity, confidence, sectors, countries, themes, classification_method, version, external_sources(name), impact_analyses(score, level, status, match_level)", { count: "exact" });
+  // Thèmes : « mes thèmes » (ceux suivis par l'entreprise) ou un thème précis.
+  if (f.theme === "mes" && watched.length) query = query.overlaps("themes", watched);
+  else if (isThemeId(f.theme)) query = query.contains("themes", [f.theme]);
   if (f.q) query = query.ilike("title", `%${safe(f.q)}%`);
   if (f.categorie in CATEGORY_LABEL) query = query.eq("category", f.categorie);
   if (LEVELS[f.gravite]) query = query.gte("severity", LEVELS[f.gravite][0]).lte("severity", LEVELS[f.gravite][1]);
@@ -89,10 +95,19 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
           </ol>
         ) : (
           <p className="text-sm text-ink-muted">
-            Aucun événement rapproché de vos données pour l&apos;instant. <Link href="/donnees/importer" className="text-brand-600 underline">Importez fournisseurs, articles et sites</Link> pour mesurer votre exposition.
+            Aucun événement rapproché de vos données pour l&apos;instant. Complétez votre <Link href="/parametres#profil" className="text-brand-600 underline">profil de veille</Link> ou <Link href="/donnees/importer" className="text-brand-600 underline">importez fournisseurs, articles et sites</Link> pour mesurer votre exposition.
           </p>
         )}
       </Card>
+
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Thèmes de veille">
+        {[["", "Tous les textes"], ["mes", "Mes thèmes"], ...THEME_IDS.map((t) => [t, THEMES[t].label])].map(([k, label]) => (
+          <Link key={k} href={href({ theme: k, page: 1 })} aria-current={f.theme === k ? "page" : undefined}
+            className={`rounded-full border px-3 py-1.5 text-sm ${f.theme === k ? "border-navy-900 bg-navy-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"} ${k && k !== "mes" && !watched.includes(k) ? "opacity-60" : ""}`}>
+            {label}
+          </Link>
+        ))}
+      </nav>
 
       <div className="mb-4 flex flex-wrap gap-2 text-sm">
         {(sources ?? []).map((s) => (
@@ -104,6 +119,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
       </div>
 
       <form method="get" className="mb-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+        {f.theme && <input type="hidden" name="theme" value={f.theme} />}
         <Field label="Recherche"><Input name="q" defaultValue={f.q} placeholder="Titre…" /></Field>
         <Field label="Catégorie">
           <Select name="categorie" defaultValue={f.categorie}><option value="">Toutes</option>{Object.entries(CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
@@ -126,7 +142,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
         </div>
       </form>
 
-      <p className="mb-3 text-sm text-ink-muted">{total} événement{total > 1 ? "s" : ""}{f.mes && org?.industry ? ` · secteur ${org.industry}` : ""}</p>
+      <p className="mb-3 text-sm text-ink-muted">{total} événement{total > 1 ? "s" : ""}{f.theme === "mes" ? " · mes thèmes" : isThemeId(f.theme) ? ` · ${THEMES[f.theme].label}` : ""}{f.mes && org?.industry ? ` · secteur ${org.industry}` : ""}</p>
 
       {events?.length ? (
         <ul className="space-y-3">
@@ -148,8 +164,11 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
                           {e.version > 1 && <Badge color="amber">Modifié (v{e.version})</Badge>}
                         </div>
                         <p className="mt-2 font-medium leading-snug text-navy-900">{e.title}</p>
-                        {e.sectors.length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1.5">{e.sectors.map((s: string) => <span key={s} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">{s}</span>)}</div>
+                        {(e.sectors.length > 0 || (e.themes ?? []).length > 0) && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {(e.themes ?? []).filter(isThemeId).map((t: string) => <span key={t} className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700">{THEMES[t as keyof typeof THEMES].short}</span>)}
+                            {e.sectors.map((s: string) => <span key={s} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">{s}</span>)}
+                          </div>
                         )}
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1 text-right">

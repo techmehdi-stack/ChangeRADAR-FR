@@ -25,6 +25,7 @@ function row(e: RawEvent, c: Classification, hash: string) {
     evidence: c.evidence,
     uncertainties: c.uncertainties,
     classification_method: c.method,
+    themes: c.themes,
     metadata: e.metadata,
   };
 }

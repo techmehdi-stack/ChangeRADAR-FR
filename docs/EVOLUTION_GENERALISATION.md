@@ -15,10 +15,29 @@ Décisions du 31/10/2026 :
 |---|---|---|
 | A. Essai gratuit 30 jours | Inscription libre en essai ; bandeau des jours restants ; rappels J-7 et J-1 (notification + e-mail, sans doublon) ; expiration nocturne ; après l'essai, accès redirigé vers **Abonnement** (données conservées, export et suppression possibles), collecte et e-mails arrêtés ; demande d'activation enregistrée et transmise à l'équipe ; page d'accueil et inscription « Essai gratuit 30 jours, sans carte bancaire » | **Livré le 31/10/2026** |
 | Conformité du site | Mentions légales (LCEN), politique de confidentialité (RGPD, cookies), CGV/CGU B2B avec annexe de sous-traitance (art. 28) ; acceptation horodatée et versionnée à l'inscription ; liens dans tous les pieds de page ; suppression automatique 90 jours après un essai non poursuivi. **Informations de l'éditeur à compléter dans `src/lib/legal.ts` et relecture par un juriste** | **Livré le 31/10/2026** |
-| B. Thèmes de veille | Classement des textes par thème (ministère émetteur via le code NOR, mots-clés, thèmes européens), choix des thèmes, filtres et alertes par thème | À faire |
-| C. Profil de pertinence | Questions de profil à l'inscription, score de pertinence pour les thèmes hors achats, explication avec échéance | À faire |
+| B. Thèmes de veille | 6 thèmes (achats et commerce international, environnement et QHSE, travail et RH, fiscalité et comptabilité, transport, juridique général) ; classement déterministe par mots-clés du titre et des thèmes officiels, ministère émetteur (code NOR) en appui ; gestion interne de l'État et fonction publique écartées ; onglets « Mes thèmes » et par thème dans le Radar, étiquettes sur chaque texte | **Livré le 31/10/2026** |
+| C. Profil de pertinence | Profil dans Paramètres (thèmes suivis, convention collective IDCC, régime fiscal, ICPE, substances dangereuses, activité de transport ; effectif repris de l'organisation) ; règles explicites et justifiées (moteur v4) ; un profil suffit pour obtenir des analyses sans données d'achats ; recommandation propre à chaque thème ; étape « Premiers pas » | **Livré le 31/10/2026** |
 | D. Nouvelles sources | Conventions collectives et codes consolidés (Légifrance), doctrine fiscale (BOFiP), environnement, transport — licences et accès vérifiés au préalable | À faire |
 | E. Positionnement | Page d'accueil multi-thèmes, offres par thème, présentation commerciale mise à jour | À faire |
+
+## Lots B et C — constats sur données réelles et règles retenues
+
+- **Code NOR** (Légifrance) : présent sur 100 % des textes ; ses 3 premières lettres désignent le ministère émetteur.
+  Il sert d'appui seulement quand aucun mot-clé ne ressort : Travail (TRS), Transports (TRA), Transition écologique
+  (TEC), Trésor (ECOT). Justice et Comptes publics sont écartés, car ils signent surtout de la gestion interne.
+- **Répartition sur 1 315 textes** (30 jours) : environ deux tiers sans thème pour une entreprise (santé, agriculture,
+  nominations, gestion de l'État) ; le reste se répartit entre travail/RH (le plus fréquent, surtout des extensions de
+  conventions collectives), environnement/QHSE, transport, achats, puis juridique et fiscalité.
+- **Conventions collectives** : les arrêtés d'extension citent la convention par son **nom** (« convention collective
+  nationale de la plasturgie »), rarement par son IDCC. Une table relie les principaux IDCC de l'industrie, du BTP et
+  du transport à leur intitulé (`IDCC_NAMES`). La convention de l'entreprise donne une correspondance **exacte** ; celle
+  d'une autre branche est **écartée** (sinon, des dizaines de textes inutiles par mois) ; un **accord territorial** de
+  la branche reste **potentiel** (à vérifier selon le département des sites).
+- **Seuils d'effectif** cités (« au moins 50 salariés ») comparés à la tranche de l'entreprise : concernée (forte),
+  à vérifier (potentielle) ou non concernée (rien n'est rapproché).
+- **ICPE, substances dangereuses, transport, impôt sur les sociétés** : correspondance forte quand le profil le justifie.
+- Limites : le classement par mots-clés reste imparfait (cas limites isolés, par exemple un appel au mécénat classé en
+  fiscalité) ; l'appartenance d'un site à un département n'est pas encore connue (accords territoriaux).
 
 ## Lot A — détails techniques
 

@@ -13,9 +13,9 @@ const MATCH: Record<MatchLevel, { label: string; color: "red" | "amber" | "blue"
   non_etablie: { label: "Non établie", color: "gray" },
 };
 const LEVEL_COLOR: Record<Level, "gray" | "blue" | "amber" | "red"> = { faible: "gray", modere: "blue", eleve: "amber", critique: "red" };
-const TYPE_LABEL: Record<string, string> = { supplier: "Fournisseurs", product: "Articles", site: "Sites", node: "Processus et flux", stock: "Stocks", category: "Catégories" };
+const TYPE_LABEL: Record<string, string> = { profil: "Votre profil", supplier: "Fournisseurs", product: "Articles", site: "Sites", node: "Processus et flux", stock: "Stocks", category: "Catégories" };
 const TYPE_LINK: Record<string, (id: string) => string> = {
-  supplier: () => "/donnees?onglet=fournisseurs", product: () => "/donnees?onglet=articles", site: () => "/donnees?onglet=sites", node: (id) => `/cartographie/${id}`,
+  supplier: () => "/donnees?onglet=fournisseurs", product: () => "/donnees?onglet=articles", site: () => "/donnees?onglet=sites", node: (id) => `/cartographie/${id}`, profil: () => "/parametres#profil",
 };
 const DIM: Record<string, string> = { reglementaire: "réglementaire", fournisseurs: "fournisseurs", operationnel: "opérationnel", approvisionnement: "approvisionnement", stocks: "stocks", financier: "financier", geographique: "géographique" };
 const STATUS: Record<string, { label: string; color: "gray" | "green" | "blue" | "amber" }> = {

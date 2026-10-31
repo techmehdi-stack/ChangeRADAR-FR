@@ -5,6 +5,7 @@ import { requireProfile } from "@/lib/supabase/server";
 import { COUNTRY_LABEL, formatDate } from "@/lib/labels";
 import { CATEGORY_LABEL, type EventCategory } from "@/lib/radar/types";
 import { severityLevel } from "@/lib/radar/classify";
+import { THEMES, isThemeId } from "@/lib/radar/themes";
 import { IconLink } from "@/components/landing/icons";
 import { AnalysisPanel } from "@/components/analysis-panel";
 import { ActionList, ACTION_SELECT, type ActionRow } from "@/components/action-list";
@@ -99,6 +100,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
               <div><dt className="text-ink-muted">Source</dt><dd>{src?.name}</dd></div>
               <div><dt className="text-ink-muted">Publication</dt><dd>{formatDate(e.published_at, false)}</dd></div>
               <div><dt className="text-ink-muted">Date d&apos;effet</dt><dd>{e.effective_at ? formatDate(e.effective_at, false) : "Non précisée"}</dd></div>
+              <div><dt className="text-ink-muted">Thèmes</dt><dd>{(e.themes ?? []).filter(isThemeId).map((t: string) => THEMES[t as keyof typeof THEMES].label).join(", ") || "Aucun thème de veille"}</dd></div>
               <div><dt className="text-ink-muted">Secteurs</dt><dd>{e.sectors.length ? e.sectors.join(", ") : "Non identifiés"}</dd></div>
               <div><dt className="text-ink-muted">Pays et zones</dt><dd>{e.countries.map(country).join(", ") || "—"}</dd></div>
               {subjects.length > 0 && <div><dt className="text-ink-muted">Thèmes officiels (EuroVoc)</dt><dd className="text-xs">{subjects.join(" · ")}</dd></div>}

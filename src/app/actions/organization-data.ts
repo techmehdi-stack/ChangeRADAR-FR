@@ -15,7 +15,7 @@ const P = "/parametres";
  * Confirmation explicite : nom exact de l'organisation et case cochée.
  */
 export async function deleteOrganization(formData: FormData) {
-  const { supabase, user, profile } = await requireAdmin();
+  const { supabase, user, profile } = await requireAdmin({ allowInactive: true });
   if (!(await allow("write", profile.id))) back(P, "erreur", TOO_MANY);
   const { data: org } = await supabase.from("organizations").select("id, name").single();
   if (!org) back(P, "erreur", "Organisation introuvable.");

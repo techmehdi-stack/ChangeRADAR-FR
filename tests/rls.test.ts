@@ -327,6 +327,41 @@ describe.skipIf(!enabled)("isolation des organisations (RLS)", () => {
     expect((await admin.from("organizations").select("is_demo").eq("id", orgA).single()).data?.is_demo).toBe(false);
   });
 
+  it("essai gratuit : 30 jours à la création, statut non modifiable par un client, expiration et rappels", async () => {
+    const { data: org } = await admin.from("organizations").select("subscription_status, trial_ends_at").eq("id", orgB).single();
+    expect(org?.subscription_status).toBe("essai");
+    const days = (new Date(org!.trial_ends_at!).getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(29.9);
+    expect(days).toBeLessThanOrEqual(30);
+
+    // Un client ne peut ni prolonger son essai ni s'activer lui-même, ni écrire une demande en base.
+    await b.client.from("organizations").update({ subscription_status: "actif", trial_ends_at: "2099-01-01T00:00:00Z" }).eq("id", orgB);
+    expect((await admin.from("organizations").select("subscription_status").eq("id", orgB).single()).data?.subscription_status).toBe("essai");
+    expect((await b.client.from("subscription_requests").insert({ organization_id: orgB, plan_code: "equipe" })).error).not.toBeNull();
+    expect((await b.client.rpc("expire_trials")).error).not.toBeNull();
+
+    // Rappel J-7 : une notification et un e-mail par administrateur, une seule fois.
+    const { runTrialMaintenance } = await import("@/lib/trial");
+    const sent: string[] = [];
+    const mailer = async (e: { to: string }) => { sent.push(e.to); return "console" as const; };
+    await admin.from("organizations").update({ trial_ends_at: new Date(Date.now() + 6.5 * 86_400_000).toISOString() }).eq("id", orgB);
+    const r1 = await runTrialMaintenance(admin, mailer, "http://localhost");
+    expect(sent).toContain(b.email);
+    expect((await b.client.from("notifications").select("type, link")).data).toEqual([{ type: "trial_reminder", link: "/abonnement" }]);
+    const before = sent.length;
+    await runTrialMaintenance(admin, mailer, "http://localhost");
+    expect(sent.length).toBe(before);
+    expect(r1.notified).toBeGreaterThanOrEqual(1);
+
+    // Échéance dépassée : la maintenance expire l'essai ; les tâches ignorent ensuite l'organisation.
+    await admin.from("organizations").update({ trial_ends_at: new Date(Date.now() - 60_000).toISOString() }).eq("id", orgB);
+    const r2 = await runTrialMaintenance(admin, mailer, "http://localhost");
+    expect(r2.expired).toBeGreaterThanOrEqual(1);
+    expect((await admin.from("organizations").select("subscription_status").eq("id", orgB).single()).data?.subscription_status).toBe("expire");
+    const { data: active } = await admin.from("organizations").select("id").neq("subscription_status", "expire").eq("id", orgB);
+    expect(active).toEqual([]);
+  });
+
   it("un membre (non administrateur) ne peut pas gérer les sources", async () => {
     const m = await userClient(admin, "membre");
     await admin.from("profiles").insert({ id: m.id, organization_id: orgA, email: m.email, role: "member" });

@@ -19,8 +19,9 @@ export async function runDueChecks(limit = 25) {
   const db = createAdminClient();
   const { data, error } = await db
     .from("sources")
-    .select("id, frequency, last_checked_at")
+    .select("id, frequency, last_checked_at, organization:organizations!inner(subscription_status)")
     .in("status", ["active", "error"])
+    .neq("organization.subscription_status", "expire") // essai terminé : plus de collecte ni d'e-mail
     .order("last_checked_at", { ascending: true, nullsFirst: true })
     .limit(200);
   if (error) throw error;
@@ -66,9 +67,10 @@ export async function runDueSupplierChecks(limit = 50) {
   const before = new Date(Date.now() - SUPPLIER_INTERVAL_MS + 60_000).toISOString();
   const { data, error } = await db
     .from("suppliers")
-    .select("id")
+    .select("id, organization:organizations!inner(subscription_status)")
     .eq("monitored", true)
     .in("status", ["active", "error"])
+    .neq("organization.subscription_status", "expire")
     .or(`last_checked_at.is.null,last_checked_at.lt.${before}`)
     .order("last_checked_at", { ascending: true, nullsFirst: true })
     .limit(limit);

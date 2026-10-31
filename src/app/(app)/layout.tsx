@@ -14,7 +14,8 @@ function initials(name: string | null, email: string) {
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { supabase, profile } = await requireProfile();
+  // Le cadre reste affiché après l'essai (page Abonnement) ; chaque page applique elle-même le blocage.
+  const { supabase, profile, subscription } = await requireProfile({ allowInactive: true });
   const [{ data: org }, { count: newAlerts }, { count: openActions }, { count: watched }, { count: unread }] = await Promise.all([
     supabase.from("organizations").select("name, is_demo").single(),
     supabase.from("alerts").select("id", { count: "exact", head: true }).eq("status", "nouveau"),
@@ -109,10 +110,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <TopNav sections={sections} />
         </header>
 
+        {subscription.status === "essai" && subscription.daysLeft != null && (
+          <div role="status" className={`border-b px-4 py-2 text-center text-sm sm:px-6 ${subscription.daysLeft <= 7 ? "border-vigilance-100 bg-vigilance-50 text-vigilance-700" : "border-brand-100 bg-brand-50 text-brand-700"}`}>
+            <strong>Essai gratuit :</strong> {subscription.daysLeft} jour{subscription.daysLeft > 1 ? "s" : ""} restant{subscription.daysLeft > 1 ? "s" : ""}.{" "}
+            <Link href="/abonnement" className="font-semibold underline">Choisir une offre</Link>
+          </div>
+        )}
+        {!subscription.active && (
+          <div role="alert" className="border-b border-risk-100 bg-risk-50 px-4 py-2 text-center text-sm text-risk-700 sm:px-6">
+            <strong>Votre essai gratuit est terminé.</strong> Vos données sont conservées : demandez l&apos;activation de votre abonnement pour retrouver l&apos;accès.
+          </div>
+        )}
         {org?.is_demo && (
           <div role="note" className="border-b border-vigilance-100 bg-vigilance-50 px-4 py-2 text-center text-sm text-vigilance-700 sm:px-6">
             <strong>Organisation de démonstration.</strong> Fournisseurs, articles, stocks, achats et actions sont <strong>fictifs</strong>.
-            Les événements du Radar sont de vrais textes officiels collectés (EUR-Lex).
+            Les événements du Radar sont de vrais textes officiels (Journal officiel, EUR-Lex).
           </div>
         )}
         <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>

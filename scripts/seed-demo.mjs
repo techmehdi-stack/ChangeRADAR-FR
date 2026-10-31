@@ -110,7 +110,8 @@ if (oldProfile) {
   if (!oldOrg?.is_demo) throw new Error(`${EMAIL} appartient à une organisation réelle : abandon.`);
   must(await db.from("organizations").delete().eq("id", oldProfile.organization_id), "nettoyage");
 }
-const O = must(await db.from("organizations").insert({ ...P.org, country: "FR", is_demo: true }).select("id").single(), "organisation").id;
+// Démonstration : abonnement actif (pas de fin d'essai pendant une présentation).
+const O = must(await db.from("organizations").insert({ ...P.org, country: "FR", is_demo: true, subscription_status: "actif", trial_ends_at: null }).select("id").single(), "organisation").id;
 must(await db.from("profiles").insert({ id: user.id, organization_id: O, email: EMAIL, role: "admin", ...P.user }), "profil");
 
 // 3. Sites

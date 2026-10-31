@@ -83,7 +83,21 @@ curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://app.votre-domaine.f
    `DEMO_ALLOW_REMOTE=1 DEMO_PASSWORD=<12 caractères ou plus> npm run seed:demo`. L'organisation de démonstration est
    signalée par un bandeau sur toutes les pages.
 
-## 6. Mises à jour
+## 6. Essai gratuit et activation des abonnements
+
+- Toute nouvelle organisation démarre un **essai gratuit de 30 jours**, toutes fonctions ouvertes, sans carte bancaire.
+  Un bandeau affiche les jours restants ; les administrateurs reçoivent un rappel (notification et e-mail) à J-7 et J-1.
+- À l'échéance, la maintenance nocturne passe l'organisation en `expire` : les écrans redirigent vers **Abonnement**,
+  la collecte et les e-mails s'arrêtent, les données sont conservées (export et suppression restent possibles).
+- Une demande d'activation est enregistrée dans `subscription_requests` et envoyée par e-mail à `DEMO_NOTIFY_EMAIL`.
+- **Activation** (pas encore d'écran d'administration ni de paiement en ligne), dans *SQL Editor* :
+  ```sql
+  update organizations set subscription_status = 'actif', trial_ends_at = null, plan = 'equipe' where id = '<id>';
+  update subscription_requests set status = 'traitee' where organization_id = '<id>';
+  ```
+  Prolonger un essai : `update organizations set subscription_status = 'essai', trial_ends_at = now() + interval '15 days' where id = '<id>';`
+
+## 7. Mises à jour
 
 ```bash
 npm ci && npm test && npm run typecheck   # en local ou en intégration continue
@@ -93,7 +107,7 @@ git push                                  # Vercel déploie
 Après une évolution du moteur de score (`ENGINE_VERSION`), la tâche de maintenance nocturne recalcule automatiquement
 les analyses produites par l'ancienne version.
 
-## 7. Sauvegarde, restauration, réversibilité
+## 8. Sauvegarde, restauration, réversibilité
 
 - **Sauvegardes** : celles de Supabase (quotidiennes, PITR selon l'offre). Pour une copie indépendante :
   `pg_dump "$DATABASE_URL" --format=custom --file=changeradar-$(date +%F).dump`, à conserver chiffrée hors de Supabase.
@@ -106,7 +120,7 @@ les analyses produites par l'ancienne version.
   conversations de l'assistant 12 mois sans activité, journal d'audit et journaux d'envoi 12 mois, exécutions de collecte
   6 mois, demandes de démonstration 3 ans. Les données métier sont conservées tant que l'organisation existe.
 
-## 8. Liste de contrôle avant ouverture à des clients
+## 9. Liste de contrôle avant ouverture à des clients
 
 - [ ] `npm test` et `npm run typecheck` au vert ; `npm audit --omit=dev` sans vulnérabilité.
 - [ ] `select public.security_report();` renvoie trois listes vides.

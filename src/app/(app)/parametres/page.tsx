@@ -10,7 +10,8 @@ export const metadata = { title: "Paramètres" };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Search }) {
   const { error, ok } = await readFlash(searchParams);
-  const { supabase, user, profile } = await requireProfile();
+  // Accessible après l'essai : export et suppression des données (RGPD).
+  const { supabase, user, profile } = await requireProfile({ allowInactive: true });
   const isAdmin = profile.role === "admin";
 
   const { data: sites } = await supabase.from("industrial_sites").select("id, name, city, country, activity").order("name");
@@ -90,9 +91,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
             {isAdmin && <Button type="submit">Enregistrer</Button>}
           </form>
           <div className="mt-6 rounded-md bg-zinc-50 p-4 text-sm">
-            <p className="font-medium">Formule : {plan?.name} — {plan?.price_eur_month} € HT / mois (tarif indicatif)</p>
+            <p className="font-medium">Formule : {plan?.name}</p>
             <p className="mt-1 text-zinc-600">{sourceCount ?? 0} / {plan?.max_sources} sources · {members?.length ?? 0} / {plan?.max_users} utilisateurs</p>
-            <p className="mt-1 text-xs text-zinc-500">Phase pilote : aucun paiement n&apos;est encaissé. Le changement de formule se fait sur demande.</p>
+            <p className="mt-1 text-xs text-zinc-500">Aucun paiement en ligne : l&apos;abonnement et le changement de formule se font sur demande. <a href="/abonnement" className="text-brand-600 underline">Abonnement</a></p>
           </div>
         </Card>
 

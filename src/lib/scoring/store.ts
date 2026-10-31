@@ -134,7 +134,7 @@ export async function analyzeEventsForAllOrgs(db: SupabaseClient, eventIds: stri
     if (error) throw error;
     events.push(...((data ?? []) as EventRow[]));
   }
-  const { data: orgs } = await db.from("organizations").select("id").limit(10000);
+  const { data: orgs } = await db.from("organizations").select("id").neq("subscription_status", "expire").limit(10000);
   for (const o of orgs ?? []) {
     try {
       await analyzeForOrg(db, o.id, (events ?? []) as EventRow[]);

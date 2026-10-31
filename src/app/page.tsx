@@ -49,7 +49,7 @@ const FAQ = [
   { q: "ChangeRadar remplace-t-il un juriste ou un organisme certificateur ?", a: "Non. ChangeRadar vous aide à ne pas manquer une évolution, à savoir où regarder et à tracer vos décisions. Les synthèses sont informatives et doivent être vérifiées dans le texte officiel ; elles ne constituent pas un conseil juridique et ne garantissent pas votre conformité." },
   { q: "Comment savoir si le résumé et la fiche d'impact sont fiables ?", a: "Chaque alerte affiche la comparaison avant/après et le lien vers le document d'origine. Le résumé ne s'appuie que sur le texte récupéré, et chaque élément de la fiche d'impact est justifié par le passage qui l'a déclenché ou par un lien de votre cartographie." },
   { q: "Quelles sources puis-je suivre ?", a: "Un catalogue de sources officielles vérifiées (INRS, ANSES, AIDA, douane, BOFiP, CNIL, EASA…), toute page web publique autorisée, et la situation légale de vos fournisseurs français (Sirene, BODACC). Les connecteurs Légifrance et EUR-Lex passeront par leurs API officielles." },
-  { q: "Faut-il une carte bancaire pour essayer ?", a: "Non. Pendant la phase pilote, aucun paiement n'est demandé. Les tarifs affichés sont indicatifs et seront confirmés avec les premiers utilisateurs." },
+  { q: "Faut-il une carte bancaire pour essayer ?", a: "Non. L'essai dure 30 jours, toutes fonctions ouvertes, sans carte bancaire ni engagement. À la fin, vos données sont conservées : vous demandez l'activation de l'abonnement si vous souhaitez continuer. Rien n'est prélevé automatiquement." },
   { q: "Mes données sont-elles isolées de celles des autres clients ?", a: "Oui. Chaque organisation dispose d'un espace cloisonné au niveau de la base de données, testé automatiquement. Votre cartographie et vos fiches d'impact ne sont visibles que de votre équipe." },
   { q: "Comment importer ma cartographie fournisseurs ?", a: "Depuis un simple export Excel (CSV) : une ligne par dépendance — fournisseur, famille d'achats, produit, processus, site, flux. Les doublons sont fusionnés, et vous pouvez compléter à la main." },
 ];
@@ -95,7 +95,7 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <Link href="/connexion" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-white/85 hover:text-white lg:inline-flex">Se connecter</Link>
               <Link href={DEMO} className="hidden rounded-lg border border-white/25 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Demander une démo</Link>
-              <Link href={SIGNUP} className="inline-flex rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">Créer un compte</Link>
+              <Link href={SIGNUP} className="inline-flex rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">Essai gratuit</Link>
             </div>
           </div>
         </header>
@@ -113,14 +113,14 @@ export default function Home() {
               où regarder dans l&apos;entreprise : fournisseurs, flux, produits et processus concernés.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href={DEMO} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500">
-                Demander une démonstration <IconArrow width={16} height={16} />
+              <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500">
+                Essai gratuit 30 jours <IconArrow width={16} height={16} />
               </Link>
-              <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-                <IconPlay width={17} height={17} /> Créer un compte
+              <Link href={DEMO} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+                <IconPlay width={17} height={17} /> Demander une démonstration
               </Link>
             </div>
-            <p className="mt-4 text-sm text-white/55">Sans carte bancaire · Gratuit pendant la phase pilote · Prêt en 5 minutes</p>
+            <p className="mt-4 text-sm text-white/55">30 jours gratuits · Sans carte bancaire · Sans engagement</p>
 
             <dl className="mt-10 grid max-w-xl grid-cols-1 gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
               {[
@@ -393,7 +393,7 @@ export default function Home() {
         {/* ================= Tarifs ================= */}
         <section id="tarifs" className="scroll-mt-20 bg-[#f4f7fc] py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <SectionTitle eyebrow="Tarifs" title="Des tarifs simples, adaptés aux PME" intro="Gratuit pendant la phase pilote. Tarifs indicatifs hors taxes, confirmés avec les premiers utilisateurs." />
+            <SectionTitle eyebrow="Tarifs" title="Des tarifs simples, adaptés aux PME" intro="30 jours d'essai gratuit, sans carte bancaire. Tarifs indicatifs hors taxes, confirmés avant toute activation." />
             <div className="mx-auto mt-12 grid max-w-4xl gap-6 md:grid-cols-2">
               {[
                 { name: "Essentiel", price: "29 €", for: "Pour démarrer une veille structurée", items: ["Jusqu'à 10 sources suivies", "Jusqu'à 20 fournisseurs suivis", "Alertes e-mail, résumé et avant/après", "Cartographie et fiches d'impact"], featured: false },
@@ -405,11 +405,11 @@ export default function Home() {
                   <p className="text-sm text-zinc-500">{p.for}</p>
                   <p className="mt-4 text-4xl font-semibold tracking-tight text-navy-900">{p.price}<span className="text-base font-normal text-zinc-500"> HT / mois</span></p>
                   <ul className="mt-6 space-y-2.5 text-sm text-zinc-700">{p.items.map((i) => <li key={i} className="flex gap-2"><IconCheck width={16} height={16} className="mt-0.5 shrink-0 text-emerald-600" />{i}</li>)}</ul>
-                  <Link href={SIGNUP} className={`mt-7 flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold ${p.featured ? "bg-brand-600 text-white hover:bg-brand-500" : "border border-zinc-300 hover:bg-zinc-50"}`}>Commencer gratuitement</Link>
+                  <Link href={SIGNUP} className={`mt-7 flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold ${p.featured ? "bg-brand-600 text-white hover:bg-brand-500" : "border border-zinc-300 hover:bg-zinc-50"}`}>Essayer 30 jours gratuitement</Link>
                 </div>
               ))}
             </div>
-            <p className="mt-6 flex items-center justify-center gap-2 text-sm text-zinc-500"><IconClock width={16} height={16} /> Aucun prélèvement pendant la phase pilote, sans engagement.</p>
+            <p className="mt-6 flex items-center justify-center gap-2 text-sm text-zinc-500"><IconClock width={16} height={16} /> Aucun prélèvement automatique : l'abonnement n'est activé qu'à votre demande.</p>
           </div>
         </section>
 
@@ -437,10 +437,10 @@ export default function Home() {
             <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-[2.6rem] sm:leading-tight">Rejoignez les PME qui anticipent leurs changements avec ChangeRadar</h2>
             <p className="mt-4 max-w-xl text-lg text-white/75">Créez votre espace, ajoutez vos sources et vos fournisseurs, importez votre cartographie : votre première fiche d&apos;impact en quelques minutes.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link href={DEMO} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">
-                Demander une démonstration <IconArrow width={16} height={16} />
+              <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">
+                Démarrer l'essai gratuit de 30 jours <IconArrow width={16} height={16} />
               </Link>
-              <Link href={SIGNUP} className="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Créer un compte</Link>
+              <Link href={DEMO} className="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Demander une démonstration</Link>
             </div>
           </div>
         </section>

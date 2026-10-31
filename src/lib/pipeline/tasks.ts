@@ -3,6 +3,7 @@ import { runDueChecks, runDueExternalCollections, runDueSupplierChecks } from "@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyOverdueActions } from "@/lib/actions/overdue";
 import { reanalyzeEvents } from "@/lib/scoring/store";
+import { runTrialMaintenance } from "@/lib/trial";
 import { ENGINE_VERSION } from "@/lib/scoring/engine";
 
 /**
@@ -15,19 +16,20 @@ export const TASKS = {
   fournisseurs: { label: "Santé financière des fournisseurs (Sirene, BODACC)", run: async () => { const r = await runDueSupplierChecks(); return { checked: r.length, results: r }; } },
   retards: { label: "Notifications des actions en retard", run: () => notifyOverdueActions(createAdminClient()) },
   maintenance: {
-    label: "Purge des compteurs anti-abus et des données expirées (durées de conservation)",
+    label: "Purge des données expirées, fin des essais et rappels J-7 / J-1, recalcul après évolution du moteur",
     run: async () => {
       const db = createAdminClient();
       const { error: e1 } = await db.rpc("purge_rate_limits");
       if (e1) throw new Error(e1.message);
       const { data, error } = await db.rpc("purge_expired_data");
       if (error) throw new Error(error.message);
+      const trial = await runTrialMaintenance(db);
       // Après une évolution du moteur de score : recalcul des analyses produites par une version antérieure.
       const { data: stale } = await db.from("impact_analyses").select("organization_id, event_id").lt("engine_version", ENGINE_VERSION).limit(5000);
       const byOrg = new Map<string, string[]>();
       (stale ?? []).forEach((r) => byOrg.set(r.organization_id, [...(byOrg.get(r.organization_id) ?? []), r.event_id]));
       for (const [org, eventIds] of byOrg) await reanalyzeEvents(db, org, eventIds);
-      return { purged: data, reanalysed: stale?.length ?? 0 };
+      return { purged: data, trial, reanalysed: stale?.length ?? 0 };
     },
   },
 } as const;

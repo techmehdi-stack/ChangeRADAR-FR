@@ -18,8 +18,9 @@ export async function notifyOverdueActions(db: SupabaseClient, mailer: Mailer = 
   const today = todayParis();
   const { data: actions, error } = await db
     .from("action_plans")
-    .select("id, organization_id, title, owner_id, due_date")
+    .select("id, organization_id, title, owner_id, due_date, organization:organizations!inner(subscription_status)")
     .in("status", ["a_traiter", "en_cours", "en_attente"])
+    .neq("organization.subscription_status", "expire")
     .lt("due_date", today)
     .not("owner_id", "is", null)
     .limit(5000);

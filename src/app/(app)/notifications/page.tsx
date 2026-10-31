@@ -11,6 +11,7 @@ const TYPE: Record<string, { label: string; color: "blue" | "red" | "gray" | "gr
   action_overdue: { label: "Retard", color: "red" },
   action_status: { label: "Statut", color: "gray" },
   action_comment: { label: "Commentaire", color: "green" },
+  trial_reminder: { label: "Essai gratuit", color: "blue" },
 };
 
 export default async function NotificationsPage() {

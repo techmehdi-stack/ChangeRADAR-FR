@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchRecyclageFeed, type PressArticle } from "./sources";
+import { GENERAL, PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchOfficialFeeds, type PressArticle } from "./sources";
 
 const GAP_MS = 15_000;
 const RETRY_MS = 30_000;
@@ -13,7 +13,7 @@ async function save(db: SupabaseClient, articles: PressArticle[]) {
 }
 
 /**
- * Collecte quotidienne (tâche « presse ») : flux Recyclage Récupération, puis GDELT matière par matière, les moins
+ * Collecte quotidienne (tâche « presse ») : communiqués officiels, puis GDELT groupe par groupe, les moins
  * récemment collectées d'abord, une requête toutes les 8 s et un nouvel essai en cas de refus. `budgetMs` borne la
  * durée : les matières non traitées le seront au passage suivant. Les articles de plus de 60 jours sont supprimés.
  */
@@ -23,11 +23,10 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
   const started = Date.now();
   let saved = 0;
   const errors: string[] = [];
-  try {
-    saved += await save(db, await fetchRecyclageFeed());
-  } catch (e) {
-    errors.push((e as Error).message);
-  }
+  // Communiqués officiels (Commission européenne, EIA) : rapides et sans limite de débit, collectés d'abord.
+  const official = await fetchOfficialFeeds();
+  saved += await save(db, official.articles);
+  errors.push(...official.errors);
   const { data: done } = await db.from("press_fetch").select("material_id, fetched_at");
   const last = new Map((done ?? []).map((d) => [d.material_id, d.fetched_at as string]));
   // Suivi par groupe de matières (« plastiques », « metaux »…), les moins récemment collectés d'abord.
@@ -63,6 +62,26 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
 }
 
 export type PressItem = { title: string; url: string; domain: string | null; seen_at: string; source: string };
+
+/**
+ * Données de l'onglet « Presse » : communiqués officiels (30 derniers jours) et presse mondiale (14 derniers jours),
+ * chaque article une seule fois, les plus récents d'abord.
+ */
+export async function loadPressTab(db: SupabaseClient): Promise<{ official: PressItem[]; press: Array<PressItem & { materials: string[] }> }> {
+  const since30 = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const since14 = new Date(Date.now() - 14 * 86_400_000).toISOString();
+  const [{ data: off }, { data: gd }] = await Promise.all([
+    db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", GENERAL).gte("seen_at", since30).order("seen_at", { ascending: false }).limit(40),
+    db.from("press_articles").select("material_id, title, url, domain, seen_at, source").eq("source", "gdelt").gte("seen_at", since14).order("seen_at", { ascending: false }).limit(400),
+  ]);
+  const byUrl = new Map<string, PressItem & { materials: string[] }>();
+  for (const a of gd ?? []) {
+    const cur = byUrl.get(a.url) ?? { title: a.title, url: a.url, domain: a.domain, seen_at: a.seen_at, source: a.source, materials: [] as string[] };
+    cur.materials.push(a.material_id);
+    byUrl.set(a.url, cur);
+  }
+  return { official: (off ?? []) as PressItem[], press: [...byUrl.values()].slice(0, 60) };
+}
 
 /** 3 articles au plus par matière, des 14 derniers jours, les plus récents d'abord. */
 export async function loadPress(db: SupabaseClient, materialIds: string[]): Promise<Record<string, PressItem[]>> {

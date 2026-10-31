@@ -35,7 +35,7 @@ function Sparkline({ points, label }: { points: MaterialView["points"]; label: s
   );
 }
 
-const PRESS_SOURCE: Record<string, string> = { gdelt: "via GDELT Project", recyclage_recuperation: "Recyclage Récupération" };
+const PRESS_SOURCE: Record<string, string> = { gdelt: "via GDELT Project", commission_ue: "Commission européenne, CC BY 4.0", eia: "EIA, domaine public" };
 
 /** Presse NON vérifiée : titre, média, date et lien uniquement ; jamais d'alerte ni d'effet sur un score. */
 function PressBlock({ items }: { items: PressItem[] }) {
@@ -126,7 +126,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
           ? "Matières reconnues dans vos familles d'achats, articles et fournisseurs."
           : <>Matières courantes de votre secteur{org?.industry ? ` (${org.industry})` : ""}. <Link href="/donnees/importer" className="text-brand-600 underline">Importez vos familles d&apos;achats</Link> pour ne suivre que les vôtres.</>}
         {" "}Les indices donnent une tendance, pas le prix négocié avec vos fournisseurs. Le PVC vient de l&apos;INSEE ; les autres polymères (PE, PP, PS et ABS, PET, PC, PA…) de l&apos;office statistique allemand Destatis, faute de série française : un bon repère européen, pas un prix français.
-        La rubrique « Actualité » reprend des titres de presse (GDELT Project, Recyclage Récupération) sans les vérifier : elle ne déclenche aucune alerte. La presse spécialisée payante n&apos;y figure pas. Une variation de plus de {ALERT_PCT} % sur 3 mois est signalée dans le résumé du lundi.
+        La rubrique « Actualité » reprend des titres de presse (GDELT Project) et des communiqués officiels (Commission européenne, EIA) sans les vérifier : elle ne déclenche aucune alerte. La presse spécialisée payante n&apos;y figure pas. Une variation de plus de {ALERT_PCT} % sur 3 mois est signalée dans le résumé du lundi.
         {" "}{showAll ? <Link href="/matieres" className="text-brand-600 underline">Revenir à mes matières</Link> : <Link href="/matieres?toutes=1" className="text-brand-600 underline">Voir toutes les matières ({MATERIALS.length})</Link>}
       </p>
       {views.length ? (

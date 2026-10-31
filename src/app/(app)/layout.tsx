@@ -32,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       items: [
         { href: "/tableau-de-bord", label: "À traiter", icon: <IconGrid {...i} /> },
         { href: "/radar", label: "Tous les textes", icon: <IconTarget {...i} /> },
+        { href: "/presse", label: "Presse", icon: <IconJournal {...i} /> },
         { href: "/obligations", label: "Obligations et normes", icon: <IconShield {...i} /> },
         { href: "/actions", label: "Actions", badge: openActions ?? 0, icon: <IconList {...i} /> },
         { href: "/reporting", label: "Rapports", icon: <IconDoc {...i} /> },

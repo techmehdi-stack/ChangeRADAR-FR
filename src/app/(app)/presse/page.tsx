@@ -1,0 +1,87 @@
+import Link from "next/link";
+import { Card, PageHeader } from "@/components/ui";
+import { requireProfile } from "@/lib/supabase/server";
+import { MATERIAL_BY_ID } from "@/lib/prices/catalog";
+import { matchMaterials, purchaseTermsOf } from "@/lib/prices/store";
+import { loadPress, loadPressTab, type PressItem } from "@/lib/press/store";
+
+export const metadata = { title: "Presse" };
+
+/** Source et licence, affichées sous chaque élément (citation obligatoire). */
+const SOURCE: Record<string, string> = {
+  gdelt: "presse, via GDELT Project",
+  commission_ue: "Commission européenne, CC BY 4.0",
+  eia: "U.S. Energy Information Administration, domaine public",
+};
+const TABS = [["", "Pour vos matières"], ["officiel", "Communiqués officiels"], ["monde", "Presse mondiale"]] as const;
+const date = (d: string) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
+
+function Item({ a, tags }: { a: PressItem; tags?: string[] }) {
+  return (
+    <li className="py-2.5">
+      <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-navy-900 underline decoration-slate-300 hover:text-brand-700">{a.title}</a>
+      <p className="mt-0.5 text-xs text-ink-muted">
+        {a.domain ?? ""} · {date(a.seen_at)} · {SOURCE[a.source] ?? a.source}
+        {tags?.length ? <> · {tags.map((t) => MATERIAL_BY_ID[t]?.label.split(" (")[0] ?? t).join(", ")}</> : null}
+      </p>
+    </li>
+  );
+}
+
+export default async function PressPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const tab = typeof sp.vue === "string" ? sp.vue : "";
+  const { supabase } = await requireProfile();
+  const { data: org } = await supabase.from("organizations").select("industry").single();
+  const matches = matchMaterials(await purchaseTermsOf(supabase), org?.industry ?? null);
+  const [mine, all] = await Promise.all([loadPress(supabase, matches.map((m) => m.material.id)), loadPressTab(supabase)]);
+  const mineList = matches.filter((m) => mine[m.material.id]?.length);
+
+  return (
+    <>
+      <PageHeader title="Presse" description="Actualité des matières et des marchés, à partir de sources gratuites dont la réutilisation est autorisée." />
+      <p className="mb-4 rounded-lg bg-vigilance-50 px-4 py-3 text-sm text-vigilance-700">
+        <strong>Information non vérifiée par ChangeRadar.</strong> Titres et liens seulement : lisez l&apos;article d&apos;origine. La presse ne déclenche aucune alerte et ne modifie aucun score.
+        Les textes officiels qui s&apos;appliquent à vous restent dans le <Link href="/radar" className="underline">Radar</Link>.
+      </p>
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Vues de la presse">
+        {TABS.map(([k, label]) => (
+          <Link key={k} href={k ? `/presse?vue=${k}` : "/presse"} aria-current={tab === k ? "page" : undefined}
+            className={`rounded-full border px-3 py-1.5 text-sm ${tab === k ? "border-navy-900 bg-navy-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>{label}</Link>
+        ))}
+      </nav>
+
+      {tab === "" && (
+        mineList.length ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {mineList.map((m) => (
+              <Card key={m.material.id}>
+                <h2 className="font-semibold text-navy-900"><Link href="/matieres" className="hover:underline">{m.material.label}</Link></h2>
+                <p className="text-xs text-ink-muted">{m.reason}</p>
+                <ul className="divide-y divide-slate-100">{mine[m.material.id].map((a) => <Item key={a.url} a={a} />)}</ul>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card><p className="text-sm text-ink-muted">Aucun article récent pour vos matières. La presse mondiale est collectée chaque jour, mais son service gratuit limite fortement les requêtes : certains jours restent vides. Voir la <Link href="/presse?vue=monde" className="text-brand-600 underline">presse mondiale</Link> ou les <Link href="/presse?vue=officiel" className="text-brand-600 underline">communiqués officiels</Link>.</p></Card>
+        )
+      )}
+
+      {tab === "officiel" && (
+        <Card>
+          <h2 className="font-semibold text-navy-900">Communiqués officiels</h2>
+          <p className="text-xs text-ink-muted">Commission européenne et agence américaine de l&apos;énergie, 30 derniers jours.</p>
+          {all.official.length ? <ul className="divide-y divide-slate-100">{all.official.map((a) => <Item key={a.url} a={a} />)}</ul> : <p className="mt-3 text-sm text-ink-muted">Pas encore de communiqué collecté.</p>}
+        </Card>
+      )}
+
+      {tab === "monde" && (
+        <Card>
+          <h2 className="font-semibold text-navy-900">Presse mondiale</h2>
+          <p className="text-xs text-ink-muted">Articles en français et en anglais citant une matière suivie, 14 derniers jours ; médias d&apos;Europe, d&apos;Amérique du Nord et des grands pays producteurs.</p>
+          {all.press.length ? <ul className="divide-y divide-slate-100">{all.press.map((a) => <Item key={a.url} a={a} tags={a.materials} />)}</ul> : <p className="mt-3 text-sm text-ink-muted">Aucun article collecté sur les 14 derniers jours (service gratuit limité).</p>}
+        </Card>
+      )}
+    </>
+  );
+}

@@ -2,16 +2,27 @@ import { fold, hasTerm } from "@/lib/impact/text";
 import { EVENT_EXCLUDE } from "@/lib/prices/catalog";
 
 /**
- * Actualité des matières, presse NON VÉRIFIÉE (vérifié le 01/11/2026) :
- * - GDELT Project (api.gdeltproject.org, recherche d'articles) : réutilisation libre, y compris commerciale, avec
- *   citation ; débit très limité (« une requête toutes les 5 secondes », refus fréquents) ;
- * - flux RSS de Recyclage Récupération : aucune restriction d'accès pour les robots.
- * Seuls le titre, le média, la date et le lien sont conservés : jamais le contenu des articles.
+ * Onglet « Presse » et actualité des matières : uniquement des sources dont la RÉUTILISATION est autorisée
+ * (conditions lues le 01/11/2026) :
+ * - GDELT Project (presse mondiale, NON vérifiée) : réutilisation libre, y compris commerciale, avec citation ;
+ *   débit très limité (refus fréquents) ;
+ * - communiqués de la Commission européenne : licence CC BY 4.0 (citation obligatoire) ;
+ * - « Today in Energy » de l'agence américaine de l'énergie (EIA) : domaine public.
+ * Écartés : Recyclage Récupération (reproduction interdite sans autorisation écrite), Connaissance des Énergies
+ * (dépêches AFP, usage commercial interdit), Plastics Today (conditions inaccessibles).
+ * Seuls le titre, le média, la date et le lien sont conservés : jamais le contenu.
  */
 const GDELT_URL = process.env.GDELT_DOC_URL || "https://api.gdeltproject.org/api/v2/doc/doc";
-const RR_FEED = process.env.RECYCLAGE_RECUPERATION_FEED || "https://www.recyclage-recuperation.fr/rss";
 
-export type PressArticle = { material_id: string; url: string; title: string; domain: string | null; language: string | null; source: "gdelt" | "recyclage_recuperation"; seen_at: string };
+export type PressSource = "gdelt" | "commission_ue" | "eia";
+export type PressArticle = { material_id: string; url: string; title: string; domain: string | null; language: string | null; source: PressSource; seen_at: string };
+/** Élément de l'onglet « Presse » sans matière précise. */
+export const GENERAL = "_general";
+
+export const OFFICIAL_FEEDS: Array<{ source: Exclude<PressSource, "gdelt">; url: string; domain: string; language: string }> = [
+  { source: "commission_ue", url: process.env.EC_PRESS_FEED || "https://ec.europa.eu/commission/presscorner/api/rss?language=fr", domain: "ec.europa.eu", language: "French" },
+  { source: "eia", url: process.env.EIA_FEED || "https://www.eia.gov/rss/todayinenergy.xml", domain: "eia.gov", language: "English" },
+];
 
 /** Termes de recherche par matière (anglais et français), limités aux matières dont la presse parle. */
 export const PRESS_TERMS: Record<string, string[]> = {
@@ -122,24 +133,48 @@ const tag = (item: string, name: string) => {
   return m ? m[1].replace(/&amp;/g, "&").replace(/&#039;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : null;
 };
 
-/** Flux RSS de Recyclage Récupération → articles rattachés aux matières citées dans le titre (fonction pure, testée). */
-export function parseRecyclageFeed(xml: string): PressArticle[] {
+/**
+ * Communiqués de la Commission retenus pour une PME industrielle (constaté le 01/11/2026 : la plupart portent sur des
+ * sommets ou la santé) : commerce, industrie, énergie, matières, concurrence et réglementation des entreprises.
+ */
+const EC_INDUSTRY = ["commerce", "commercial", "trade", "droits de douane", "tariff", "antidumping", "anti dumping", "sanctions", "industrie", "industrial", "industry",
+  "energie", "energy", "electricite", "gaz", "acier", "steel", "aluminium", "chimique", "chemicals", "matieres premieres", "raw materials", "emballages", "packaging",
+  "aides d etat", "state aid", "concurrence", "competition", "entreprises", "pme", "smes", "marche interieur", "single market", "carbone", "cbam", "decarbonation", "batteries", "semi conducteurs", "chips"];
+
+/**
+ * Flux RSS officiel → un élément « général » pour l'onglet Presse, plus un élément par matière citée dans le titre
+ * (fonction pure, testée).
+ */
+export function parseFeed(xml: string, feed: (typeof OFFICIAL_FEEDS)[number]): PressArticle[] {
   const out: PressArticle[] = [];
   for (const m of xml.matchAll(/<item[\s>][\s\S]*?<\/item>/g)) {
-    const title = tag(m[0], "title");
+    const raw = tag(m[0], "title");
     const link = tag(m[0], "link");
-    const date = tag(m[0], "pubDate");
-    const seen = date ? new Date(date) : null;
-    if (!title || !link || !/^https?:\/\//.test(link) || !seen || Number.isNaN(seen.getTime())) continue;
-    for (const materialId of Object.keys(PRESS_TERMS)) {
-      if (relevantTitle(materialId, title)) out.push({ material_id: materialId, url: link, title: clean(title), domain: "recyclage-recuperation.fr", language: "French", source: "recyclage_recuperation", seen_at: seen.toISOString() });
-    }
+    const date = tag(m[0], "pubDate") ?? tag(m[0], "dc:date");
+    const seen = date ? new Date(date.replace(/\s+/g, " ").replace(/ (EST|EDT)$/, (z) => (z === " EST" ? " -0500" : " -0400"))) : null;
+    if (!raw || !link || !/^https?:\/\//.test(link) || !seen || Number.isNaN(seen.getTime())) continue;
+    const title = clean(raw);
+    const base = { url: link, title, domain: feed.domain, language: feed.language, source: feed.source, seen_at: seen.toISOString() };
+    const materials = Object.keys(PRESS_TERMS).filter((materialId) => relevantTitle(materialId, title));
+    const folded = fold(title);
+    if (feed.source === "commission_ue" && !materials.length && !EC_INDUSTRY.some((t) => hasTerm(folded, t))) continue;
+    out.push({ ...base, material_id: GENERAL });
+    for (const materialId of materials) out.push({ ...base, material_id: materialId });
   }
   return out;
 }
 
-export async function fetchRecyclageFeed(): Promise<PressArticle[]> {
-  const res = await fetch(RR_FEED, { headers: { "User-Agent": "ChangeRadar/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(30_000), cache: "no-store" });
-  if (!res.ok) throw new Error(`Recyclage Récupération : HTTP ${res.status}`);
-  return parseRecyclageFeed(await res.text());
+export async function fetchOfficialFeeds(): Promise<{ articles: PressArticle[]; errors: string[] }> {
+  const articles: PressArticle[] = [];
+  const errors: string[] = [];
+  for (const feed of OFFICIAL_FEEDS) {
+    try {
+      const res = await fetch(feed.url, { headers: { "User-Agent": "ChangeRadar/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(30_000), cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      articles.push(...parseFeed(await res.text(), feed));
+    } catch (e) {
+      errors.push(`${feed.source} : ${(e as Error).message}`);
+    }
+  }
+  return { articles, errors };
 }

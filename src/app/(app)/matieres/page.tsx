@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
-import { MATERIALS, inseeSeriesUrl } from "@/lib/prices/catalog";
+import { MATERIALS, MATERIAL_BY_ID, inseeSeriesUrl } from "@/lib/prices/catalog";
+import { CATEGORY_LABEL, type EventCategory } from "@/lib/radar/types";
 import { ALERT_PCT, loadMaterialViews, matchMaterials, purchaseTermsOf, type MaterialView } from "@/lib/prices/store";
 
 export const metadata = { title: "Prix des matières" };
@@ -52,6 +53,28 @@ function MaterialCard({ v }: { v: MaterialView }) {
           <Sparkline points={v.points} label={v.material.label} />
         </div>
       ) : <p className="mt-3 text-sm text-ink-muted">Série pas encore collectée.</p>}
+      {v.material.parent && MATERIAL_BY_ID[v.material.parent] && <p className="mt-2 text-xs text-ink-muted">Sous-famille de : {MATERIAL_BY_ID[v.material.parent].label}</p>}
+      {v.drivers.length > 0 && (
+        <div className="mt-3 border-t border-slate-100 pt-2">
+          <p className="text-xs font-medium text-slate-700">Coûts amont habituels <span className="font-normal text-ink-muted">(indicatif)</span></p>
+          <ul className="mt-1 space-y-0.5">
+            {v.drivers.map((d) => <li key={d.id} className="flex flex-wrap justify-between gap-x-2 text-xs"><span className="text-slate-700">{d.label}</span><Change label="3 mois" pct={d.variation.pct3} /></li>)}
+          </ul>
+        </div>
+      )}
+      {v.events.length > 0 && (
+        <div className="mt-3 border-t border-slate-100 pt-2">
+          <p className="text-xs font-medium text-slate-700">Événements récents qui peuvent peser sur ce prix</p>
+          <ul className="mt-1 space-y-1">
+            {v.events.map((e) => (
+              <li key={e.id} className="text-xs">
+                <Link href={`/radar/${e.id}`} className="line-clamp-2 text-brand-700 hover:underline">{e.title}</Link>
+                <span className="text-ink-muted">{CATEGORY_LABEL[e.category as EventCategory] ?? e.category} · {e.published_at ? new Date(`${e.published_at}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <p className="mt-3 text-xs text-ink-muted">{v.reason}</p>
       <p className="mt-1 text-[11px] text-ink-muted">
         Source : <a href={inseeSeriesUrl(v.material.idbank)} target="_blank" rel="noopener noreferrer" className="underline">INSEE, série {v.material.idbank}</a>{s?.stopped ? " — série arrêtée par l'INSEE" : ""}
@@ -67,7 +90,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
   const { data: org } = await supabase.from("organizations").select("industry").single();
   const terms = await purchaseTermsOf(supabase);
   const matches = showAll ? MATERIALS.map((m) => ({ material: m, reason: "Catalogue complet", via: "secteur" as const })) : matchMaterials(terms, org?.industry ?? null);
-  const views = (await loadMaterialViews(supabase, matches)).sort((a, b) => Math.abs(b.variation.pct3 ?? 0) - Math.abs(a.variation.pct3 ?? 0));
+  const views = (await loadMaterialViews(supabase, matches, true)).sort((a, b) => Math.abs(b.variation.pct3 ?? 0) - Math.abs(a.variation.pct3 ?? 0));
   const viaPurchases = matches.some((m) => m.via === "achats");
 
   return (
@@ -77,7 +100,8 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
         {showAll ? "Toutes les matières suivies par ChangeRadar." : viaPurchases
           ? "Matières reconnues dans vos familles d'achats, articles et fournisseurs."
           : <>Matières courantes de votre secteur{org?.industry ? ` (${org.industry})` : ""}. <Link href="/donnees/importer" className="text-brand-600 underline">Importez vos familles d&apos;achats</Link> pour ne suivre que les vôtres.</>}
-        {" "}Les indices donnent une tendance, pas le prix négocié avec vos fournisseurs. Une variation de plus de {ALERT_PCT} % sur 3 mois est signalée dans le résumé du lundi.
+        {" "}Les indices donnent une tendance, pas le prix négocié avec vos fournisseurs. L&apos;INSEE ne publie qu&apos;un seul polymère à part (le PVC) ; les autres plastiques sont regroupés.
+        Les arrêts d&apos;usine et ruptures chez les producteurs ne sont publiés que par la presse spécialisée payante : ils n&apos;apparaissent pas ici. Une variation de plus de {ALERT_PCT} % sur 3 mois est signalée dans le résumé du lundi.
         {" "}{showAll ? <Link href="/matieres" className="text-brand-600 underline">Revenir à mes matières</Link> : <Link href="/matieres?toutes=1" className="text-brand-600 underline">Voir toutes les matières ({MATERIALS.length})</Link>}
       </p>
       {views.length ? (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseSdmx } from "@/lib/prices/insee";
-import { matchMaterials, recentStrongMoves, variations, type MaterialView } from "@/lib/prices/store";
-import { MATERIALS, ALL_IDBANKS } from "@/lib/prices/catalog";
+import { matchMaterials, recentStrongMoves, relatedEvents, variations, type MaterialView } from "@/lib/prices/store";
+import { DRIVERS, MATERIALS, ALL_IDBANKS } from "@/lib/prices/catalog";
 
 // Extrait réel de la réponse SDMX de l'INSEE (cuivre, € par tonne), réduit à 4 observations.
 const XML = `<message:DataSet><Series IDBANK="010767327" TITLE_FR="Cuivre - Grade A - LME (London Metal Exchange) - Au comptant - Prix en euros par tonne" UNIT_MEASURE="EUROS" LAST_UPDATE="2026-10-28" FREQ="M">
@@ -41,8 +41,41 @@ describe("matières qui concernent l'entreprise", () => {
     expect(matchMaterials([], null)).toEqual([]);
   });
 
+  it("sous-famille PVC : reconnue dans les achats, rattachée aux plastiques de base", () => {
+    const ids = matchMaterials(["polychlorure de vinyle"], null).map((m) => m.material.id);
+    expect(ids).toEqual(expect.arrayContaining(["pvc", "plastiques_primaires"]));
+    expect(MATERIALS.find((m) => m.id === "pvc")).toMatchObject({ idbank: "010763821", parent: "plastiques_primaires" });
+  });
+
+  it("coûts amont : uniquement des matières du catalogue", () => {
+    for (const [id, drivers] of Object.entries(DRIVERS)) {
+      expect(MATERIALS.some((m) => m.id === id), id).toBe(true);
+      for (const d of drivers) expect(MATERIALS.some((m) => m.id === d), `${id} → ${d}`).toBe(true);
+    }
+  });
+
+  it("événements du Radar liés à une matière (titres réels), mesures commerciales d'abord", () => {
+    const evs = [
+      { id: "a", title: "Règlement d'exécution (UE) 2026/2345 soumettant à enregistrement les importations d'un certain polychlorure de vinyle (PVC) originaire de la République populaire de Chine", published_at: "2026-10-23", category: "commercial" },
+      { id: "b", title: "Arrêté relatif aux tubes en PVC pour l'adduction d'eau", published_at: "2026-10-25", category: "regulatory" },
+      { id: "c", title: "Décret relatif au chemin de fer", published_at: "2026-10-26", category: "regulatory" },
+      { id: "d", title: "Décision relative au statut, mais pas au fond", published_at: "2026-10-27", category: "regulatory" },
+    ];
+    expect(relatedEvents("pvc", evs).map((e) => e.id)).toEqual(["a", "b"]);
+    expect(relatedEvents("acier", evs)).toEqual([]);
+    expect(relatedEvents("mais", evs)).toEqual([]);
+    const pesticide = { id: "e", title: "Règlement d'exécution (UE) 2026/2348 concernant la prolongation des périodes d'approbation des substances actives acéquinocyl, phosphure d'aluminium", published_at: "2026-10-23", category: "regulatory" };
+    expect(relatedEvents("aluminium", [pesticide])).toEqual([]);
+    const noise = [
+      { id: "f", title: "Arrêté du 12 octobre 2026 portant extension d'un avenant à la convention collective nationale des hôtels, cafés, restaurants", published_at: "2026-10-12", category: "regulatory" },
+      { id: "g", title: "Arrêté du 7 octobre 2026 autorisant l'exercice de l'activité de fourniture de gaz naturel", published_at: "2026-10-07", category: "regulatory" },
+      { id: "h", title: "Arrêté du 11 octobre 2026 homologuant le règlement technique d'examen des variétés de soja", published_at: "2026-10-11", category: "regulatory" },
+    ];
+    expect([...relatedEvents("cafe", noise), ...relatedEvents("gaz_naturel", noise), ...relatedEvents("soja", noise)]).toEqual([]);
+  });
+
   it("résumé : seulement les fortes variations publiées depuis la date donnée", () => {
-    const v = (pct3: number, updated: string) => ({ material: MATERIALS[0], reason: "", via: "achats", points: [], variation: { pct3, pct12: null }, series: { title: "", unit: null, lastPeriod: "2026-09-01", lastValue: 1, stopped: false, inseeUpdatedAt: updated } }) as MaterialView;
+    const v = (pct3: number, updated: string) => ({ material: MATERIALS[0], reason: "", via: "achats", points: [], variation: { pct3, pct12: null }, drivers: [], events: [], series: { title: "", unit: null, lastPeriod: "2026-09-01", lastValue: 1, stopped: false, inseeUpdatedAt: updated } }) as MaterialView;
     expect(recentStrongMoves([v(14.4, "2026-10-28"), v(3, "2026-10-28"), v(-12, "2026-09-01")], "2026-10-25")).toEqual([{ label: MATERIALS[0].label, pct3: 14.4, period: "2026-09-01" }]);
   });
 });

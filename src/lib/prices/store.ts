@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fold, hasTerm } from "@/lib/impact/text";
-import { ALL_IDBANKS, MATERIALS, type Material } from "./catalog";
+import { ALL_IDBANKS, DRIVERS, EVENT_TERMS, MATERIALS, MATERIAL_BY_ID, type Material } from "./catalog";
 import { fetchInseeSeries } from "./insee";
 
 /** Seuil d'alerte : variation sur 3 mois, en valeur absolue (signalée dans le résumé et à l'écran). */
@@ -87,7 +87,37 @@ export async function purchaseTermsOf(db: SupabaseClient, orgId?: string): Promi
   return [...terms].slice(0, 3000);
 }
 
-export type MaterialView = MaterialMatch & { series: { title: string; unit: string | null; lastPeriod: string | null; lastValue: number | null; stopped: boolean; inseeUpdatedAt: string | null } | null; points: Array<{ period: string; value: number }>; variation: Variation };
+export type RelatedEvent = { id: string; title: string; published_at: string | null; category: string };
+export type MaterialView = MaterialMatch & {
+  series: { title: string; unit: string | null; lastPeriod: string | null; lastValue: number | null; stopped: boolean; inseeUpdatedAt: string | null } | null;
+  points: Array<{ period: string; value: number }>;
+  variation: Variation;
+  /** Coûts amont (énergie, matières) et leur variation. */
+  drivers: Array<{ id: string; label: string; variation: Variation }>;
+  /** Textes récents du Radar qui citent la matière (antidumping, sanctions, réglementation). */
+  events: RelatedEvent[];
+};
+
+const EVENT_PRIORITY: Record<string, number> = { commercial: 0, geopolitical: 1, economic: 2, regulatory: 3 };
+/**
+ * Textes sans effet sur un prix, constatés sur les données réelles (01/11/2026) : homologations de pesticides
+ * (« phosphure d'aluminium »), conventions collectives (« cafés », « industrie du ciment »), décisions individuelles
+ * (autorisation de fourniture de gaz, permis minier), catalogues de variétés de semences (blé, soja).
+ */
+const NO_PRICE_EFFECT = /\b(substances? actives?|phytopharmaceutiques?|limites maximales applicables aux residus|convention collective|conventions collectives|accord interbranche|avenant|autorisant l exercice|autorisant la societe|indication geographique|appellation d origine|octroi|permis exclusif|concession|varietes|catalogue officiel des especes|portant agrement|portant nomination)\b/;
+
+/**
+ * Événements du Radar qui citent une matière (fonction pure, testée) : termes précis cherchés dans le titre,
+ * mesures commerciales et sanctions d'abord, puis les plus récents ; 3 au plus.
+ */
+export function relatedEvents(materialId: string, events: RelatedEvent[], limit = 3): RelatedEvent[] {
+  const terms = EVENT_TERMS[materialId];
+  if (!terms?.length) return [];
+  return events
+    .filter((e) => e.category in EVENT_PRIORITY && !NO_PRICE_EFFECT.test(fold(e.title)) && terms.some((t) => hasTerm(fold(e.title), t)))
+    .sort((a, b) => EVENT_PRIORITY[a.category] - EVENT_PRIORITY[b.category] || (b.published_at ?? "").localeCompare(a.published_at ?? ""))
+    .slice(0, limit);
+}
 
 /** Fortes variations publiées récemment par l'INSEE (résumé hebdomadaire : une seule fois par publication). */
 export function recentStrongMoves(views: MaterialView[], since: string): Array<{ label: string; pct3: number; period: string }> {
@@ -96,24 +126,35 @@ export function recentStrongMoves(views: MaterialView[], since: string): Array<{
     .map((v) => ({ label: v.material.label, pct3: v.variation.pct3!, period: v.series!.lastPeriod ?? "" }));
 }
 
-/** Données d'affichage pour une liste de matières (24 derniers mois). */
-export async function loadMaterialViews(db: SupabaseClient, matches: MaterialMatch[]): Promise<MaterialView[]> {
-  const ids = [...new Set(matches.map((m) => m.material.idbank))];
-  if (!ids.length) return [];
+/**
+ * Données d'affichage pour une liste de matières (24 derniers mois). `context` ajoute les coûts amont et les
+ * événements du Radar des 90 derniers jours (écran des matières ; inutile pour le résumé hebdomadaire).
+ */
+export async function loadMaterialViews(db: SupabaseClient, matches: MaterialMatch[], context = false): Promise<MaterialView[]> {
+  if (!matches.length) return [];
+  const driverIds = context ? [...new Set(matches.flatMap((m) => DRIVERS[m.material.id] ?? []))] : [];
+  const ids = [...new Set([...matches.map((m) => m.material.idbank), ...driverIds.map((d) => MATERIAL_BY_ID[d]?.idbank).filter(Boolean)])];
   const since = new Date();
   since.setUTCMonth(since.getUTCMonth() - 26);
-  const [{ data: series }, { data: obs }] = await Promise.all([
+  const recent = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+  const [{ data: series }, { data: obs }, { data: evs }] = await Promise.all([
     db.from("price_series").select("idbank, title, unit, last_period, last_value, stopped, insee_updated_at").in("idbank", ids),
-    db.from("price_observations").select("idbank, period, value").in("idbank", ids).gte("period", since.toISOString().slice(0, 10)).order("period").limit(5000),
+    db.from("price_observations").select("idbank, period, value").in("idbank", ids).gte("period", since.toISOString().slice(0, 10)).order("period").limit(10000),
+    context
+      ? db.from("external_events").select("id, title, published_at, category").gte("published_at", recent).in("category", Object.keys(EVENT_PRIORITY)).order("published_at", { ascending: false }).limit(8000)
+      : Promise.resolve({ data: [] as RelatedEvent[] }),
   ]);
+  const pointsOf = (idbank: string) => (obs ?? []).filter((o) => o.idbank === idbank).map((o) => ({ period: o.period as string, value: Number(o.value) }));
   return matches.map((m) => {
     const s = (series ?? []).find((x) => x.idbank === m.material.idbank);
-    const points = (obs ?? []).filter((o) => o.idbank === m.material.idbank).map((o) => ({ period: o.period as string, value: Number(o.value) }));
+    const points = pointsOf(m.material.idbank);
     return {
       ...m,
       series: s ? { title: s.title, unit: s.unit, lastPeriod: s.last_period, lastValue: s.last_value == null ? null : Number(s.last_value), stopped: s.stopped, inseeUpdatedAt: s.insee_updated_at } : null,
       points,
       variation: variations(points),
+      drivers: context ? (DRIVERS[m.material.id] ?? []).map((d) => MATERIAL_BY_ID[d]).filter(Boolean).map((d) => ({ id: d.id, label: d.label, variation: variations(pointsOf(d.idbank)) })) : [],
+      events: context ? relatedEvents(m.material.id, (evs ?? []) as RelatedEvent[]) : [],
     };
   });
 }

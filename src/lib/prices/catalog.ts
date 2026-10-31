@@ -16,6 +16,8 @@ export type Material = {
   keywords: string[];
   /** Secteurs pour lesquels la matière est proposée par défaut, sans données d'achats. */
   sectors: string[];
+  /** Sous-famille : matière plus générale dont elle fait partie (ex. PVC → matières plastiques de base). */
+  parent?: string;
 };
 
 const CHIM = "Chimie et plasturgie", METAL = "Métallurgie et mécanique", ELEC = "Électronique et électrique", BTP = "Matériaux et construction",
@@ -38,6 +40,8 @@ export const MATERIALS: Material[] = [
   { id: "fonderie", label: "Pièces de fonderie de fonte (prix France)", group: "Métaux", idbank: "010764970", kind: "indice", keywords: ["fonte", "fonderie", "piece de fonderie"], sectors: [AUTO, EQUIP] },
   // Plastiques et chimie
   { id: "plastiques_primaires", label: "Matières plastiques de base, granulés (prix France)", group: "Plastiques et chimie", idbank: "010764925", kind: "indice", keywords: ["plastique", "polymere", "resine", "granule", "granules", "pvc", "polychlorure", "polyethylene", "pehd", "pebd", "polypropylene", "polystyrene", "abs", "polyamide", "polycarbonate", "pet"], sectors: [CHIM, AUTO, TEXT] },
+  // Seul polymère publié séparément par l'INSEE (prix de production pour le marché français, vérifié le 01/11/2026).
+  { id: "pvc", label: "PVC et mélanges à base de PVC (prix marché français)", group: "Plastiques et chimie", idbank: "010763821", kind: "indice", keywords: ["pvc", "polychlorure", "chlorure de polyvinyle", "polyvinyle"], sectors: [CHIM, BTP], parent: "plastiques_primaires" },
   { id: "plaques_plastique", label: "Plaques, feuilles, tubes et profilés plastiques (prix France)", group: "Plastiques et chimie", idbank: "010764944", kind: "indice", keywords: ["film", "films", "feuille plastique", "plaque", "gaine"], sectors: [CHIM, BTP] },
   { id: "emballages_plastique", label: "Emballages en plastique (prix France)", group: "Plastiques et chimie", idbank: "010764945", kind: "indice", keywords: ["emballage plastique", "emballages plastiques", "flacon", "bouteille plastique", "barquette", "sachet"], sectors: [AGRO, PHARMA, CHIM] },
   { id: "pieces_plastique", label: "Autres produits en plastique (prix France)", group: "Plastiques et chimie", idbank: "010764947", kind: "indice", keywords: ["piece plastique", "pieces plastiques", "piece injectee", "pieces injectees"], sectors: [AUTO] },
@@ -88,6 +92,42 @@ export const MATERIALS: Material[] = [
   { id: "coton", label: "Coton (cours, indice en euros)", group: "Textile", idbank: "010002087", kind: "cours", keywords: ["coton"], sectors: [TEXT] },
   { id: "tissus", label: "Tissus (prix France)", group: "Textile", idbank: "010764889", kind: "indice", keywords: ["tissu", "tissus", "textile", "toile"], sectors: [TEXT] },
 ];
+
+/**
+ * Coûts amont habituels de chaque matière (indicatif, à relire par un acheteur) : énergie et matières premières
+ * dont la hausse se répercute en général sur son prix. Uniquement des séries du catalogue.
+ */
+const PETRO = ["brent", "gaz_naturel", "electricite_gaz"];
+export const DRIVERS: Record<string, string[]> = {
+  plastiques_primaires: PETRO, pvc: PETRO, plaques_plastique: ["plastiques_primaires", "electricite_gaz"], emballages_plastique: ["plastiques_primaires", "electricite_gaz"],
+  pieces_plastique: ["plastiques_primaires", "electricite_gaz"], caoutchouc_synth: PETRO, chimie_organique: PETRO, peintures: ["chimie_organique", "brent"],
+  pneumatiques: ["caoutchouc_naturel", "caoutchouc_synth"], acier: ["minerai_fer", "electricite_gaz", "gaz_naturel"], tubes_acier: ["acier"], structures_metal: ["acier"],
+  fonderie: ["minerai_fer", "electricite_gaz"], alu_france: ["aluminium", "electricite_gaz"], cuivre_france: ["cuivre"], cables: ["cuivre", "plastiques_primaires"],
+  usinage: ["acier", "electricite_gaz"], outillage: ["acier"], transmission: ["acier"], pieces_auto: ["acier", "plastiques_primaires"],
+  ciment: ["electricite_gaz", "gaz_naturel"], verre_plat: ["gaz_naturel"], verre_creux: ["gaz_naturel"], papier_carton: ["pate_papier", "gaz_naturel"],
+  emballages_carton: ["papier_carton", "pate_papier"], raffinage: ["brent"], gazole: ["brent"], farines: ["ble"], tissus: ["coton"], aluminium: ["electricite_gaz"],
+};
+
+/**
+ * Termes cherchés dans les textes du Radar pour signaler un événement susceptible de faire bouger le prix
+ * (antidumping, sanctions, réglementation). Plus précis que les mots-clés d'achats : « fer » ou « film » seuls
+ * trouveraient des textes sans rapport (chemin de fer, cinéma).
+ */
+export const EVENT_TERMS: Record<string, string[]> = {
+  plastiques_primaires: ["matieres plastiques", "polymeres", "polyethylene", "polypropylene", "polystyrene", "polyamide", "polycarbonate", "polyethylene terephtalate"],
+  pvc: ["polychlorure de vinyle", "chlorure de polyvinyle", "pvc"],
+  emballages_plastique: ["emballages en plastique", "emballages plastiques", "dechets d emballages", "emballages et dechets"],
+  caoutchouc_synth: ["caoutchouc synthetique", "elastomeres"], caoutchouc_naturel: ["caoutchouc naturel"],
+  chimie_organique: ["produits chimiques organiques", "solvants"], pneumatiques: ["pneumatiques"],
+  acier: ["acier", "produits siderurgiques", "ferroalliages", "fil machine"], tubes_acier: ["tubes en acier", "tubes et tuyaux"], fonderie: ["fonte"],
+  aluminium: ["aluminium"], alu_france: ["aluminium"], cuivre: ["cuivre"], cuivre_france: ["cuivre"], nickel: ["nickel"], zinc: ["zinc"], etain: ["etain"], minerai_fer: ["minerai de fer"],
+  brent: ["petrole brut", "produits petroliers"], gazole: ["gazole", "carburants"], gaz_naturel: ["gaz naturel"], electricite_gaz: ["prix de l electricite", "fourniture d electricite", "marche de l electricite"],
+  papier_carton: ["papiers et cartons", "papier et carton"], emballages_carton: ["emballages en carton", "carton ondule"], pate_papier: ["pate a papier"], panneaux_bois: ["panneaux de bois", "contreplaque", "bois sciés"],
+  ciment: ["ciment", "clinker"], verre_plat: ["verre plat", "vitrage solaire", "verre solaire"], verre_creux: ["verre creux", "recipients en verre"],
+  composants_elec: ["semi conducteurs", "composants electroniques"], cables: ["cables", "fibres optiques"], piles_batteries: ["batteries", "piles"],
+  // « maïs » seul confondrait la conjonction « mais » : formes composées uniquement.
+  ble: ["ble", "cereales"], mais: ["mais doux", "grains de mais", "mais grain"], soja: ["soja"], sucre: ["sucre"], cacao: ["cacao"], cafe: ["cafe"], coton: ["coton"], tissus: ["tissus", "textiles"],
+};
 
 export const MATERIAL_BY_ID = Object.fromEntries(MATERIALS.map((m) => [m.id, m]));
 export const ALL_IDBANKS = [...new Set(MATERIALS.map((m) => m.idbank))];

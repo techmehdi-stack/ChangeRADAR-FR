@@ -1,4 +1,4 @@
-import { fold } from "@/lib/impact/text";
+import { fold, hasTerm } from "@/lib/impact/text";
 import { PRESS_GROUPS, PRESS_TERMS, relevantTitle, type PressArticle } from "./sources";
 
 /**
@@ -29,13 +29,36 @@ const NOISE = /\b(earnings call|transcript|stocks?|shares|dividend|price target|
 
 export type NewsQuery = { id: string; keywords: string[]; assign: (title: string) => string[] };
 
-/** Requêtes du jour : une par groupe de matières, une « géopolitique », et les entreprises suivies par lots de 15. */
-export function buildQueries(companyNames: string[]): NewsQuery[] {
-  const out: NewsQuery[] = PRESS_GROUPS.map((g) => ({
-    id: `matieres:${g.id}`,
-    keywords: [...new Set(g.materials.flatMap((m) => PRESS_TERMS[m] ?? []))],
-    assign: (title) => g.materials.filter((m) => relevantTitle(m, title)),
-  }));
+/**
+ * Contexte de marché exigé dans le titre pour rattacher un article à une matière. Constaté sur la collecte réelle
+ * (01/11/2026) : sans lui, « PVC » trouvait des tenues de télé-réalité, « steel » un match de rugby, « coffee » des
+ * portraits de cafés.
+ */
+const MARKET_CONTEXT = ["price", "prices", "pricing", "prix", "cours", "tariff", "tariffs", "tarif", "droits de douane", "market", "marche", "demand", "demande", "supply", "offre",
+  "approvisionnement", "shortage", "penurie", "production", "output", "capacity", "capacite", "plant", "usine", "smelter", "mill", "refinery", "raffinerie", "mine", "mines",
+  "export", "exports", "exportations", "import", "imports", "importations", "inventories", "stocks mondiaux", "cost", "costs", "cout", "couts", "hausse", "baisse", "rise", "rises",
+  "fall", "falls", "surge", "slump", "record", "forecast", "prevision", "harvest", "recolte", "crop", "crops", "strike", "greve", "force majeure", "sanctions", "antidumping",
+  "anti dumping", "quota", "quotas", "embargo", "ban", "interdiction", "outage", "closure", "fermeture", "shipments", "livraisons",
+  // Mouvements de cours (constaté : « Aluminium gives up its war premium, copper stays elevated »).
+  "premium", "elevated", "drop", "drops", "jump", "jumps", "soar", "soars", "plunge", "plunges", "climb", "climbs", "tumble", "tumbles", "flambee", "chute", "envolee", "bond"];
+export const hasMarketContext = (title: string) => MARKET_CONTEXT.some((t) => hasTerm(fold(title), t));
+
+/**
+ * Requêtes du jour : une par groupe de matières (ou une par matière, `perMaterial`, quand le fournisseur ne renvoie
+ * que peu d'articles par requête), une « géopolitique », et les entreprises suivies par lots de 15.
+ */
+export function buildQueries(companyNames: string[], perMaterial = false): NewsQuery[] {
+  const out: NewsQuery[] = perMaterial
+    ? PRESS_GROUPS.flatMap((g) => g.materials.filter((m) => PRESS_TERMS[m]).map((m) => ({
+        id: `matiere:${m}`,
+        keywords: PRESS_TERMS[m],
+        assign: (title: string) => (hasMarketContext(title) && relevantTitle(m, title) ? [m] : []),
+      })))
+    : PRESS_GROUPS.map((g) => ({
+        id: `matieres:${g.id}`,
+        keywords: [...new Set(g.materials.flatMap((m) => PRESS_TERMS[m] ?? []))],
+        assign: (title: string) => (hasMarketContext(title) ? g.materials.filter((m) => relevantTitle(m, title)) : []),
+      }));
   out.push({ id: "geo", keywords: GEO_TERMS, assign: () => [GEO] });
   for (let i = 0; i < companyNames.length; i += 15) {
     out.push({ id: `entreprises:${i / 15}`, keywords: companyNames.slice(i, i + 15), assign: () => [COMPANY] });

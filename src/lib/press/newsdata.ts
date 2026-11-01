@@ -14,10 +14,20 @@ export const newsDataConfigured = () => !!process.env.NEWSDATA_API_KEY;
 /** Longueur maximale prudente d'une recherche (offre gratuite). */
 export const MAX_Q = 100;
 
-type NdArticle = { title?: string; link?: string; pubDate?: string; source_id?: string; source_url?: string; source_name?: string; language?: string; duplicate?: boolean };
+type NdArticle = { title?: string; link?: string; pubDate?: string; source_id?: string; source_url?: string; source_name?: string; language?: string; duplicate?: boolean; country?: string[] };
 type NdResponse = { status?: string; results?: NdArticle[] | { message?: string }; nextPage?: string | null };
 
-const NOISE = /\b(earnings call|transcript|stocks?|shares|dividend|price target|analyst rating|sensex|nifty|ipo|horoscope|recette|bon plan|promo)\b/;
+/**
+ * Bruit constaté sur la première requête réelle (01/11/2026) : produits financiers (« Teucrium Wheat ETF
+ * (NYSEARCA:WEAT)… Short Interest… Still a Buy? »), consommation (« Wheat Breads To Buy And 5 To Skip »).
+ */
+const NOISE = /\b(earnings call|transcript|stocks?|shares|dividend|price target|analyst rating|sensex|nifty|ipo|horoscope|recette|bon plan|promo|etf|nysearca|nasdaq|otcmkts|short interest|still a buy|time to sell|to buy|to skip|fund|earnings|eps|deal for|free shipping)\b/;
+/**
+ * Pays des médias retenus (champ « country » de NewsData.io) : Europe, Amérique du Nord, grands pays producteurs.
+ * Constaté : actualité agricole locale du Pakistan et de l'Inde (campagnes de sensibilisation, semis par district).
+ */
+const COUNTRIES = new Set(["france", "belgium", "switzerland", "luxembourg", "monaco", "canada", "united states of america", "united kingdom", "ireland", "germany", "netherlands",
+  "italy", "spain", "portugal", "austria", "sweden", "norway", "finland", "denmark", "poland", "czech republic", "australia", "chile", "peru", "brazil", "argentina", "south africa", "japan", "singapore", "world"]);
 const quote = (t: string) => (/\s|'|-/.test(t) ? `"${t.replace(/"/g, "")}"` : t);
 
 /** Découpe une liste de mots-clés en recherches « a OR b OR … » de moins de 100 caractères (fonction pure, testée). */
@@ -51,6 +61,7 @@ export function parseNewsData(json: NdResponse, query: NewsQuery): PressArticle[
   const results = Array.isArray(json.results) ? json.results : [];
   for (const a of results) {
     if (!a.link || !/^https?:\/\//.test(a.link) || !a.title || a.duplicate) continue;
+    if (a.country?.length && !a.country.some((c) => COUNTRIES.has(c.toLowerCase()))) continue;
     const when = a.pubDate ? new Date(`${a.pubDate.replace(" ", "T")}Z`) : null;
     if (!when || Number.isNaN(when.getTime())) continue;
     const title = a.title.replace(/\s+/g, " ").trim().slice(0, 400);
@@ -65,6 +76,9 @@ export function parseNewsData(json: NdResponse, query: NewsQuery): PressArticle[
   return out;
 }
 
+/** Limite de débit atteinte (constaté : HTTP 429 au bout d'environ 25 requêtes rapprochées en offre gratuite). */
+export class NewsDataRateLimited extends Error {}
+
 export async function fetchNewsData(query: NewsQuery): Promise<PressArticle[]> {
   const apikey = process.env.NEWSDATA_API_KEY;
   if (!apikey) return [];
@@ -73,6 +87,7 @@ export async function fetchNewsData(query: NewsQuery): Promise<PressArticle[]> {
     const params = new URLSearchParams({ apikey, qInTitle: q, language: "fr,en", removeduplicate: "1", size: process.env.NEWSDATA_PAGE_SIZE || "10" });
     const res = await fetch(`${API}?${params}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(45_000), cache: "no-store" });
     const json = (await res.json().catch(() => ({}))) as NdResponse;
+    if (res.status === 429) throw new NewsDataRateLimited("NewsData.io : limite de débit atteinte, suite au prochain passage.");
     if (!res.ok || json.status !== "success") {
       const msg = !Array.isArray(json.results) ? json.results?.message : undefined;
       throw new Error(`NewsData.io : HTTP ${res.status}${msg ? ` — ${msg}` : ""}`);

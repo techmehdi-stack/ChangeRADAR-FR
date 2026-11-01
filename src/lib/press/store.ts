@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { GENERAL, PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchOfficialFeeds, type PressArticle } from "./sources";
 import { GEO, buildQueries, fetchNewsApi, newsApiConfigured } from "./newsapi-ai";
-import { fetchNewsData, newsDataConfigured } from "./newsdata";
+import { NewsDataRateLimited, fetchNewsData, newsDataConfigured } from "./newsdata";
 import { searchName } from "@/lib/watch/signals";
 
 const GAP_MS = 15_000;
@@ -39,12 +39,22 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
     const names = [...new Set((watched ?? []).map((w) => searchName(w.name)).filter((n): n is string => !!n))];
     const since = new Date(Date.now() - 3 * 86_400_000);
     let queries = 0;
-    for (const q of buildQueries(names)) {
+    // NewsData.io renvoie 10 articles par requête (offre gratuite) : une requête par matière (≈ 30 crédits sur 200).
+    // Ordre : géopolitique et entreprises d'abord, puis les matières les moins récemment collectées ; au premier refus
+    // pour limite de débit, arrêt (la suite passe au prochain passage).
+    const { data: done } = await db.from("press_fetch").select("material_id, fetched_at").like("material_id", "news:%");
+    const last = new Map((done ?? []).map((d) => [d.material_id, d.fetched_at as string]));
+    const all = buildQueries(names, provider === "newsdata");
+    const rank = (id: string) => (id === "geo" ? 0 : id.startsWith("entreprises:") ? 1 : 2);
+    const ordered = [...all].sort((a, b) => rank(a.id) - rank(b.id) || (last.get(`news:${a.id}`) ?? "").localeCompare(last.get(`news:${b.id}`) ?? ""));
+    for (const q of ordered) {
       try {
         saved += await save(db, provider === "newsapi_ai" ? await fetchNewsApi(q, since) : await fetchNewsData(q));
         queries += 1;
+        await db.from("press_fetch").upsert({ material_id: `news:${q.id}`, fetched_at: new Date().toISOString(), status: "ok", error: null });
       } catch (e) {
         errors.push(`${q.id} : ${(e as Error).message}`);
+        if (e instanceof NewsDataRateLimited) break;
       }
     }
     await db.from("press_articles").delete().lt("seen_at", new Date(Date.now() - 60 * 86_400_000).toISOString());

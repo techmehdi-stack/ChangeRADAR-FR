@@ -36,7 +36,7 @@ function Sparkline({ points, label }: { points: MaterialView["points"]; label: s
   );
 }
 
-const PRESS_SOURCE: Record<string, string> = { gdelt: "via GDELT Project", commission_ue: "Commission européenne, CC BY 4.0", eia: "EIA, domaine public" };
+const PRESS_SOURCE: Record<string, string> = { gdelt: "via GDELT Project", newsapi_ai: "via NewsAPI.ai", commission_ue: "Commission européenne, CC BY 4.0", eia: "EIA, domaine public" };
 
 /** Presse NON vérifiée : titre, média, date et lien uniquement ; jamais d'alerte ni d'effet sur un score. */
 function PressBlock({ items }: { items: PressItem[] }) {

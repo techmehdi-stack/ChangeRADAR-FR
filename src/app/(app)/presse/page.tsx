@@ -10,10 +10,11 @@ export const metadata = { title: "Presse" };
 /** Source et licence, affichées sous chaque élément (citation obligatoire). */
 const SOURCE: Record<string, string> = {
   gdelt: "presse, via GDELT Project",
+  newsapi_ai: "presse, via NewsAPI.ai",
   commission_ue: "Commission européenne, CC BY 4.0",
   eia: "U.S. Energy Information Administration, domaine public",
 };
-const TABS = [["", "Pour vos matières"], ["officiel", "Communiqués officiels"], ["monde", "Presse mondiale"]] as const;
+const TABS = [["", "Pour vos matières"], ["geo", "Géopolitique et commerce"], ["officiel", "Communiqués officiels"], ["monde", "Presse mondiale"]] as const;
 const date = (d: string) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
 
 function Item({ a, tags }: { a: PressItem; tags?: string[] }) {
@@ -65,6 +66,15 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
         ) : (
           <Card><p className="text-sm text-ink-muted">Aucun article récent pour vos matières. La presse mondiale est collectée chaque jour, mais son service gratuit limite fortement les requêtes : certains jours restent vides. Voir la <Link href="/presse?vue=monde" className="text-brand-600 underline">presse mondiale</Link> ou les <Link href="/presse?vue=officiel" className="text-brand-600 underline">communiqués officiels</Link>.</p></Card>
         )
+      )}
+
+      {tab === "geo" && (
+        <Card>
+          <h2 className="font-semibold text-navy-900">Géopolitique et commerce</h2>
+          <p className="text-xs text-ink-muted">Droits de douane, sanctions, embargos, restrictions à l&apos;exportation, mer Noire, mer Rouge, OPEP… 14 derniers jours. Les décisions officielles correspondantes sont dans le <Link href="/radar?categorie=geopolitical" className="underline">Radar</Link>.</p>
+          {all.geo.length ? <ul className="divide-y divide-slate-100">{all.geo.map((a) => <Item key={a.url} a={a} />)}</ul>
+            : <p className="mt-3 text-sm text-ink-muted">Rubrique alimentée par l&apos;offre d&apos;actualité sous licence (NewsAPI.ai), à activer.</p>}
+        </Card>
       )}
 
       {tab === "officiel" && (

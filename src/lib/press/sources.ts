@@ -14,12 +14,12 @@ import { EVENT_EXCLUDE } from "@/lib/prices/catalog";
  */
 const GDELT_URL = process.env.GDELT_DOC_URL || "https://api.gdeltproject.org/api/v2/doc/doc";
 
-export type PressSource = "gdelt" | "commission_ue" | "eia";
+export type PressSource = "gdelt" | "commission_ue" | "eia" | "newsapi_ai";
 export type PressArticle = { material_id: string; url: string; title: string; domain: string | null; language: string | null; source: PressSource; seen_at: string };
 /** Élément de l'onglet « Presse » sans matière précise. */
 export const GENERAL = "_general";
 
-export const OFFICIAL_FEEDS: Array<{ source: Exclude<PressSource, "gdelt">; url: string; domain: string; language: string }> = [
+export const OFFICIAL_FEEDS: Array<{ source: "commission_ue" | "eia"; url: string; domain: string; language: string }> = [
   { source: "commission_ue", url: process.env.EC_PRESS_FEED || "https://ec.europa.eu/commission/presscorner/api/rss?language=fr", domain: "ec.europa.eu", language: "French" },
   { source: "eia", url: process.env.EIA_FEED || "https://www.eia.gov/rss/todayinenergy.xml", domain: "eia.gov", language: "English" },
 ];

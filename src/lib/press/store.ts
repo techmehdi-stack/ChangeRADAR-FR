@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { GENERAL, PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchOfficialFeeds, type PressArticle } from "./sources";
+import { GEO, buildQueries, fetchNewsApi, newsApiConfigured } from "./newsapi-ai";
+import { searchName } from "@/lib/watch/signals";
 
 const GAP_MS = 15_000;
 const RETRY_MS = 30_000;
@@ -27,6 +29,25 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
   const official = await fetchOfficialFeeds();
   saved += await save(db, official.articles);
   errors.push(...official.errors);
+
+  // Actualité sous licence (NewsAPI.ai) : quand la clé est configurée, elle remplace GDELT (débit trop limité).
+  // Les noms des entreprises suivies sont transmis au fournisseur pour la recherche (aucune autre donnée).
+  if (newsApiConfigured()) {
+    const { data: watched } = await db.from("watched_companies").select("name");
+    const names = [...new Set((watched ?? []).map((w) => searchName(w.name)).filter((n): n is string => !!n))];
+    const since = new Date(Date.now() - 3 * 86_400_000);
+    let queries = 0;
+    for (const q of buildQueries(names)) {
+      try {
+        saved += await save(db, await fetchNewsApi(q, since));
+        queries += 1;
+      } catch (e) {
+        errors.push(`${q.id} : ${(e as Error).message}`);
+      }
+    }
+    await db.from("press_articles").delete().lt("seen_at", new Date(Date.now() - 60 * 86_400_000).toISOString());
+    return { saved, provider: "newsapi_ai", queries, errors };
+  }
   const { data: done } = await db.from("press_fetch").select("material_id, fetched_at");
   const last = new Map((done ?? []).map((d) => [d.material_id, d.fetched_at as string]));
   // Suivi par groupe de matières (« plastiques », « metaux »…), les moins récemment collectés d'abord.
@@ -67,20 +88,22 @@ export type PressItem = { title: string; url: string; domain: string | null; see
  * Données de l'onglet « Presse » : communiqués officiels (30 derniers jours) et presse mondiale (14 derniers jours),
  * chaque article une seule fois, les plus récents d'abord.
  */
-export async function loadPressTab(db: SupabaseClient): Promise<{ official: PressItem[]; press: Array<PressItem & { materials: string[] }> }> {
+export async function loadPressTab(db: SupabaseClient): Promise<{ official: PressItem[]; press: Array<PressItem & { materials: string[] }>; geo: PressItem[] }> {
   const since30 = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const since14 = new Date(Date.now() - 14 * 86_400_000).toISOString();
-  const [{ data: off }, { data: gd }] = await Promise.all([
+  const [{ data: off }, { data: gd }, { data: geo }] = await Promise.all([
     db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", GENERAL).gte("seen_at", since30).order("seen_at", { ascending: false }).limit(40),
-    db.from("press_articles").select("material_id, title, url, domain, seen_at, source").eq("source", "gdelt").gte("seen_at", since14).order("seen_at", { ascending: false }).limit(400),
+    db.from("press_articles").select("material_id, title, url, domain, seen_at, source").in("source", ["gdelt", "newsapi_ai"]).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(600),
+    db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", GEO).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(60),
   ]);
   const byUrl = new Map<string, PressItem & { materials: string[] }>();
   for (const a of gd ?? []) {
+    if (a.material_id.startsWith("_")) continue; // géopolitique et entreprises : vues dédiées
     const cur = byUrl.get(a.url) ?? { title: a.title, url: a.url, domain: a.domain, seen_at: a.seen_at, source: a.source, materials: [] as string[] };
     cur.materials.push(a.material_id);
     byUrl.set(a.url, cur);
   }
-  return { official: (off ?? []) as PressItem[], press: [...byUrl.values()].slice(0, 60) };
+  return { official: (off ?? []) as PressItem[], press: [...byUrl.values()].slice(0, 80), geo: (geo ?? []) as PressItem[] };
 }
 
 /** 3 articles au plus par matière, des 14 derniers jours, les plus récents d'abord. */

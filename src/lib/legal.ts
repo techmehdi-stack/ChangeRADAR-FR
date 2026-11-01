@@ -42,6 +42,8 @@ export const LEGAL = {
     { name: "Vercel", purpose: "Hébergement et exécution de l'application", location: "Réseau mondial ; société établie aux États-Unis" },
     { name: "Resend", purpose: "Envoi des e-mails (alertes, invitations, réinitialisation)", location: "Société établie aux États-Unis" },
     { name: "Anthropic", purpose: "Assistant IA et classification (uniquement si l'option est activée)", location: "Société établie aux États-Unis" },
+    // À confirmer avant mise en production : localisation exacte de la société (Event Registry, Slovénie selon ses mentions).
+    { name: "NewsAPI.ai (Event Registry)", purpose: "Recherche d'actualité : reçoit les noms des entreprises suivies et des mots-clés de matières, aucune donnée personnelle", location: "À confirmer (société établie en Europe)" },
   ],
   /** Durée de conservation des données d'une organisation après la fin de l'essai sans abonnement. */
   retentionAfterTrialDays: 90,

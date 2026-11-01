@@ -4,6 +4,8 @@ import { requireProfile } from "@/lib/supabase/server";
 import { MATERIALS, MATERIAL_BY_ID, isDestatis, isEc, sourceOf } from "@/lib/prices/catalog";
 import { CATEGORY_LABEL, type EventCategory } from "@/lib/radar/types";
 import { loadPress, type PressItem } from "@/lib/press/store";
+import { loadPatents } from "@/lib/patents/store";
+import type { Patent } from "@/lib/patents/epo";
 import { ALERT_PCT, loadMaterialViews, matchMaterials, purchaseTermsOf, type MaterialView } from "@/lib/prices/store";
 
 export const metadata = { title: "Prix des matières" };
@@ -56,7 +58,25 @@ function PressBlock({ items }: { items: PressItem[] }) {
   );
 }
 
-function MaterialCard({ v, press }: { v: MaterialView; press: PressItem[] }) {
+/** Brevets publiés (Office européen des brevets) : signal d'innovation, sans effet sur les alertes. */
+function PatentBlock({ items }: { items: Patent[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="mt-3 border-t border-slate-100 pt-2">
+      <p className="text-xs font-medium text-slate-700">Innovation : brevets récents</p>
+      <ul className="mt-1 space-y-1">
+        {items.map((p) => (
+          <li key={p.pub_number} className="text-xs">
+            <a href={p.url} target="_blank" rel="noopener noreferrer" className="line-clamp-2 text-slate-800 underline decoration-slate-300 hover:text-brand-700">{p.title}</a>
+            <span className="text-ink-muted">{p.applicants.slice(0, 2).join(", ") || "Déposant non indiqué"} · {p.pub_number} · {new Date(p.pub_date).toLocaleDateString("fr-FR")} · Office européen des brevets</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function MaterialCard({ v, press, patents = [] }: { v: MaterialView; press: PressItem[]; patents?: Patent[] }) {
   const s = v.series;
   return (
     <Card className="h-full">
@@ -100,6 +120,7 @@ function MaterialCard({ v, press }: { v: MaterialView; press: PressItem[] }) {
         </div>
       )}
       <PressBlock items={press} />
+      <PatentBlock items={patents} />
       <p className="mt-3 text-xs text-ink-muted">{v.reason}</p>
       <p className="mt-1 text-[11px] text-ink-muted">
         Source : <a href={sourceOf(v.material.idbank).url} target="_blank" rel="noopener noreferrer" className="underline">{sourceOf(v.material.idbank).label}</a> — {sourceOf(v.material.idbank).licence}{s?.stopped ? " — série arrêtée" : ""}
@@ -117,7 +138,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
   const matches = showAll ? MATERIALS.map((m) => ({ material: m, reason: "Catalogue complet", via: "secteur" as const })) : matchMaterials(terms, org?.industry ?? null);
   const views = (await loadMaterialViews(supabase, matches, true)).sort((a, b) => Math.abs(b.variation.pct3 ?? 0) - Math.abs(a.variation.pct3 ?? 0));
   const viaPurchases = matches.some((m) => m.via === "achats");
-  const press = await loadPress(supabase, views.map((v) => v.material.id));
+  const [press, patents] = await Promise.all([loadPress(supabase, views.map((v) => v.material.id)), loadPatents(supabase, views.map((v) => v.material.id))]);
 
   return (
     <>
@@ -131,7 +152,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
         {" "}{showAll ? <Link href="/matieres" className="text-brand-600 underline">Revenir à mes matières</Link> : <Link href="/matieres?toutes=1" className="text-brand-600 underline">Voir toutes les matières ({MATERIALS.length})</Link>}
       </p>
       {views.length ? (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{views.map((v) => <li key={v.material.id}><MaterialCard v={v} press={press[v.material.id] ?? []} /></li>)}</ul>
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{views.map((v) => <li key={v.material.id}><MaterialCard v={v} press={press[v.material.id] ?? []} patents={patents[v.material.id] ?? []} /></li>)}</ul>
       ) : <p className="text-sm text-ink-muted">Renseignez votre secteur dans Paramètres, ou importez vos familles d&apos;achats, pour voir les matières qui vous concernent.</p>}
     </>
   );

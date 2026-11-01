@@ -1,0 +1,109 @@
+/**
+ * Veille brevets sur les matières : Open Patent Services (OPS) de l'Office européen des brevets.
+ * Conditions lues le 01/11/2026 (https://www.epo.org/en/service-support/ordering/terms-and-conditions/ops-terms-and-conditions) :
+ * compte gratuit obligatoire (https://developers.epo.org/user/register), gratuit jusqu'à 4 Go par semaine (charte
+ * « fair use »), abonnement de 2 800 € par an au-delà ; les données peuvent être intégrées à des « products and
+ * services » (art. 3.1) mais pas mises « as such » à la disposition du public (art. 3.2) : affichage réservé aux
+ * utilisateurs connectés, titre, déposants, date et lien Espacenet seulement.
+ * Interface : jeton OAuth (client_credentials) puis recherche bibliographique en CQL. Le format de réponse est celui
+ * documenté pour OPS 3.2 ; analyse tolérante (objet seul ou tableau) — À VÉRIFIER avec une vraie clé.
+ */
+const BASE = process.env.EPO_OPS_URL || "https://ops.epo.org/3.2";
+export const epoConfigured = () => !!(process.env.EPO_OPS_KEY && process.env.EPO_OPS_SECRET);
+
+/** Termes techniques (anglais, langue de la plupart des publications) par matière suivie. */
+export const PATENT_TERMS: Record<string, string[]> = {
+  pvc: ["polyvinyl chloride"], pe: ["polyethylene"], pp: ["polypropylene"], pet: ["polyethylene terephthalate"], styreniques: ["polystyrene", "acrylonitrile butadiene styrene"],
+  plastiques_primaires: ["recycled plastic", "bioplastic"],
+  acier: ["steel alloy", "steelmaking"], aluminium: ["aluminium alloy", "aluminum alloy"], cuivre: ["copper alloy"], nickel: ["nickel alloy"], zinc: ["zinc coating"],
+  emballages_carton: ["corrugated board", "paper packaging"], pate_papier: ["wood pulp"], bois_charpente: ["engineered wood", "cross laminated timber"],
+  ciment: ["low carbon cement", "cement clinker"], caoutchouc_naturel: ["natural rubber"], coton: ["cotton fibre", "cotton fiber"],
+  ble: ["wheat flour", "wheat gluten"], sucre: ["sugar substitute"], cacao: ["cocoa substitute"], composants_elec: ["semiconductor device packaging"],
+  piles_batteries: ["lithium ion battery recycling", "sodium ion battery"],
+};
+
+export type Patent = { material_id: string; pub_number: string; title: string; applicants: string[]; pub_date: string; url: string };
+
+const arr = <T>(x: T | T[] | undefined | null): T[] => (x == null ? [] : Array.isArray(x) ? x : [x]);
+const text = (x: unknown): string | null => (x && typeof x === "object" && "$" in x ? String((x as { $: unknown }).$) : typeof x === "string" ? x : null);
+const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
+
+/** Recherche CQL : titre ou résumé, publications de la période. */
+export function cqlQuery(materialId: string, from: Date, to: Date): string | null {
+  const terms = PATENT_TERMS[materialId];
+  if (!terms?.length) return null;
+  return `(${terms.map((t) => `ta="${t}"`).join(" or ")}) and pd within "${ymd(from)} ${ymd(to)}"`;
+}
+
+type Doc = Record<string, unknown>;
+/** Réponse de recherche « biblio » → publications (fonction pure, testée). */
+export function parseOpsSearch(json: unknown, materialId: string): Patent[] {
+  const root = (json as Doc)?.["ops:world-patent-data"] as Doc | undefined;
+  const result = ((root?.["ops:biblio-search"] as Doc)?.["ops:search-result"] as Doc) ?? {};
+  const out: Patent[] = [];
+  const seen = new Set<string>();
+  for (const wrap of arr(result["exchange-documents"] as Doc | Doc[])) {
+    for (const doc of arr((wrap as Doc)["exchange-document"] as Doc | Doc[])) {
+      const country = String(doc["@country"] ?? "");
+      const number = String(doc["@doc-number"] ?? "");
+      const kind = String(doc["@kind"] ?? "");
+      const bib = (doc["bibliographic-data"] as Doc) ?? {};
+      const titles = arr(bib["invention-title"] as Doc | Doc[]);
+      const title = text(titles.find((t) => t["@lang"] === "en") ?? titles.find((t) => t["@lang"] === "fr") ?? titles[0]);
+      const ids = arr(((bib["publication-reference"] as Doc)?.["document-id"]) as Doc | Doc[]);
+      const date = text((ids.find((d) => d["@document-id-type"] === "docdb") ?? ids[0])?.date);
+      if (!country || !number || !title || !date || !/^\d{8}$/.test(date)) continue;
+      const pub = `${country}${number}${kind}`;
+      if (seen.has(pub)) continue;
+      seen.add(pub);
+      const applicants = arr((((bib.parties as Doc)?.applicants as Doc)?.applicant) as Doc | Doc[])
+        .filter((a) => a["@data-format"] !== "original")
+        .map((a) => text((a["applicant-name"] as Doc)?.name)?.replace(/\s*\[[A-Z]{2}\]\s*$/, "").replace(/\s+/g, " ").trim())
+        .filter((n): n is string => !!n);
+      out.push({
+        material_id: materialId,
+        pub_number: pub,
+        title: title.replace(/\s+/g, " ").trim().slice(0, 400),
+        applicants: [...new Set(applicants)].slice(0, 5),
+        pub_date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`,
+        url: `https://worldwide.espacenet.com/patent/search?q=pn%3D${encodeURIComponent(`${country}${number}`)}`,
+      });
+    }
+  }
+  return out;
+}
+
+let token: { value: string; until: number } | null = null;
+async function accessToken(): Promise<string> {
+  if (token && token.until > Date.now() + 30_000) return token.value;
+  const basic = Buffer.from(`${process.env.EPO_OPS_KEY}:${process.env.EPO_OPS_SECRET}`).toString("base64");
+  const res = await fetch(`${BASE}/auth/accesstoken`, {
+    method: "POST",
+    headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=client_credentials",
+    signal: AbortSignal.timeout(30_000),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Brevets (EPO) : authentification refusée (HTTP ${res.status})`);
+  const json = (await res.json()) as { access_token?: string; expires_in?: string | number };
+  if (!json.access_token) throw new Error("Brevets (EPO) : jeton absent de la réponse");
+  token = { value: json.access_token, until: Date.now() + Number(json.expires_in ?? 1200) * 1000 };
+  return token.value;
+}
+
+/** Quota hebdomadaire ou débit dépassé : arrêt du passage. */
+export class EpoQuotaExceeded extends Error {}
+
+export async function fetchPatents(materialId: string, from: Date, to = new Date()): Promise<Patent[]> {
+  const q = cqlQuery(materialId, from, to);
+  if (!q || !epoConfigured()) return [];
+  const res = await fetch(`${BASE}/rest-services/published-data/search/biblio?q=${encodeURIComponent(q)}`, {
+    headers: { Authorization: `Bearer ${await accessToken()}`, Accept: "application/json", "X-OPS-Range": "1-25" },
+    signal: AbortSignal.timeout(45_000),
+    cache: "no-store",
+  });
+  if (res.status === 404) return []; // OPS répond 404 quand la recherche ne trouve rien.
+  if (res.status === 403 || res.status === 429) throw new EpoQuotaExceeded(`Brevets (EPO) : quota ou débit dépassé (HTTP ${res.status})`);
+  if (!res.ok) throw new Error(`Brevets (EPO) : HTTP ${res.status}`);
+  return parseOpsSearch(await res.json(), materialId);
+}

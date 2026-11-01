@@ -75,10 +75,10 @@ describe("secrets jamais exposés au navigateur (CDC §7)", () => {
 describe("workflows n8n livrés", () => {
   const dir = path.resolve("n8n");
   const workflows = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => ({ f, w: JSON.parse(readFileSync(path.join(dir, f), "utf8")) }));
-  const TASK_NAMES = ["radar", "sources", "fournisseurs", "retards", "maintenance", "resume", "presse"];
+  const TASK_NAMES = ["radar", "sources", "fournisseurs", "retards", "maintenance", "resume", "presse", "brevets"];
 
-  it("6 workflows, inactifs à l'import, liaisons vers des nœuds existants", () => {
-    expect(workflows).toHaveLength(6);
+  it("7 workflows, inactifs à l'import, liaisons vers des nœuds existants", () => {
+    expect(workflows).toHaveLength(7);
     for (const { f, w } of workflows) {
       expect(w.active, f).toBe(false);
       const names = new Set(w.nodes.map((n: { name: string }) => n.name));
@@ -91,7 +91,7 @@ describe("workflows n8n livrés", () => {
 
   it("appels HTTP : tâches existantes, authentification par identifiant n8n, aucun secret dans les fichiers", () => {
     const http = workflows.flatMap(({ w }) => w.nodes.filter((n: { type: string }) => n.type === "n8n-nodes-base.httpRequest"));
-    expect(http.length).toBe(7);
+    expect(http.length).toBe(8);
     for (const n of http) {
       const task = /\/api\/tasks\/([a-z]+)$/.exec(n.parameters.url)?.[1];
       expect(TASK_NAMES).toContain(task);

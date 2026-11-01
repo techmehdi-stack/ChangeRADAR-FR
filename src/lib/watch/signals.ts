@@ -13,10 +13,12 @@ export type WatchSnapshot = {
   company: CompanySnapshot;
   icpe_sites: Array<{ siret: string; commune: string | null; regime: string; seveso: string | null }>;
   egapro: boolean;
+  /** Marchés publics déjà recherchés sur 12 mois. */
+  boamp?: boolean;
   bilan_ges: boolean;
 };
 export type CompanySignal = {
-  source: "bodacc" | "sirene" | "georisques" | "presse" | "radar";
+  source: "bodacc" | "sirene" | "georisques" | "presse" | "radar" | "boamp";
   source_ref: string;
   kind: string;
   severity: Severity;

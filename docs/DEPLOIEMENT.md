@@ -53,6 +53,7 @@ comptes. Aucune de ces étapes n'a été exécutée à votre place.
 | `PISTE_CLIENT_ID`, `PISTE_CLIENT_SECRET`, `PISTE_OAUTH_URL`, `PISTE_API_URL` | non | connecteur Légifrance ; sans ces valeurs, la source est affichée « non connectée » |
 | `NEWSAPI_AI_KEY` | non | actualité sous licence commerciale (NewsAPI.ai, abonnement payant en production) : matières, géopolitique, entreprises suivies ; sans elle, presse GDELT (gratuite, très limitée) |
 | `NEWSDATA_API_KEY` | non | autre fournisseur d'actualité (NewsData.io), utilisé si `NEWSAPI_AI_KEY` est vide ; offre payante obligatoire pour un usage commercial |
+| `EPO_OPS_KEY`, `EPO_OPS_SECRET` | non | brevets récents sur les matières (Office européen des brevets, compte gratuit jusqu'à 4 Go par semaine) ; tâche `brevets` une fois par semaine ; sans eux, pas de bloc « Innovation » |
 | `DESTATIS_TOKEN` | non | jeton d'API GENESIS-Online (compte gratuit Destatis) pour les prix des polymères (PE, PP, PS/ABS, PET, PC, PA…) ; sans lui, seules les séries INSEE sont collectées |
 
 3. Domaine : ajoutez `app.votre-domaine.fr` dans Vercel, HTTPS uniquement. L'en-tête HSTS est envoyé automatiquement en

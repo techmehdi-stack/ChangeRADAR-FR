@@ -10,6 +10,7 @@ import { refreshPublicProfiles } from "@/lib/company/refresh";
 import { runWeeklyDigest } from "@/lib/digest";
 import { collectPrices } from "@/lib/prices/store";
 import { collectPress } from "@/lib/press/store";
+import { collectPatents } from "@/lib/patents/store";
 import { checkWatchedCompanies } from "@/lib/watch/run";
 
 /**
@@ -70,6 +71,8 @@ export const TASKS = {
   resume: { label: "Résumé hebdomadaire par e-mail (à lancer le lundi matin)", run: () => runWeeklyDigest(createAdminClient()) },
   // Hors de /api/cron/check : jusqu'à 3 minutes et demie (débit GDELT limité), à planifier à part une fois par jour.
   presse: { label: "Presse et communiqués (GDELT, Commission européenne, EIA)", run: () => collectPress(createAdminClient()) },
+  // Une fois par semaine (Office européen des brevets : compte gratuit, quota de 4 Go par semaine).
+  brevets: { label: "Brevets récents sur les matières (Office européen des brevets)", run: () => collectPatents(createAdminClient()) },
 } as const;
 
 export type TaskName = keyof typeof TASKS;

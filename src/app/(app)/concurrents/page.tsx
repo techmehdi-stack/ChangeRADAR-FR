@@ -11,7 +11,7 @@ export const metadata = { title: "Concurrents et clients" };
 
 const ROLES = { entreprise: "Votre entreprise", concurrent: "Concurrent", client: "Client", fournisseur: "Fournisseur", partenaire: "Partenaire" } as const;
 type Role = keyof typeof ROLES;
-const SOURCE: Record<string, string> = { bodacc: "BODACC", sirene: "Annuaire des entreprises", georisques: "Géorisques", presse: "Presse (non vérifiée)", radar: "Texte officiel" };
+const SOURCE: Record<string, string> = { bodacc: "BODACC", sirene: "Annuaire des entreprises", georisques: "Géorisques", presse: "Presse (non vérifiée)", radar: "Texte officiel", boamp: "BOAMP (marchés publics)" };
 const SEV: Record<string, { label: string; color: "red" | "amber" | "gray" }> = { critique: { label: "Critique", color: "red" }, important: { label: "Important", color: "amber" }, info: { label: "Info", color: "gray" } };
 const euros = (n: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(n / 1_000_000)} M€`;
 
@@ -65,7 +65,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Search
       <PageHeader title="Concurrents et clients" description="Signaux publics sur votre entreprise et celles qui comptent pour vous : procédures, comptes, dirigeants, installations, presse, textes officiels." />
       <Flash error={error ?? searchError ?? undefined} ok={ok} />
       <p className="mb-4 rounded-lg bg-slate-50 px-4 py-3 text-sm text-ink-muted">
-        Données publiques uniquement (BODACC, annuaire des entreprises, Géorisques, textes officiels, presse via GDELT : titres et liens).
+        Données publiques uniquement (BODACC, marchés publics remportés au BOAMP, annuaire des entreprises, Géorisques, textes officiels, presse : titres et liens).
         Pas de réseaux sociaux ni de coupures de presse. Vérification de chaque entreprise une fois par semaine.
       </p>
 

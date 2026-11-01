@@ -4,6 +4,7 @@ import { fetchAutoProfile } from "@/lib/company/auto-profile";
 import { fetchBodacc, fetchCompany, toSnapshot } from "@/lib/suppliers/sources";
 import { lastAccountsFiling } from "@/lib/suppliers/signals";
 import { bodaccSignals, titleCites, watchDiff, type CompanySignal, type WatchSnapshot } from "./signals";
+import { boampSignals, fetchBoampAwards } from "./boamp";
 
 type Row = { id: string; organization_id: string; siren: string; name: string; snapshot: WatchSnapshot | null };
 type Context = { press: Array<{ title: string; url: string; seen_at: string; domain: string | null }>; events: Array<{ id: string; title: string; published_at: string | null; category: string }> };
@@ -48,7 +49,12 @@ async function checkOne(db: SupabaseClient, row: Row, ctx: Context) {
     bilan_ges: auto.bilan_ges,
   };
   const since = row.snapshot ? null : new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
-  const signals = [...bodaccSignals(bodacc, since), ...watchDiff(row.snapshot, snapshot), ...citations(row.name, ctx)];
+  // Marchés publics : 12 mois au premier passage (y compris pour les entreprises suivies avant leur ajout), puis 30 jours ;
+  // les doublons sont ignorés à l'enregistrement.
+  snapshot.boamp = true;
+  const boampSince = new Date(Date.now() - (row.snapshot?.boamp ? 30 : 365) * 86_400_000).toISOString().slice(0, 10);
+  const awards = boampSignals(await fetchBoampAwards(row.name, boampSince), row.siren, row.name);
+  const signals = [...bodaccSignals(bodacc, since), ...watchDiff(row.snapshot, snapshot), ...citations(row.name, ctx), ...awards];
   if (signals.length) {
     const { error } = await db.from("company_signals").upsert(
       signals.map((s) => ({ ...s, organization_id: row.organization_id, company_id: row.id })),

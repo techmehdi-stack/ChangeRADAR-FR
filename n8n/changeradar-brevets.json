@@ -1,0 +1,32 @@
+{
+  "name": "ChangeRadar — Brevets récents sur les matières (chaque dimanche)",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "cronExpression", "expression": "0 3 * * 0" }] } },
+      "name": "Chaque dimanche à 3 h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://VOTRE-DOMAINE.fr/api/tasks/brevets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 300000 }
+      },
+      "name": "Collecter les brevets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "retryOnFail": false,
+      "credentials": { "httpHeaderAuth": { "name": "ChangeRadar CRON_SECRET" } }
+    }
+  ],
+  "connections": {
+    "Chaque dimanche à 3 h": { "main": [[{ "node": "Collecter les brevets", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Europe/Paris" },
+  "active": false
+}

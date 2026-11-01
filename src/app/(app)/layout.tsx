@@ -6,6 +6,7 @@ import {
   IconAlert, IconBell, IconChart, IconBuilding, IconDoc, IconGrid, IconJournal, IconList, IconLogout, IconNetwork, IconRadio, IconSearch, IconSettings, IconShield, IconSparkle, IconTarget,
 } from "@/components/landing/icons";
 import { requireProfile } from "@/lib/supabase/server";
+import { isAssistantConnected } from "@/lib/assistant/engine";
 
 function initials(name: string | null, email: string) {
   const src = (name ?? "").trim() || email.split("@")[0];
@@ -51,11 +52,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     {
       title: "Outils",
       items: [
-        { href: "/assistant", label: "Assistant IA", icon: <IconSparkle {...i} /> },
+        ...(isAssistantConnected() ? [{ href: "/assistant", label: "Assistant IA", icon: <IconSparkle {...i} /> }] : []),
         { href: "/alertes", label: "Pages suivies", badge: newAlerts ?? 0, icon: <IconAlert {...i} /> },
         { href: "/sources", label: "Gérer les pages", icon: <IconRadio {...i} /> },
         ...(profile.role === "admin" ? [{ href: "/journal", label: "Journal", icon: <IconJournal {...i} /> }] : []),
         { href: "/parametres", label: "Paramètres", icon: <IconSettings {...i} /> },
+        { href: "/avis", label: "Donner mon avis", icon: <IconSparkle {...i} /> },
       ],
     },
   ];
@@ -83,6 +85,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <input name="q" placeholder="Rechercher une alerte, un document…" aria-label="Rechercher dans les alertes" className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-2 pl-9 pr-3 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100" />
           </form>
           <div className="ml-auto flex items-center gap-3">
+            <Link href="/avis" className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100">Donner mon avis</Link>
             <Link href="/notifications" className="relative rounded-lg p-2 text-zinc-600 hover:bg-zinc-100" aria-label={`Notifications non lues : ${unread ?? 0}`}>
               <IconBell width={20} height={20} />
               {!!unread && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-risk-500 px-1 text-[10px] font-bold text-white">{unread}</span>}

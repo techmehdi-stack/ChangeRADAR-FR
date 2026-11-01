@@ -24,6 +24,7 @@ export default function PrivacyPage() {
           <tr><td>E-mails de service (alertes, rappels de fin d&apos;essai, invitations)</td><td>Informer des éléments liés au compte</td><td>Exécution du contrat ; désactivables dans les paramètres pour les alertes</td></tr>
           <tr><td>Demande de démonstration (nom, e-mail, entreprise, fonction, besoin)</td><td>Vous recontacter au sujet de la démonstration</td><td>Consentement (art. 6.1.a), retirable à tout moment</td></tr>
           <tr><td>Questions posées à l&apos;assistant IA (si activé)</td><td>Répondre à partir des données de votre organisation</td><td>Exécution du contrat</td></tr>
+          <tr><td>Avis envoyés depuis l&apos;application (message, écran concerné, e-mail de l&apos;auteur)</td><td>Répondre et améliorer le service</td><td>Intérêt légitime (art. 6.1.f)</td></tr>
         </tbody>
       </table>
       <p>Aucune donnée n&apos;est vendue, louée ni utilisée à des fins publicitaires. Aucune décision produisant des effets juridiques n&apos;est prise de façon automatisée : les scores sont des indicateurs de priorisation soumis à validation humaine.</p>
@@ -37,6 +38,7 @@ export default function PrivacyPage() {
           <tr><td>Journal d&apos;activité et journaux d&apos;envoi d&apos;e-mails</td><td>12 mois</td></tr>
           <tr><td>Conversations avec l&apos;assistant</td><td>12 mois après la dernière question</td></tr>
           <tr><td>Notifications</td><td>90 jours après lecture (12 mois si non lues)</td></tr>
+          <tr><td>Avis envoyés depuis l&apos;application</td><td>Pendant l&apos;abonnement, supprimés avec le compte de l&apos;organisation</td></tr>
           <tr><td>Demandes de démonstration (prospects)</td><td>3 ans après la demande</td></tr>
           <tr><td>Pièces comptables (abonnés)</td><td>10 ans (obligation légale, article L123-22 du Code de commerce)</td></tr>
         </tbody>

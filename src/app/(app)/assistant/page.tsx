@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { deleteConversation } from "@/app/actions/assistant";
 import { createAction } from "@/app/actions/action-center";
@@ -137,6 +138,8 @@ function AssistantAnswer({ m, returnTo }: { m: Msg; returnTo: string }) {
 }
 
 export default async function AssistantPage({ searchParams }: { searchParams: Search }) {
+  // Sans clé d'IA, l'assistant est masqué (menu et page) plutôt qu'affiché « non connecté » : pas d'impression d'inachevé.
+  if (!isAssistantConnected()) notFound();
   const { error, ok, sp, one } = await readFlash(searchParams);
   const { supabase } = await requireProfile();
   const connected = isAssistantConnected();

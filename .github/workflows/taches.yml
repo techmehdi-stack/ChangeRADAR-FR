@@ -1,0 +1,79 @@
+# Tâches planifiées de ChangeRadar, appelées une par une (chacune dispose ainsi de ses 5 minutes sur Vercel ;
+# constaté le 01/11/2026 : la collecte « radar » seule prend environ 3 minutes, l'appel groupé /api/cron/check dépasse).
+# Secrets à créer dans GitHub (Settings → Secrets and variables → Actions) :
+#   CHANGERADAR_URL : adresse du site, sans barre finale (ex. https://changeradar-fr.vercel.app)
+#   CRON_SECRET     : même valeur que la variable CRON_SECRET de Vercel
+# Heures en UTC (Paris = UTC+1 en hiver, UTC+2 en été).
+name: Tâches planifiées
+
+on:
+  schedule:
+    - cron: "0 2 * * *"   # maintenance
+    - cron: "0 4 * * *"   # textes officiels et prix, puis sources suivies
+    - cron: "0 5 * * *"   # fournisseurs et entreprises suivies, presse, actions en retard
+    - cron: "30 6 * * 1"  # résumé hebdomadaire (lundi)
+    - cron: "0 3 * * 0"   # brevets (dimanche)
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: "Tâches à lancer, séparées par des espaces (radar sources fournisseurs retards maintenance resume presse brevets)"
+        required: true
+        default: "radar"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changeradar-taches
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Choix des tâches
+        id: pick
+        env:
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          INPUT_TASKS: ${{ inputs.tasks }}
+        run: |
+          case "$EVENT_SCHEDULE" in
+            "0 2 * * *")  t="maintenance" ;;
+            "0 4 * * *")  t="radar sources" ;;
+            "0 5 * * *")  t="fournisseurs presse retards" ;;
+            "30 6 * * 1") t="resume" ;;
+            "0 3 * * 0")  t="brevets" ;;
+            *)            t="$INPUT_TASKS" ;;
+          esac
+          echo "tasks=$t" >> "$GITHUB_OUTPUT"
+
+      - name: Appel des tâches
+        env:
+          APP_URL: ${{ secrets.CHANGERADAR_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          TASKS: ${{ steps.pick.outputs.tasks }}
+        run: |
+          if [ -z "${APP_URL:-}" ] || [ -z "${CRON_SECRET:-}" ]; then
+            echo "Secrets CHANGERADAR_URL et CRON_SECRET à créer dans GitHub (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          fail=0
+          for t in $TASKS; do
+            case "$t" in
+              radar|sources|fournisseurs|retards|maintenance|resume|presse|brevets) ;;
+              *) echo "Tâche inconnue : $t"; fail=1; continue ;;
+            esac
+            ok=0
+            # Deux essais : une collecte interrompue par la limite de durée reprend là où elle s'est arrêtée.
+            for attempt in 1 2; do
+              code=$(curl -sS -o out.json -w '%{http_code}' --max-time 330 -X POST \
+                -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/tasks/$t" || echo 000)
+              echo "$t (essai $attempt) : HTTP $code"
+              head -c 800 out.json 2>/dev/null; echo
+              if [ "$code" = "200" ]; then ok=1; break; fi
+              sleep 30
+            done
+            [ "$ok" = 1 ] || fail=1
+          done
+          exit "$fail"

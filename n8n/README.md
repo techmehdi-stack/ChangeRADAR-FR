@@ -1,8 +1,7 @@
 # Workflows n8n
 
-n8n est **facultatif** : sans lui, `vercel.json` appelle `/api/cron/check` une fois par jour, et cette route enchaîne
-toutes les tâches. n8n permet d'aller plus loin : planifications distinctes, nouvelles tentatives et alerte en cas
-d'échec. La logique reste dans l'application (CDC : connecteurs indépendants). n8n ne fait que déclencher les
+n8n est **facultatif** : sans lui, le workflow GitHub Actions `.github/workflows/taches.yml` appelle chaque tâche
+séparément. n8n permet d'aller plus loin : planifications plus fines, nouvelles tentatives et alerte en cas d'échec. La logique reste dans l'application (CDC : connecteurs indépendants). n8n ne fait que déclencher les
 tâches, toutes idempotentes : les relancer ne crée ni doublon d'alerte ni doublon d'e-mail.
 
 | Fichier | Planification (Europe/Paris) | Appelle |
@@ -23,8 +22,8 @@ tâches, toutes idempotentes : les relancer ne crée ni doublon d'alerte ni doub
 4. Dans « Alerte en cas d'échec », créez un identifiant SMTP nommé `SMTP exploitation` et renseignez les adresses.
 5. Dans les paramètres des trois workflows planifiés, choisissez « ChangeRadar — Alerte en cas d'échec » comme
    **Error workflow**.
-6. Activez les workflows. Si vous utilisez n8n, retirez la planification de `vercel.json` pour éviter un double
-   déclenchement. Ce double déclenchement serait sans danger (tâches idempotentes), mais inutile.
+6. Activez les workflows. Si vous utilisez n8n, désactivez le workflow GitHub « Tâches planifiées » (*Actions →
+   Tâches planifiées → Disable workflow*) pour éviter un double déclenchement, sans danger (tâches idempotentes) mais inutile.
 
 ## Tester une tâche à la main
 

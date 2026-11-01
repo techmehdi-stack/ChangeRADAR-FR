@@ -64,14 +64,15 @@ comptes. Aucune de ces étapes n'a été exécutée à votre place.
 
 ## 4. Planification des tâches
 
-Deux options, aux résultats équivalents (toutes les tâches sont idempotentes) :
+Chaque tâche est appelée séparément (`POST /api/tasks/{tâche}`) : constaté le 01/11/2026, la collecte « radar » seule
+prend environ 3 minutes, et l'appel groupé `/api/cron/check` dépasse la durée maximale d'une fonction Vercel. La
+planification Vercel (`vercel.json`) est donc vide. Deux options (toutes les tâches sont idempotentes) :
 
-- **Vercel Cron** (par défaut) : `vercel.json` appelle `GET /api/cron/check` chaque jour à 6 h UTC, avec le
-  `CRON_SECRET` comme jeton. L'offre gratuite de Vercel est limitée à un cron par jour.
-- **n8n** (recommandé en production) : importez les workflows du dossier [`n8n/`](../n8n/README.md). Ils proposent
-  une collecte toutes les 6 heures, les retards chaque matin, une maintenance nocturne, le résumé du lundi
-  (`/api/tasks/resume`) et une alerte en cas d'échec.
-  Retirez alors la planification de `vercel.json`.
+- **GitHub Actions** (par défaut, gratuit) : [`.github/workflows/taches.yml`](../.github/workflows/taches.yml). Créez
+  les secrets `CHANGERADAR_URL` (adresse du site, sans barre finale) et `CRON_SECRET` (même valeur que dans Vercel) dans
+  *Settings → Secrets and variables → Actions* du dépôt. Lancement manuel possible (*Actions → Tâches planifiées → Run
+  workflow*). Un échec est signalé par e-mail par GitHub.
+- **n8n** : importez les workflows du dossier [`n8n/`](../n8n/README.md) et désactivez alors le workflow GitHub.
 
 Vérification manuelle :
 ```bash

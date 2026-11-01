@@ -63,7 +63,7 @@ Principaux fichiers : `rls.test.ts` (isolation entre organisations, contrôle de
 
 ## Planification
 
-- Vercel Cron : `GET /api/cron/check`, une fois par jour (`vercel.json`).
+- GitHub Actions (`.github/workflows/taches.yml`) : chaque tâche appelée séparément (`POST /api/tasks/{tâche}`) ; l'appel groupé `/api/cron/check` reste disponible mais dépasse la durée maximale de Vercel.
 - n8n : tâches séparées `POST /api/tasks/{radar|sources|fournisseurs|retards|maintenance}`.
 
 Dans les deux cas, l'en-tête `Authorization: Bearer $CRON_SECRET` est obligatoire. Voir [n8n/README.md](n8n/README.md).

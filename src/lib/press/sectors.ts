@@ -1,0 +1,55 @@
+import { fold, hasTerm } from "@/lib/impact/text";
+import { SECTORS } from "@/lib/labels";
+import { PRESS_TERMS, relevantTitle } from "./sources";
+import type { NewsQuery } from "./newsapi-ai";
+
+/**
+ * Actualité du secteur d'activité : une recherche par secteur (français et anglais, dans le titre), pour chacun des
+ * secteurs de ChangeRadar. Seuls les secteurs des espaces existants sont interrogés (budget de requêtes). Termes
+ * choisis pour viser l'actualité économique du métier, pas les produits (« carmakers » plutôt que « cars »).
+ */
+export const SECTOR_NEWS: Record<string, string[]> = {
+  "Automobile": ["industrie automobile", "équipementier automobile", "automotive industry", "carmakers", "auto suppliers"],
+  "Aéronautique et défense": ["aéronautique", "industrie de défense", "aerospace industry", "defence industry", "defense contractors"],
+  "Agroalimentaire": ["agroalimentaire", "filière céréalière", "coopératives agricoles", "food industry", "food manufacturers"],
+  "Chimie et plasturgie": ["industrie chimique", "plasturgie", "chemical industry", "chemical makers", "plastics industry"],
+  "Métallurgie et mécanique": ["métallurgie", "sidérurgie", "fonderie", "steelmakers", "metalworking"],
+  "Équipements industriels": ["machines-outils", "biens d'équipement", "industrial machinery", "machine tools", "capital goods"],
+  "Électronique et électrique": ["semi-conducteurs", "composants électroniques", "semiconductor industry", "chipmakers", "electronics makers"],
+  "Textile": ["industrie textile", "filière textile", "textile industry", "apparel makers", "garment industry"],
+  "Matériaux et construction": ["BTP", "matériaux de construction", "construction industry", "building materials", "housing starts"],
+  "Énergie": ["secteur de l'énergie", "prix de l'énergie", "fournisseurs d'énergie", "energy sector", "energy crisis"],
+  "Pharmacie et santé": ["industrie pharmaceutique", "dispositifs médicaux", "pénurie de médicaments", "pharmaceutical industry", "drugmakers"],
+  "Logistique et transport": ["transport routier", "logistique", "fret", "freight rates", "shipping lines", "trucking"],
+  "Autre industrie": ["industrie française", "réindustrialisation", "manufacturing PMI", "factory output", "industrial production"],
+};
+
+/** Identifiant de rattachement d'un article au secteur (`press_articles.material_id`). */
+export const sectorKey = (sector: string) => `_sector:${fold(sector).trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+export const isSector = (s: string | null | undefined): s is string => !!s && SECTORS.includes(s) && !!SECTOR_NEWS[s];
+
+export function sectorQueries(sectors: string[]): NewsQuery[] {
+  return [...new Set(sectors.filter(isSector))].map((s) => ({ id: `secteur:${sectorKey(s).slice(8)}`, keywords: SECTOR_NEWS[s], assign: () => [sectorKey(s)] }));
+}
+
+/**
+ * Géopolitique → matières dont le prix ou l'approvisionnement peut en être affecté. Deux règles, valables pour tous
+ * les secteurs : une zone ou une organisation connue (mer Noire → blé ; OPEP → pétrole et plastiques, qui en sont
+ * issus), et toute matière citée dans le titre (« droits de douane sur l'acier » → acier).
+ */
+export const GEO_LINKS: Array<{ terms: string[]; materials: string[] }> = [
+  { terms: ["mer Noire", "Black Sea", "corridor céréalier", "grain corridor"], materials: ["ble"] },
+  { terms: ["OPEP", "OPEC", "OPEC+"], materials: ["brent", "plastiques_primaires", "pe", "pp"] },
+  { terms: ["détroit d'Ormuz", "Strait of Hormuz", "Hormuz"], materials: ["brent", "gaz_naturel"] },
+  { terms: ["mer Rouge", "Red Sea", "Houthi", "Houthis", "canal de Suez", "Suez Canal"], materials: ["brent"] },
+  { terms: ["terres rares", "rare earths", "rare earth", "gallium", "germanium", "graphite"], materials: ["composants_elec", "piles_batteries"] },
+  { terms: ["gaz russe", "Russian gas", "Gazprom"], materials: ["gaz_naturel", "electricite_gaz"] },
+];
+
+export function geoMaterials(title: string): string[] {
+  const t = fold(title);
+  const out = new Set<string>();
+  for (const l of GEO_LINKS) if (l.terms.some((x) => hasTerm(t, x))) l.materials.forEach((m) => out.add(m));
+  for (const m of Object.keys(PRESS_TERMS)) if (relevantTitle(m, title)) out.add(m);
+  return [...out];
+}

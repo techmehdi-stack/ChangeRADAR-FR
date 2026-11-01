@@ -9,7 +9,7 @@ import type { WatchSnapshot } from "@/lib/watch/signals";
 
 export const metadata = { title: "Concurrents et clients" };
 
-const ROLES = { concurrent: "Concurrent", client: "Client", fournisseur: "Fournisseur", partenaire: "Partenaire" } as const;
+const ROLES = { entreprise: "Votre entreprise", concurrent: "Concurrent", client: "Client", fournisseur: "Fournisseur", partenaire: "Partenaire" } as const;
 type Role = keyof typeof ROLES;
 const SOURCE: Record<string, string> = { bodacc: "BODACC", sirene: "Annuaire des entreprises", georisques: "Géorisques", presse: "Presse (non vérifiée)", radar: "Texte officiel" };
 const SEV: Record<string, { label: string; color: "red" | "amber" | "gray" }> = { critique: { label: "Critique", color: "red" }, important: { label: "Important", color: "amber" }, info: { label: "Info", color: "gray" } };
@@ -62,7 +62,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Search
 
   return (
     <>
-      <PageHeader title="Concurrents et clients" description="Signaux publics sur les entreprises qui comptent pour vous : procédures, comptes, dirigeants, installations, presse, textes officiels." />
+      <PageHeader title="Concurrents et clients" description="Signaux publics sur votre entreprise et celles qui comptent pour vous : procédures, comptes, dirigeants, installations, presse, textes officiels." />
       <Flash error={error ?? searchError ?? undefined} ok={ok} />
       <p className="mb-4 rounded-lg bg-slate-50 px-4 py-3 text-sm text-ink-muted">
         Données publiques uniquement (BODACC, annuaire des entreprises, Géorisques, textes officiels, presse via GDELT : titres et liens).

@@ -3,6 +3,7 @@ import { GENERAL, PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchOffic
 import { GEO, buildQueries, fetchNewsApi, newsApiConfigured } from "./newsapi-ai";
 import { NewsDataRateLimited, fetchNewsData, newsDataConfigured } from "./newsdata";
 import { searchName } from "@/lib/watch/signals";
+import { geoMaterials, isSector, sectorKey, sectorQueries } from "./sectors";
 
 const GAP_MS = 15_000;
 const RETRY_MS = 30_000;
@@ -35,17 +36,20 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
   // trop limité). Les noms des entreprises suivies sont transmis au fournisseur pour la recherche (aucune autre donnée).
   const provider = newsApiConfigured() ? "newsapi_ai" : newsDataConfigured() ? "newsdata" : null;
   if (provider) {
-    const { data: watched } = await db.from("watched_companies").select("name");
+    const [{ data: watched }, { data: orgs }] = await Promise.all([
+      db.from("watched_companies").select("name"),
+      db.from("organizations").select("industry").not("industry", "is", null),
+    ]);
     const names = [...new Set((watched ?? []).map((w) => searchName(w.name)).filter((n): n is string => !!n))];
     const since = new Date(Date.now() - 3 * 86_400_000);
     let queries = 0;
     // NewsData.io renvoie 10 articles par requête (offre gratuite) : une requête par matière (≈ 30 crédits sur 200).
-    // Ordre : géopolitique et entreprises d'abord, puis les matières les moins récemment collectées ; au premier refus
-    // pour limite de débit, arrêt (la suite passe au prochain passage).
+    // Ordre : géopolitique, secteurs d'activité des espaces existants, entreprises suivies, puis les matières les moins
+    // récemment collectées ; au premier refus pour limite de débit, arrêt (la suite passe au prochain passage).
     const { data: done } = await db.from("press_fetch").select("material_id, fetched_at").like("material_id", "news:%");
     const last = new Map((done ?? []).map((d) => [d.material_id, d.fetched_at as string]));
-    const all = buildQueries(names, provider === "newsdata");
-    const rank = (id: string) => (id === "geo" ? 0 : id.startsWith("entreprises:") ? 1 : 2);
+    const all = [...buildQueries(names, provider === "newsdata"), ...sectorQueries((orgs ?? []).map((o) => o.industry as string))];
+    const rank = (id: string) => (id === "geo" ? 0 : id.startsWith("secteur:") ? 1 : id.startsWith("entreprises:") ? 2 : 3);
     const ordered = [...all].sort((a, b) => rank(a.id) - rank(b.id) || (last.get(`news:${a.id}`) ?? "").localeCompare(last.get(`news:${b.id}`) ?? ""));
     for (const q of ordered) {
       try {
@@ -95,18 +99,37 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
 }
 
 export type PressItem = { title: string; url: string; domain: string | null; seen_at: string; source: string };
+export type GeoItem = PressItem & { materials: string[]; yours: string[] };
 
 /**
- * Données de l'onglet « Presse » : communiqués officiels (30 derniers jours) et presse mondiale (14 derniers jours),
- * chaque article une seule fois, les plus récents d'abord.
+ * Géopolitique rattachée aux matières (fonction pure, testée) : chaque article reçoit les matières qu'il peut
+ * affecter ; ceux qui touchent les matières de l'entreprise passent en tête, puis les plus récents.
  */
-export async function loadPressTab(db: SupabaseClient): Promise<{ official: PressItem[]; press: Array<PressItem & { materials: string[] }>; geo: PressItem[] }> {
+export function rankGeo(items: PressItem[], mine: string[]): GeoItem[] {
+  const set = new Set(mine);
+  return items
+    .map((a) => {
+      const materials = geoMaterials(a.title);
+      return { ...a, materials, yours: materials.filter((m) => set.has(m)) };
+    })
+    .sort((a, b) => Number(b.yours.length > 0) - Number(a.yours.length > 0) || b.seen_at.localeCompare(a.seen_at));
+}
+
+/**
+ * Données de l'onglet « Presse » : communiqués officiels (30 derniers jours), presse mondiale, géopolitique et
+ * actualité du secteur de l'entreprise (14 derniers jours), chaque article une seule fois, les plus récents d'abord.
+ */
+export async function loadPressTab(db: SupabaseClient, ctx: { materials?: string[]; sector?: string | null } = {}): Promise<{ official: PressItem[]; press: Array<PressItem & { materials: string[] }>; geo: GeoItem[]; sector: PressItem[] }> {
   const since30 = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const since14 = new Date(Date.now() - 14 * 86_400_000).toISOString();
-  const [{ data: off }, { data: gd }, { data: geo }] = await Promise.all([
+  const sector = isSector(ctx.sector) ? sectorKey(ctx.sector) : null;
+  const [{ data: off }, { data: gd }, { data: geo }, { data: sec }] = await Promise.all([
     db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", GENERAL).gte("seen_at", since30).order("seen_at", { ascending: false }).limit(40),
     db.from("press_articles").select("material_id, title, url, domain, seen_at, source").in("source", ["gdelt", "newsapi_ai", "newsdata"]).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(600),
     db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", GEO).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(60),
+    sector
+      ? db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", sector).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(40)
+      : Promise.resolve({ data: [] as PressItem[] }),
   ]);
   const byUrl = new Map<string, PressItem & { materials: string[] }>();
   for (const a of gd ?? []) {
@@ -115,7 +138,7 @@ export async function loadPressTab(db: SupabaseClient): Promise<{ official: Pres
     cur.materials.push(a.material_id);
     byUrl.set(a.url, cur);
   }
-  return { official: (off ?? []) as PressItem[], press: [...byUrl.values()].slice(0, 80), geo: (geo ?? []) as PressItem[] };
+  return { official: (off ?? []) as PressItem[], press: [...byUrl.values()].slice(0, 80), geo: rankGeo((geo ?? []) as PressItem[], ctx.materials ?? []), sector: (sec ?? []) as PressItem[] };
 }
 
 /** 3 articles au plus par matière, des 14 derniers jours, les plus récents d'abord. */
@@ -123,11 +146,17 @@ export async function loadPress(db: SupabaseClient, materialIds: string[]): Prom
   const ids = materialIds.filter((id) => PRESS_TERMS[id]);
   if (!ids.length) return {};
   const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
-  const { data } = await db.from("press_articles").select("material_id, title, url, domain, seen_at, source").in("material_id", ids).gte("seen_at", since).order("seen_at", { ascending: false }).limit(ids.length * 20);
+  const [{ data }, { data: geo }] = await Promise.all([
+    db.from("press_articles").select("material_id, title, url, domain, seen_at, source").in("material_id", ids).gte("seen_at", since).order("seen_at", { ascending: false }).limit(ids.length * 20),
+    db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", GEO).gte("seen_at", since).order("seen_at", { ascending: false }).limit(60),
+  ]);
   const out: Record<string, PressItem[]> = {};
-  for (const a of data ?? []) {
-    const list = (out[a.material_id] ??= []);
-    if (list.length < 3) list.push({ title: a.title, url: a.url, domain: a.domain, seen_at: a.seen_at, source: a.source });
-  }
+  const add = (id: string, a: PressItem) => {
+    const list = (out[id] ??= []);
+    if (list.length < 3 && !list.some((x) => x.url === a.url)) list.push({ title: a.title, url: a.url, domain: a.domain, seen_at: a.seen_at, source: a.source });
+  };
+  for (const a of data ?? []) add(a.material_id, a as PressItem);
+  // Puis la géopolitique qui peut toucher la matière (mer Noire → blé, OPEP → pétrole…), dans la limite de 3.
+  for (const g of rankGeo((geo ?? []) as PressItem[], ids)) for (const m of g.yours) add(m, g);
   return out;
 }

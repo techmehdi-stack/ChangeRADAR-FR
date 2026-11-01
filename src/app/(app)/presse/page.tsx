@@ -15,12 +15,13 @@ const SOURCE: Record<string, string> = {
   commission_ue: "Commission européenne, CC BY 4.0",
   eia: "U.S. Energy Information Administration, domaine public",
 };
-const TABS = [["", "Pour vos matières"], ["geo", "Géopolitique et commerce"], ["officiel", "Communiqués officiels"], ["monde", "Presse mondiale"]] as const;
+const TABS = [["", "Pour vos matières"], ["secteur", "Votre secteur"], ["geo", "Géopolitique et commerce"], ["officiel", "Communiqués officiels"], ["monde", "Presse mondiale"]] as const;
 const date = (d: string) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
 
-function Item({ a, tags }: { a: PressItem; tags?: string[] }) {
+function Item({ a, tags, mine }: { a: PressItem; tags?: string[]; mine?: boolean }) {
   return (
     <li className="py-2.5">
+      {mine && <span className="mr-2 rounded bg-vigilance-50 px-1.5 py-0.5 text-[11px] font-semibold text-vigilance-700">Vos matières</span>}
       <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-navy-900 underline decoration-slate-300 hover:text-brand-700">{a.title}</a>
       <p className="mt-0.5 text-xs text-ink-muted">
         {a.domain ?? ""} · {date(a.seen_at)} · {SOURCE[a.source] ?? a.source}
@@ -36,7 +37,9 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
   const { supabase } = await requireProfile();
   const { data: org } = await supabase.from("organizations").select("industry").single();
   const matches = matchMaterials(await purchaseTermsOf(supabase), org?.industry ?? null);
-  const [mine, all] = await Promise.all([loadPress(supabase, matches.map((m) => m.material.id)), loadPressTab(supabase)]);
+  const ids = matches.map((m) => m.material.id);
+  const [mine, all] = await Promise.all([loadPress(supabase, ids), loadPressTab(supabase, { materials: ids, sector: org?.industry ?? null })]);
+  const geoMine = all.geo.filter((a) => a.yours.length).length;
   const mineList = matches.filter((m) => mine[m.material.id]?.length);
 
   return (
@@ -73,9 +76,20 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
       {tab === "geo" && (
         <Card>
           <h2 className="font-semibold text-navy-900">Géopolitique et commerce</h2>
-          <p className="text-xs text-ink-muted">Droits de douane, sanctions, embargos, restrictions à l&apos;exportation, mer Noire, mer Rouge, OPEP… 14 derniers jours. Les décisions officielles correspondantes sont dans le <Link href="/radar?categorie=geopolitical" className="underline">Radar</Link>.</p>
-          {all.geo.length ? <ul className="divide-y divide-slate-100">{all.geo.map((a) => <Item key={a.url} a={a} />)}</ul>
-            : <p className="mt-3 text-sm text-ink-muted">Rubrique alimentée par l&apos;offre d&apos;actualité sous licence (NewsAPI.ai), à activer.</p>}
+          <p className="text-xs text-ink-muted">Droits de douane, sanctions, embargos, restrictions à l&apos;exportation, mer Noire, mer Rouge, OPEP… 14 derniers jours.
+            {geoMine ? ` En tête, les ${geoMine} article(s) qui peuvent toucher vos matières.` : ""} Les décisions officielles correspondantes sont dans le <Link href="/radar?categorie=geopolitical" className="underline">Radar</Link>.</p>
+          {all.geo.length ? <ul className="divide-y divide-slate-100">{all.geo.map((a) => <Item key={a.url} a={a} tags={a.yours.length ? a.yours : a.materials} mine={a.yours.length > 0} />)}</ul>
+            : <p className="mt-3 text-sm text-ink-muted">Aucun article collecté sur les 14 derniers jours.</p>}
+        </Card>
+      )}
+
+      {tab === "secteur" && (
+        <Card>
+          <h2 className="font-semibold text-navy-900">Actualité de votre secteur{org?.industry ? ` : ${org.industry}` : ""}</h2>
+          <p className="text-xs text-ink-muted">Actualité économique du métier (marchés, clients, capacités, emploi), en français et en anglais, 14 derniers jours. Le secteur se modifie dans les <Link href="/parametres" className="underline">Paramètres</Link>.</p>
+          {!org?.industry ? <p className="mt-3 text-sm text-ink-muted">Renseignez votre secteur d&apos;activité dans les Paramètres pour recevoir son actualité.</p>
+            : all.sector.length ? <ul className="divide-y divide-slate-100">{all.sector.map((a) => <Item key={a.url} a={a} />)}</ul>
+            : <p className="mt-3 text-sm text-ink-muted">Pas encore d&apos;article collecté pour ce secteur : la collecte a lieu chaque jour.</p>}
         </Card>
       )}
 

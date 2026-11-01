@@ -10,6 +10,7 @@ import { EMPLOYEE_RANGES, JOB_FUNCTIONS, SECTORS } from "@/lib/labels";
 import { fetchAutoProfile, finalSources, type AutoProfile } from "@/lib/company/auto-profile";
 import { parseIdcc } from "@/lib/scoring/profile";
 import { analyzeRecentForOrg } from "@/lib/scoring/store";
+import { checkWatchedCompanies } from "@/lib/watch/run";
 
 const Site = z.object({ name: z.string().trim().max(160), city: z.string().trim().max(120), country: z.string().regex(/^[A-Z]{2}$/) });
 
@@ -138,9 +139,14 @@ export async function completeAutoOnboarding(formData: FormData) {
   if (auto!.siege?.commune) {
     await supabase.from("industrial_sites").insert({ organization_id: orgId, name: `Siège — ${auto!.siege.commune}`, city: auto!.siege.commune, country: "FR" });
   }
+  // L'entreprise elle-même est suivie (presse, BODACC, installations), comme un concurrent ou un client.
+  const { data: self } = await admin.from("watched_companies")
+    .upsert({ organization_id: orgId, siren: d.siren, name: d.name, role: "entreprise" }, { onConflict: "organization_id,siren", ignoreDuplicates: true })
+    .select("id").maybeSingle();
   // Analyse des textes des 90 derniers jours selon ce profil, après l'envoi de la réponse.
   after(async () => {
     const db = createAdminClient();
+    if (self?.id) await checkWatchedCompanies(db, [self.id]).catch((e) => console.error("[onboarding] suivi de l'entreprise :", (e as Error).message));
     try {
       await analyzeRecentForOrg(db, orgId as string);
     } catch (e) {

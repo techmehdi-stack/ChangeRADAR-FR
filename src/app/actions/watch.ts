@@ -12,7 +12,7 @@ import { checkWatchedCompanies } from "@/lib/watch/run";
 
 const P = "/concurrents";
 const MAX_WATCHED = 50;
-const Role = z.enum(["concurrent", "client", "fournisseur", "partenaire"]);
+const Role = z.enum(["entreprise", "concurrent", "client", "fournisseur", "partenaire"]);
 
 /** Suivre une entreprise (trouvée dans l'annuaire) ; première vérification lancée après la réponse. */
 export async function addWatchedCompany(formData: FormData) {

@@ -22,7 +22,7 @@ export default function PrivacyPage() {
           <tr><td>Informations sur l&apos;entreprise (nom, secteur, taille, pays, sites)</td><td>Personnaliser la veille et les analyses</td><td>Exécution du contrat</td></tr>
           <tr><td>Journal d&apos;activité (connexions, actions sensibles, adresse IP, navigateur)</td><td>Sécurité, prévention des abus, preuve en cas de litige</td><td>Intérêt légitime (art. 6.1.f)</td></tr>
           <tr><td>E-mails de service (alertes, rappels de fin d&apos;essai, invitations)</td><td>Informer des éléments liés au compte</td><td>Exécution du contrat ; désactivables dans les paramètres pour les alertes</td></tr>
-          <tr><td>Demande de démonstration (nom, e-mail, entreprise, fonction, besoin)</td><td>Vous recontacter au sujet de la démonstration</td><td>Consentement (art. 6.1.a), retirable à tout moment</td></tr>
+          <tr><td>Demande de démonstration ou de devis (nom, e-mail, entreprise, fonction, besoin)</td><td>Vous recontacter au sujet de la démonstration ou du devis</td><td>Consentement (art. 6.1.a), retirable à tout moment</td></tr>
           <tr><td>Questions posées à l&apos;assistant IA (si activé)</td><td>Répondre à partir des données de votre organisation</td><td>Exécution du contrat</td></tr>
           <tr><td>Avis envoyés depuis l&apos;application (message, écran concerné, e-mail de l&apos;auteur)</td><td>Répondre et améliorer le service</td><td>Intérêt légitime (art. 6.1.f)</td></tr>
         </tbody>

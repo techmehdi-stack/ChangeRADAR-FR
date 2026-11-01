@@ -21,6 +21,7 @@ export const metadata: Metadata = {
 
 const SIGNUP = "/inscription";
 const DEMO = "/demande-demo";
+const QUOTE = "/demande-demo?type=devis";
 
 function PrimaryCta({ children = "Essayer gratuitement", className = "" }: { children?: React.ReactNode; className?: string }) {
   return (
@@ -335,26 +336,19 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ================= Tarifs ================= */}
+        {/* ================= Tarifs : sur devis ================= */}
         <section id="tarifs" className="scroll-mt-20 bg-[#f4f7fc] py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <SectionTitle eyebrow="Tarifs" title="Des tarifs simples, adaptés aux PME" intro="30 jours d'essai gratuit, sans carte bancaire. Tarifs indicatifs hors taxes, confirmés avant toute activation." />
-            <div className="mx-auto mt-12 grid max-w-4xl gap-6 md:grid-cols-2">
-              {[
-                { name: "Essentiel", price: "29 €", for: "Pour démarrer une veille structurée", items: ["Jusqu'à 10 sources suivies", "Jusqu'à 20 fournisseurs suivis", "Alertes e-mail, résumé et avant/après", "Cartographie et fiches d'impact"], featured: false },
-                { name: "Équipe", price: "49 €", for: "Pour partager la veille entre services", items: ["Jusqu'à 30 sources suivies", "Jusqu'à 100 fournisseurs suivis", "Plusieurs utilisateurs et rôles", "Plan d'actions et journal d'audit"], featured: true },
-              ].map((p) => (
-                <div key={p.name} className={`relative rounded-2xl bg-white p-7 ${p.featured ? "border-2 border-brand-600 shadow-[0_24px_60px_rgba(36,86,235,0.18)]" : "border border-zinc-200"}`}>
-                  {p.featured && <span className="absolute -top-3 left-7 rounded-full bg-brand-600 px-3 py-0.5 text-xs font-semibold text-white">Le plus adapté aux équipes</span>}
-                  <h3 className="font-semibold">{p.name}</h3>
-                  <p className="text-sm text-zinc-500">{p.for}</p>
-                  <p className="mt-4 text-4xl font-semibold tracking-tight text-navy-900">{p.price}<span className="text-base font-normal text-zinc-500"> HT / mois</span></p>
-                  <ul className="mt-6 space-y-2.5 text-sm text-zinc-700">{p.items.map((i) => <li key={i} className="flex gap-2"><IconCheck width={16} height={16} className="mt-0.5 shrink-0 text-emerald-600" />{i}</li>)}</ul>
-                  <Link href={SIGNUP} className={`mt-7 flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold ${p.featured ? "bg-brand-600 text-white hover:bg-brand-500" : "border border-zinc-300 hover:bg-zinc-50"}`}>Essayer 30 jours gratuitement</Link>
-                </div>
+          <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+            <SectionTitle eyebrow="Tarifs" title="Un tarif adapté à votre entreprise" intro="Le prix dépend du nombre d'utilisateurs, de sites et de modules suivis. Commencez par l'essai gratuit, ou demandez un devis : nous vous répondons rapidement." />
+            <ul className="mx-auto mt-8 grid max-w-2xl gap-3 text-left text-sm text-zinc-700 sm:grid-cols-2">
+              {["30 jours d'essai, toutes fonctions ouvertes", "Sans carte bancaire ni engagement", "Devis selon vos utilisateurs, sites et modules", "Aucun prélèvement automatique"].map((i) => (
+                <li key={i} className="flex gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3"><IconCheck width={16} height={16} className="mt-0.5 shrink-0 text-emerald-600" />{i}</li>
               ))}
+            </ul>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">Essai gratuit 30 jours <IconArrow width={16} height={16} /></Link>
+              <Link href={QUOTE} className="inline-flex items-center justify-center rounded-full border border-zinc-300 bg-white px-6 py-3 text-sm font-semibold text-navy-900 hover:bg-zinc-50">Demander un devis</Link>
             </div>
-            <p className="mt-6 flex items-center justify-center gap-2 text-sm text-zinc-500"><IconClock width={16} height={16} /> Aucun prélèvement automatique : l'abonnement n'est activé qu'à votre demande.</p>
           </div>
         </section>
 

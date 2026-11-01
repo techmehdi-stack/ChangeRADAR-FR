@@ -7,7 +7,7 @@ import { allowByIp, TOO_MANY } from "@/lib/security/rate-limit";
 import { defaultMailer } from "@/lib/email";
 import { EMPLOYEE_RANGES, JOB_FUNCTIONS, SECTORS } from "@/lib/labels";
 
-const P = "/demande-demo";
+const PAGE = "/demande-demo";
 const opt = <T extends [string, ...string[]]>(values: T) => z.union([z.literal(""), z.enum(values)]).transform((v) => v || null);
 
 const DemoRequest = z.object({
@@ -24,6 +24,8 @@ const DemoRequest = z.object({
 /** Demande de démonstration depuis la page publique : enregistrée côté serveur, jamais lisible par un client. */
 export async function requestDemo(formData: FormData) {
   // Champ piège invisible : rempli uniquement par les robots.
+  const quote = formData.get("type") === "devis";
+  const P = quote ? `${PAGE}?type=devis` : PAGE;
   if (String(formData.get("website") ?? "")) back(P, "ok", "Merci, votre demande a bien été enregistrée.");
   const parsed = DemoRequest.safeParse({
     full_name: formData.get("full_name"),
@@ -38,14 +40,16 @@ export async function requestDemo(formData: FormData) {
   if (!parsed.success) back(P, "erreur", parsed.error.issues[0].message);
   if (!(await allowByIp("demo"))) back(P, "erreur", TOO_MANY);
 
-  const { error } = await createAdminClient().from("demo_requests").insert(parsed.data);
+  // Devis : même table que les démonstrations, repéré par le préfixe du message (pas de colonne dédiée).
+  const row = quote ? { ...parsed.data, message: `[Devis] ${parsed.data.message ?? ""}`.trim().slice(0, 2000) } : parsed.data;
+  const { error } = await createAdminClient().from("demo_requests").insert(row);
   if (error) back(P, "erreur", "Enregistrement impossible pour le moment. Réessayez plus tard.");
 
   const notify = process.env.DEMO_NOTIFY_EMAIL;
   if (notify) {
     const d = parsed.data;
-    const text = `Nouvelle demande de démonstration\n\n${d.full_name} — ${d.company}\n${d.email}\nFonction : ${d.job_function ?? "—"} · Taille : ${d.company_size ?? "—"} · Secteur : ${d.industry ?? "—"}\n\n${d.message ?? ""}`;
-    await defaultMailer({ to: notify, subject: `[ChangeRadar] Demande de démo — ${d.company}`, text, html: `<pre style="font-family:Arial,sans-serif">${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</pre>` }).catch(() => undefined);
+    const text = `Nouvelle demande de ${quote ? "devis" : "démonstration"}\n\n${d.full_name} — ${d.company}\n${d.email}\nFonction : ${d.job_function ?? "—"} · Taille : ${d.company_size ?? "—"} · Secteur : ${d.industry ?? "—"}\n\n${d.message ?? ""}`;
+    await defaultMailer({ to: notify, subject: `[ChangeRadar] Demande de ${quote ? "devis" : "démo"} — ${d.company}`, text, html: `<pre style="font-family:Arial,sans-serif">${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</pre>` }).catch(() => undefined);
   }
-  back(P, "ok", "Merci ! Votre demande est enregistrée : nous vous recontactons pour organiser la démonstration.");
+  back(P, "ok", quote ? "Merci ! Votre demande de devis est enregistrée : nous vous recontactons rapidement." : "Merci ! Votre demande est enregistrée : nous vous recontactons pour organiser la démonstration.");
 }

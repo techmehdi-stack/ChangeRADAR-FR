@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildAutoProfile, employeeRangeFromInsee, finalSources, sectorFromNaf, taxRegimeFromLegalForm, transportFromNaf, type ApiCompany } from "@/lib/company/auto-profile";
+import { buildAutoProfile, displayName, employeeRangeFromInsee, finalSources, sectorFromNaf, taxRegimeFromLegalForm, transportFromNaf, type ApiCompany } from "@/lib/company/auto-profile";
+
+describe("nom affiché", () => {
+  it("retire un sigle qui répète le nom, garde un vrai sigle", () => {
+    expect(displayName("GENERAL METAL EDITION (GENERAL METAL EDITION)")).toBe("GENERAL METAL EDITION");
+    expect(displayName("Société Générale (SOCIETE GENERALE)")).toBe("Société Générale");
+    expect(displayName("PLASTIQUES DU VAL DE LOIRE (PLASTIVALOIRE) (PVL)")).toBe("PLASTIQUES DU VAL DE LOIRE (PLASTIVALOIRE) (PVL)");
+    expect(displayName("AXIANE MEUNERIE")).toBe("AXIANE MEUNERIE");
+  });
+});
 import { profileChanges } from "@/lib/company/refresh";
 import { buildPriorities, deadlineLabel } from "@/lib/priorities";
 import { digestEmail, isoWeek } from "@/lib/digest";

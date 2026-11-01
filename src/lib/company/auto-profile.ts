@@ -114,7 +114,7 @@ export function buildAutoProfile(c: ApiCompany, installations: GeoInstallation[]
   if (transport !== "aucune") sources.transport_activity = { source: `Code d'activité ${c.activite_principale} (Sirene)`, certainty: "deduite" };
   return {
     siren: c.siren,
-    name: c.nom_complet,
+    name: displayName(c.nom_complet),
     naf: c.activite_principale ?? null,
     industry,
     employee_count: employeeRangeFromInsee(c.tranche_effectif_salarie),
@@ -162,6 +162,16 @@ async function getJson(url: string): Promise<unknown> {
   return res.json();
 }
 
+/**
+ * Nom affiché : l'annuaire ajoute le sigle entre parenthèses même quand il répète le nom (constaté le 01/11/2026 :
+ * « GENERAL METAL EDITION (GENERAL METAL EDITION) ») ; la répétition est retirée, un vrai sigle est conservé.
+ */
+export function displayName(nomComplet: string): string {
+  const m = /^(.+?)\s*\(([^()]+)\)$/.exec(nomComplet.trim());
+  const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+  return m && norm(m[1]) === norm(m[2]) ? m[1].trim() : nomComplet.trim();
+}
+
 /** Recherche par nom ou SIREN ; les homonymes sont tous proposés, l'utilisateur choisit. */
 export async function searchCandidates(query: string): Promise<CompanyCandidate[]> {
   const q = query.trim().replace(/\s+/g, " ");
@@ -169,7 +179,7 @@ export async function searchCandidates(query: string): Promise<CompanyCandidate[
   const data = (await getJson(`${RECHERCHE_URL}?q=${encodeURIComponent(q)}&per_page=8&page=1`)) as { results?: ApiCompany[] };
   return (data.results ?? []).map((c) => ({
     siren: c.siren,
-    name: c.nom_complet,
+    name: displayName(c.nom_complet),
     commune: c.siege?.libelle_commune ?? null,
     naf: c.activite_principale ?? null,
     employees: employeeRangeFromInsee(c.tranche_effectif_salarie),

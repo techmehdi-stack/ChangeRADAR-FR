@@ -14,7 +14,12 @@ export const ALERT_PCT = 10;
  */
 export async function collectPrices(db: SupabaseClient, now = new Date()) {
   const { data: last } = await db.from("price_series").select("fetched_at").order("fetched_at", { ascending: false }).limit(1).maybeSingle();
-  if (last && now.getTime() - new Date(last.fetched_at).getTime() < 20 * 3_600_000) return { skipped: true, series: 0, observations: 0 };
+  if (last && now.getTime() - new Date(last.fetched_at).getTime() < 20 * 3_600_000) {
+    // Jeton Destatis ajouté depuis la dernière collecte (constaté en production le 01/11/2026) : collecte immédiate
+    // plutôt que le lendemain, tant qu'aucune série Destatis n'est enregistrée.
+    const { count } = destatisConfigured() ? await db.from("price_series").select("idbank", { count: "exact", head: true }).like("idbank", "destatis:%") : { count: 1 };
+    if (count) return { skipped: true, series: 0, observations: 0 };
+  }
   const start = new Date(Date.UTC(now.getUTCFullYear() - 3, now.getUTCMonth(), 1)).toISOString().slice(0, 7);
   const series = await fetchInseeSeries(ALL_IDBANKS, start);
   // Céréales (Commission européenne, hebdomadaire) : une erreur n'empêche pas les autres séries.

@@ -10,10 +10,10 @@ import {
 export const metadata: Metadata = {
   title: "ChangeRadar — Anticipez les changements qui impactent votre entreprise",
   description:
-    "Veille réglementaire personnalisée pour les PME de l'industrie, du transport et du BTP : Journal officiel et textes européens triés chaque jour selon votre profil (convention collective, effectif, installations classées, flotte, achats).",
+    "Veille réglementaire et marché pour les PME de l'industrie, du transport et du BTP : textes officiels triés selon votre profil, prix des matières premières, presse de votre secteur, concurrents et clients.",
   openGraph: {
     title: "ChangeRadar — Anticipez les changements qui impactent votre entreprise",
-    description: "Seulement les textes qui s'appliquent à votre entreprise, expliqués, avec l'action à mener. Essai gratuit 30 jours.",
+    description: "Les textes qui s'appliquent à votre entreprise, le prix de vos matières, l'actualité de votre secteur et de vos concurrents. Essai gratuit 30 jours.",
     locale: "fr_FR",
     type: "website",
   },
@@ -47,7 +47,8 @@ function SectionTitle({ eyebrow, title, intro }: { eyebrow?: string; title: stri
 const FAQ = [
   { q: "ChangeRadar remplace-t-il un juriste ou un organisme certificateur ?", a: "Non. ChangeRadar vous aide à ne pas manquer une évolution, à savoir où regarder et à tracer vos décisions. Les synthèses sont informatives et doivent être vérifiées dans le texte officiel ; elles ne constituent pas un conseil juridique et ne garantissent pas votre conformité." },
   { q: "Comment savoir si le résumé et la fiche d'impact sont fiables ?", a: "Chaque alerte affiche la comparaison avant/après et le lien vers le document d'origine. Le résumé ne s'appuie que sur le texte récupéré, et chaque élément de la fiche d'impact est justifié par le passage qui l'a déclenché ou par un lien de votre cartographie." },
-  { q: "Quelles sources sont surveillées ?", a: "Le Journal officiel de la République française et les accords de conventions collectives (via l'API officielle Légifrance), les actualités de la doctrine fiscale (BOFiP) et le Journal officiel de l'Union européenne (EUR-Lex), collectés chaque jour, ainsi que la situation légale de vos fournisseurs français (Sirene, BODACC). Vous pouvez y ajouter des pages publiques précises à suivre (INRS, AIDA…)." },
+  { q: "Quelles sources sont surveillées ?", a: "Le Journal officiel de la République française et les accords de conventions collectives (via l'API officielle Légifrance), les actualités de la doctrine fiscale (BOFiP) et le Journal officiel de l'Union européenne (EUR-Lex), collectés chaque jour ; la situation légale de vos fournisseurs, concurrents et clients (Sirene, BODACC, Géorisques) et les marchés publics qu'ils remportent (BOAMP) ; les prix des matières (INSEE, Commission européenne, office statistique allemand) ; la presse (titres et liens uniquement). Vous pouvez y ajouter des pages publiques précises à suivre (INRS, AIDA…)." },
+  { q: "Les prix des matières sont-ils en temps réel ?", a: "Non. Ce sont des indices et cours officiels, mensuels pour la plupart (INSEE, office statistique allemand) et hebdomadaires pour les céréales (Commission européenne) : de quoi suivre les tendances, préparer une négociation ou appliquer une clause d'indexation, pas d'acheter au jour le jour. Les cours en direct des bourses sont soumis à licence." },
   { q: "Comment ChangeRadar sait-il qu'un texte me concerne ?", a: "Grâce à votre profil (thèmes suivis, convention collective, effectif, installations classées, substances, flotte, régime fiscal) et, si vous les importez, à vos fournisseurs, articles et achats. Chaque rapprochement est expliqué ; un lien seulement possible est signalé « à vérifier » et ne peut jamais être classé critique." },
   { q: "Faut-il une carte bancaire pour essayer ?", a: "Non. L'essai dure 30 jours, toutes fonctions ouvertes, sans carte bancaire ni engagement. À la fin, vos données sont conservées : vous demandez l'activation de l'abonnement si vous souhaitez continuer. Rien n'est prélevé automatiquement." },
   { q: "Mes données sont-elles isolées de celles des autres clients ?", a: "Oui. Chaque organisation dispose d'un espace cloisonné au niveau de la base de données, testé automatiquement. Votre cartographie et vos fiches d'impact ne sont visibles que de votre équipe." },
@@ -77,7 +78,15 @@ const USE_CASES = [
   { who: "Direction générale", situation: "Savoir chaque mois ce qui change pour l'entreprise", steps: ["Les risques prioritaires, chiffrés et expliqués", "Synthèse mensuelle PDF pour le comité de direction", "Décisions et actions tracées"] },
   { who: "RH et paie", situation: "Un avenant de votre convention collective est étendu", steps: ["Texte reconnu par votre numéro de convention (IDCC)", "Les avenants des autres branches sont écartés", "Action « mettre à jour la grille de salaires » avec échéance"] },
   { who: "Qualité, QHSE", situation: "Une règle environnementale vise vos installations", steps: ["Installation classée et substances déclarées dans votre profil", "Points à vérifier tirés du texte, sans interprétation inventée", "Responsable, échéance et historique pour les audits"] },
-  { who: "Achats et exploitation", situation: "Une mesure antidumping ou une règle transport vous touche", steps: ["Fournisseurs, articles et part des achats exposés", "Stocks sous le seuil de sécurité signalés", "Vigilance financière des fournisseurs (BODACC)"] },
+  { who: "Achats et exploitation", situation: "Le prix d'une matière ou une mesure antidumping vous touche", steps: ["Prix de vos matières et événements qui peuvent les faire bouger", "Fournisseurs, articles et part des achats exposés", "Vigilance financière des fournisseurs (BODACC)"] },
+];
+
+/** Au-delà de la réglementation : les modules qui distinguent ChangeRadar (veille marché, concurrents, obligations). */
+const MARKET_CARDS = [
+  { title: "Prix des matières premières", icon: <IconEuro />, chip: "bg-amber-50 text-amber-700", text: "Métaux, plastiques, énergie, papier, bois, céréales : plus de 70 indices officiels, avec les variations sur 3 et 12 mois et les événements qui peuvent les faire bouger (droits de douane, sanctions, mer Noire, OPEP).", source: "INSEE, Commission européenne, office statistique allemand" },
+  { title: "Presse de vos marchés", icon: <IconRadio />, chip: "bg-sky-50 text-sky-700", text: "L'actualité de vos matières, de votre secteur et de la géopolitique, en tête ce qui touche vos achats. Titres et liens vers les articles d'origine.", source: "Presse française et internationale, communiqués officiels" },
+  { title: "Concurrents et clients", icon: <IconNetwork />, chip: "bg-brand-50 text-brand-700", text: "Procédures collectives, comptes, changements de dirigeants, installations classées, marchés publics remportés et mentions dans la presse, pour votre entreprise et celles que vous suivez.", source: "BODACC, Sirene, Géorisques, BOAMP" },
+  { title: "Obligations selon votre taille", icon: <IconScale />, chip: "bg-emerald-50 text-emerald-700", text: "Les obligations qui s'appliquent à partir de 11, 50 ou 250 salariés et selon votre activité, chacune avec son texte de référence.", source: "Code du travail, code de l'environnement, Légifrance" },
 ];
 
 export default function Home() {
@@ -92,6 +101,7 @@ export default function Home() {
             <nav aria-label="Navigation de la page" className="hidden items-center gap-8 text-sm text-white/75 md:flex">
               <a href="#themes" className="hover:text-white">Thèmes</a>
               <a href="#profil" className="hover:text-white">Votre profil</a>
+              <a href="#marches" className="hover:text-white">Matières et marchés</a>
               <a href="#demarrage" className="hover:text-white">Mise en route</a>
               <a href="#cas-usage" className="hover:text-white">Cas d&apos;usage</a>
               <a href="#tarifs" className="hover:text-white">Tarifs</a>
@@ -108,14 +118,14 @@ export default function Home() {
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-14">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-brand-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Veille réglementaire personnalisée · industrie, transport, BTP
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Veille réglementaire et marché · industrie, transport, BTP
             </p>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.3rem]">
               Anticipez les changements qui impactent votre <span className="text-brand-400">entreprise</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-white/75">
-              Journal officiel et textes européens triés chaque jour selon votre profil — convention collective, effectif,
-              installations classées, flotte, achats. Tapez le nom de votre entreprise : seulement ce qui vous concerne, expliqué, avec l&apos;action à mener.
+              Les textes officiels qui s&apos;appliquent à vous, le prix de vos matières premières, l&apos;actualité de votre secteur
+              et de vos concurrents. Tapez le nom de votre entreprise : seulement ce qui vous concerne, expliqué, avec l&apos;action à mener.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500">
@@ -129,7 +139,7 @@ export default function Home() {
 
             <dl className="mt-10 grid max-w-xl grid-cols-1 gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
               {[
-                [<IconRadio key="i" width={22} height={22} />, "Chaque jour", "Journal officiel et textes européens collectés"],
+                [<IconRadio key="i" width={22} height={22} />, "Chaque jour", "textes officiels, prix des matières et presse mis à jour"],
                 [<IconShield key="i" width={22} height={22} />, "6 thèmes", "travail, fiscalité, environnement, transport, achats, juridique"],
                 [<IconClock key="i" width={22} height={22} />, "30 jours", "d'essai gratuit, sans carte bancaire"],
               ].map(([icon, v, l], i) => (
@@ -150,7 +160,7 @@ export default function Home() {
           <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
             <p id="sources-title" className="text-center text-sm text-zinc-500">Des sources officielles, collectées et triées chaque jour</p>
             <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-center sm:grid-cols-4 lg:grid-cols-8">
-              {["Journal officiel", "EUR-Lex", "BODACC", "Sirene", "INRS", "AIDA · INERIS", "BOFiP", "Douane"].map((n) => (
+              {["Journal officiel", "EUR-Lex", "BOFiP", "BODACC", "Sirene", "Géorisques", "BOAMP", "INSEE"].map((n) => (
                 <li key={n} className="text-[15px] font-semibold text-zinc-400">{n}</li>
               ))}
             </ul>
@@ -182,7 +192,7 @@ export default function Home() {
               <Eyebrow>Votre profil de veille</Eyebrow>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Des centaines de textes par semaine. Seuls ceux qui vous concernent.</h2>
               <p className="mt-4 text-lg leading-8 text-zinc-600">
-                Cinq minutes pour décrire votre entreprise : ChangeRadar écarte le reste et explique, pour chaque texte retenu, pourquoi il vous concerne et quoi vérifier.
+                Tapez le nom de votre entreprise : son profil est retrouvé dans les registres publics, ChangeRadar écarte le reste et explique, pour chaque texte retenu, pourquoi il vous concerne et quoi vérifier.
               </p>
               <ul className="mt-6 space-y-3 text-[15px] text-zinc-700">
                 {[
@@ -216,6 +226,23 @@ export default function Home() {
                 ))}
               </ul>
             </div>
+          </div>
+        </section>
+
+        {/* ================= Au-delà de la réglementation ================= */}
+        <section id="marches" className="scroll-mt-20 bg-white py-20 lg:py-28">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <SectionTitle eyebrow="Au-delà de la réglementation" title="Vos matières, vos marchés, vos concurrents" intro="Ce qui peut changer vos coûts et vos affaires, dans le même outil que la réglementation, adapté à votre secteur." />
+            <ul className="mt-12 grid gap-5 sm:grid-cols-2">
+              {MARKET_CARDS.map((c) => (
+                <li key={c.title} className="rounded-2xl border border-slate-200 bg-white p-6">
+                  <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${c.chip}`}>{c.icon}</span>
+                  <h3 className="mt-4 font-semibold text-navy-900">{c.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-ink-muted">{c.text}</p>
+                  <p className="mt-3 text-xs text-slate-500"><span className="font-semibold">Sources : </span>{c.source}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -352,8 +379,8 @@ export default function Home() {
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950 via-navy-950/90 to-transparent" />
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-24">
             <Eyebrow dark>Prêt à prendre une longueur d&apos;avance ?</Eyebrow>
-            <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-[2.6rem] sm:leading-tight">Rejoignez les PME qui anticipent leurs changements avec ChangeRadar</h2>
-            <p className="mt-4 max-w-xl text-lg text-white/75">Créez votre espace, décrivez votre entreprise en 5 minutes : les textes qui vous concernent apparaissent aussitôt. 30 jours gratuits, sans carte bancaire.</p>
+            <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-[2.6rem] sm:leading-tight">Voyez en une minute ce qui change pour votre entreprise</h2>
+            <p className="mt-4 max-w-xl text-lg text-white/75">Tapez le nom de votre entreprise : les textes qui vous concernent, le prix de vos matières et l&apos;actualité de votre secteur apparaissent aussitôt. 30 jours gratuits, sans carte bancaire.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">
                 Démarrer l'essai gratuit de 30 jours <IconArrow width={16} height={16} />

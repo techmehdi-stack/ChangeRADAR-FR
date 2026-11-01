@@ -3,7 +3,7 @@ import { GENERAL, PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchOffic
 import { GEO, buildQueries, fetchNewsApi, newsApiConfigured } from "./newsapi-ai";
 import { NewsDataRateLimited, fetchNewsData, newsDataConfigured } from "./newsdata";
 import { searchName } from "@/lib/watch/signals";
-import { geoMaterials, isSector, sectorKey, sectorQueries } from "./sectors";
+import { geoMaterials, geoRelevant, sectorKey, sectorOf, sectorQueries } from "./sectors";
 
 const GAP_MS = 15_000;
 const RETRY_MS = 30_000;
@@ -48,7 +48,7 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
     // récemment collectées ; au premier refus pour limite de débit, arrêt (la suite passe au prochain passage).
     const { data: done } = await db.from("press_fetch").select("material_id, fetched_at").like("material_id", "news:%");
     const last = new Map((done ?? []).map((d) => [d.material_id, d.fetched_at as string]));
-    const all = [...buildQueries(names, provider === "newsdata"), ...sectorQueries((orgs ?? []).map((o) => o.industry as string))];
+    const all = [...buildQueries(names, provider === "newsdata"), ...sectorQueries((orgs ?? []).map((o) => o.industry as string | null))];
     const rank = (id: string) => (id === "geo" ? 0 : id.startsWith("secteur:") ? 1 : id.startsWith("entreprises:") ? 2 : 3);
     const ordered = [...all].sort((a, b) => rank(a.id) - rank(b.id) || (last.get(`news:${a.id}`) ?? "").localeCompare(last.get(`news:${b.id}`) ?? ""));
     for (const q of ordered) {
@@ -108,6 +108,7 @@ export type GeoItem = PressItem & { materials: string[]; yours: string[] };
 export function rankGeo(items: PressItem[], mine: string[]): GeoItem[] {
   const set = new Set(mine);
   return items
+    .filter((a) => geoRelevant(a.title))
     .map((a) => {
       const materials = geoMaterials(a.title);
       return { ...a, materials, yours: materials.filter((m) => set.has(m)) };
@@ -122,7 +123,8 @@ export function rankGeo(items: PressItem[], mine: string[]): GeoItem[] {
 export async function loadPressTab(db: SupabaseClient, ctx: { materials?: string[]; sector?: string | null } = {}): Promise<{ official: PressItem[]; press: Array<PressItem & { materials: string[] }>; geo: GeoItem[]; sector: PressItem[] }> {
   const since30 = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const since14 = new Date(Date.now() - 14 * 86_400_000).toISOString();
-  const sector = isSector(ctx.sector) ? sectorKey(ctx.sector) : null;
+  const own = sectorOf(ctx.sector);
+  const sector = own ? sectorKey(own) : null;
   const [{ data: off }, { data: gd }, { data: geo }, { data: sec }] = await Promise.all([
     db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", GENERAL).gte("seen_at", since30).order("seen_at", { ascending: false }).limit(40),
     db.from("press_articles").select("material_id, title, url, domain, seen_at, source").in("source", ["gdelt", "newsapi_ai", "newsdata"]).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(600),

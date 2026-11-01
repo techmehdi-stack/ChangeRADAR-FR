@@ -1,5 +1,6 @@
 import { fold, hasTerm } from "@/lib/impact/text";
 import { PRESS_GROUPS, PRESS_TERMS, relevantTitle, type PressArticle } from "./sources";
+import { geoRelevant } from "./sectors";
 
 /**
  * Actualité sous licence commerciale : NewsAPI.ai (Event Registry). Abonnement payant requis pour l'usage commercial
@@ -59,7 +60,7 @@ export function buildQueries(companyNames: string[], perMaterial = false): NewsQ
         keywords: [...new Set(g.materials.flatMap((m) => PRESS_TERMS[m] ?? []))],
         assign: (title: string) => (hasMarketContext(title) ? g.materials.filter((m) => relevantTitle(m, title)) : []),
       }));
-  out.push({ id: "geo", keywords: GEO_TERMS, assign: () => [GEO] });
+  out.push({ id: "geo", keywords: GEO_TERMS, assign: (title: string) => (geoRelevant(title) ? [GEO] : []) });
   for (let i = 0; i < companyNames.length; i += 15) {
     out.push({ id: `entreprises:${i / 15}`, keywords: companyNames.slice(i, i + 15), assign: () => [COMPANY] });
   }

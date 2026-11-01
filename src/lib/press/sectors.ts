@@ -26,10 +26,13 @@ export const SECTOR_NEWS: Record<string, string[]> = {
 
 /** Identifiant de rattachement d'un article au secteur (`press_articles.material_id`). */
 export const sectorKey = (sector: string) => `_sector:${fold(sector).trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
-export const isSector = (s: string | null | undefined): s is string => !!s && SECTORS.includes(s) && !!SECTOR_NEWS[s];
+/** Secteur de la liste ; un secteur saisi hors liste (anciens espaces : « Industrie manufacturière ») → « Autre industrie ». */
+export const sectorOf = (industry: string | null | undefined): string | null =>
+  !industry?.trim() ? null : SECTORS.includes(industry) && SECTOR_NEWS[industry] ? industry : "Autre industrie";
 
-export function sectorQueries(sectors: string[]): NewsQuery[] {
-  return [...new Set(sectors.filter(isSector))].map((s) => ({ id: `secteur:${sectorKey(s).slice(8)}`, keywords: SECTOR_NEWS[s], assign: () => [sectorKey(s)] }));
+export function sectorQueries(industries: Array<string | null>): NewsQuery[] {
+  const sectors = [...new Set(industries.map(sectorOf).filter((s): s is string => !!s))];
+  return sectors.map((s) => ({ id: `secteur:${sectorKey(s).slice(8)}`, keywords: SECTOR_NEWS[s], assign: () => [sectorKey(s)] }));
 }
 
 /**
@@ -44,7 +47,15 @@ export const GEO_LINKS: Array<{ terms: string[]; materials: string[] }> = [
   { terms: ["mer Rouge", "Red Sea", "Houthi", "Houthis", "canal de Suez", "Suez Canal"], materials: ["brent"] },
   { terms: ["terres rares", "rare earths", "rare earth", "gallium", "germanium", "graphite"], materials: ["composants_elec", "piles_batteries"] },
   { terms: ["gaz russe", "Russian gas", "Gazprom"], materials: ["gaz_naturel", "electricite_gaz"] },
+  { terms: ["diesel", "gazole", "gasoil", "carburants", "fuel exports"], materials: ["brent"] },
 ];
+
+/**
+ * Faux sens des termes géopolitiques, constatés sur la collecte du 01/11/2026 : « sanctions » d'un juge dans un procès
+ * en diffamation, « tariffs » dans la chronique d'une boucherie.
+ */
+const GEO_NOISE = /\b(lawsuit|defamation|judge|court|jury|butcher|cheeses?|recipe|restaurant)\b/;
+export const geoRelevant = (title: string) => !GEO_NOISE.test(fold(title));
 
 export function geoMaterials(title: string): string[] {
   const t = fold(title);

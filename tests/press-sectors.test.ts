@@ -15,8 +15,10 @@ describe("actualité par secteur d'activité", () => {
   });
 
   it("seuls les secteurs des espaces existants sont interrogés, une fois chacun", () => {
-    const q = sectorQueries(["Agroalimentaire", "Textile", "Agroalimentaire", "Inconnu", ""]);
+    const q = sectorQueries(["Agroalimentaire", "Textile", "Agroalimentaire", "", null]);
     expect(q.map((x) => x.id)).toEqual(["secteur:agroalimentaire", "secteur:textile"]);
+    // Secteur hors liste (anciens espaces) : actualité de l'industrie en général.
+    expect(sectorQueries(["Industrie manufacturière", "Autre industrie"]).map((x) => x.id)).toEqual(["secteur:autre-industrie"]);
     expect(q[0].assign("Food industry braces for higher costs")).toEqual([sectorKey("Agroalimentaire")]);
     expect(sectorKey("Équipements industriels")).toBe("_sector:equipements-industriels");
   });
@@ -28,7 +30,14 @@ describe("géopolitique rattachée aux matières", () => {
     expect(geoMaterials("L'OPEP+ prolonge ses baisses de production")).toEqual(expect.arrayContaining(["brent", "pe", "pp"]));
     expect(geoMaterials("Trump raises tariffs on steel imports to 50%")).toContain("acier");
     expect(geoMaterials("China tightens export controls on rare earths")).toContain("composants_elec");
+    expect(geoMaterials("Russia extends diesel export ban until January")).toContain("brent");
     expect(geoMaterials("EU leaders meet in Brussels")).toEqual([]);
+  });
+
+  it("faux sens écartés (constatés sur la collecte réelle)", () => {
+    const titles = ["Federal judge says Trump's BBC defamation lawsuit could be dismissed: 'Failure to comply may result in sanctions'",
+      "Alexandria Butcher Shop Pulls Canadian Cheeses as Tariffs Squeeze Holiday Supply", "Rubio Says U.S. Is Examining Türkiye Proposal for Black Sea Grain"];
+    expect(rankGeo(titles.map((t) => item(t)), []).map((a) => a.title)).toEqual([titles[2]]);
   });
 
   it("les articles qui touchent les matières de l'entreprise passent en tête", () => {

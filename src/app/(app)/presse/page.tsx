@@ -11,6 +11,7 @@ export const metadata = { title: "Presse" };
 const SOURCE: Record<string, string> = {
   gdelt: "presse, via GDELT Project",
   newsapi_ai: "presse, via NewsAPI.ai",
+  newsdata: "presse, via NewsData.io",
   commission_ue: "Commission européenne, CC BY 4.0",
   eia: "U.S. Energy Information Administration, domaine public",
 };
@@ -44,6 +45,7 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
       <p className="mb-4 rounded-lg bg-vigilance-50 px-4 py-3 text-sm text-vigilance-700">
         <strong>Information non vérifiée par ChangeRadar.</strong> Titres et liens seulement : lisez l&apos;article d&apos;origine. La presse ne déclenche aucune alerte et ne modifie aucun score.
         Les textes officiels qui s&apos;appliquent à vous restent dans le <Link href="/radar" className="underline">Radar</Link>.
+        {" "}Actualité fournie notamment par <a href="https://newsdata.io" target="_blank" rel="noopener noreferrer" className="underline">NewsData.io</a>.
       </p>
       <nav className="mb-4 flex flex-wrap gap-2" aria-label="Vues de la presse">
         {TABS.map(([k, label]) => (

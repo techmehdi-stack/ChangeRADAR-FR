@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { GENERAL, PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchOfficialFeeds, type PressArticle } from "./sources";
 import { GEO, buildQueries, fetchNewsApi, newsApiConfigured } from "./newsapi-ai";
+import { fetchNewsData, newsDataConfigured } from "./newsdata";
 import { searchName } from "@/lib/watch/signals";
 
 const GAP_MS = 15_000;
@@ -30,23 +31,24 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
   saved += await save(db, official.articles);
   errors.push(...official.errors);
 
-  // Actualité sous licence (NewsAPI.ai) : quand la clé est configurée, elle remplace GDELT (débit trop limité).
-  // Les noms des entreprises suivies sont transmis au fournisseur pour la recherche (aucune autre donnée).
-  if (newsApiConfigured()) {
+  // Actualité sous licence : NewsAPI.ai, sinon NewsData.io, selon la clé configurée ; ils remplacent GDELT (débit
+  // trop limité). Les noms des entreprises suivies sont transmis au fournisseur pour la recherche (aucune autre donnée).
+  const provider = newsApiConfigured() ? "newsapi_ai" : newsDataConfigured() ? "newsdata" : null;
+  if (provider) {
     const { data: watched } = await db.from("watched_companies").select("name");
     const names = [...new Set((watched ?? []).map((w) => searchName(w.name)).filter((n): n is string => !!n))];
     const since = new Date(Date.now() - 3 * 86_400_000);
     let queries = 0;
     for (const q of buildQueries(names)) {
       try {
-        saved += await save(db, await fetchNewsApi(q, since));
+        saved += await save(db, provider === "newsapi_ai" ? await fetchNewsApi(q, since) : await fetchNewsData(q));
         queries += 1;
       } catch (e) {
         errors.push(`${q.id} : ${(e as Error).message}`);
       }
     }
     await db.from("press_articles").delete().lt("seen_at", new Date(Date.now() - 60 * 86_400_000).toISOString());
-    return { saved, provider: "newsapi_ai", queries, errors };
+    return { saved, provider, queries, errors };
   }
   const { data: done } = await db.from("press_fetch").select("material_id, fetched_at");
   const last = new Map((done ?? []).map((d) => [d.material_id, d.fetched_at as string]));
@@ -93,7 +95,7 @@ export async function loadPressTab(db: SupabaseClient): Promise<{ official: Pres
   const since14 = new Date(Date.now() - 14 * 86_400_000).toISOString();
   const [{ data: off }, { data: gd }, { data: geo }] = await Promise.all([
     db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", GENERAL).gte("seen_at", since30).order("seen_at", { ascending: false }).limit(40),
-    db.from("press_articles").select("material_id, title, url, domain, seen_at, source").in("source", ["gdelt", "newsapi_ai"]).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(600),
+    db.from("press_articles").select("material_id, title, url, domain, seen_at, source").in("source", ["gdelt", "newsapi_ai", "newsdata"]).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(600),
     db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", GEO).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(60),
   ]);
   const byUrl = new Map<string, PressItem & { materials: string[] }>();

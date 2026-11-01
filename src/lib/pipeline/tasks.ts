@@ -10,6 +10,7 @@ import { refreshPublicProfiles } from "@/lib/company/refresh";
 import { runWeeklyDigest } from "@/lib/digest";
 import { collectPrices } from "@/lib/prices/store";
 import { collectPress } from "@/lib/press/store";
+import { checkWatchedCompanies } from "@/lib/watch/run";
 
 /**
  * Tâches planifiées, appelables séparément (workflows n8n) ou ensemble (`/api/cron/check`).
@@ -31,7 +32,20 @@ export const TASKS = {
     },
   },
   sources: { label: "Vérification des sources suivies (détection de changements, alertes)", run: async () => { const r = await runDueChecks(); return { checked: r.length, results: r }; } },
-  fournisseurs: { label: "Santé financière des fournisseurs (Sirene, BODACC)", run: async () => { const r = await runDueSupplierChecks(); return { checked: r.length, results: r }; } },
+  fournisseurs: {
+    label: "Santé financière des fournisseurs, concurrents et clients suivis (Sirene, BODACC, Géorisques)",
+    run: async () => {
+      const r = await runDueSupplierChecks();
+      // Concurrents et clients : une erreur n'empêche pas la vigilance fournisseurs.
+      let watched: unknown;
+      try {
+        watched = await checkWatchedCompanies(createAdminClient());
+      } catch (e) {
+        watched = { error: (e as Error).message };
+      }
+      return { checked: r.length, results: r, watched };
+    },
+  },
   retards: { label: "Notifications des actions en retard", run: () => notifyOverdueActions(createAdminClient()) },
   maintenance: {
     label: "Purge des données expirées, fin des essais et rappels J-7 / J-1, recalcul après évolution du moteur",

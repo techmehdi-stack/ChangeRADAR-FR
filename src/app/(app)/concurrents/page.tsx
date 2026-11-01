@@ -1,0 +1,159 @@
+import Link from "next/link";
+import { addWatchedCompany, removeWatchedCompany, setWatchedRole } from "@/app/actions/watch";
+import { Badge, Button, Card, Flash, Input, PageHeader, Select } from "@/components/ui";
+import { requireProfile } from "@/lib/supabase/server";
+import { readFlash, type Search } from "@/lib/flash";
+import { formatDate } from "@/lib/labels";
+import { searchCandidates, type CompanyCandidate } from "@/lib/company/auto-profile";
+import type { WatchSnapshot } from "@/lib/watch/signals";
+
+export const metadata = { title: "Concurrents et clients" };
+
+const ROLES = { concurrent: "Concurrent", client: "Client", fournisseur: "Fournisseur", partenaire: "Partenaire" } as const;
+type Role = keyof typeof ROLES;
+const SOURCE: Record<string, string> = { bodacc: "BODACC", sirene: "Annuaire des entreprises", georisques: "Géorisques", presse: "Presse (non vérifiée)", radar: "Texte officiel" };
+const SEV: Record<string, { label: string; color: "red" | "amber" | "gray" }> = { critique: { label: "Critique", color: "red" }, important: { label: "Important", color: "amber" }, info: { label: "Info", color: "gray" } };
+const euros = (n: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(n / 1_000_000)} M€`;
+
+type Signal = { id: string; company_id: string; source: string; severity: string; title: string; detail: string | null; event_date: string | null; url: string | null };
+type Company = { id: string; siren: string; name: string; role: Role; snapshot: WatchSnapshot | null; last_checked_at: string | null; last_error: string | null };
+
+function SignalRow({ s, company }: { s: Signal; company?: Company }) {
+  const external = s.url?.startsWith("http");
+  return (
+    <li className="flex gap-3 py-2.5 text-sm">
+      <Badge color={SEV[s.severity]?.color ?? "gray"}>{SEV[s.severity]?.label ?? s.severity}</Badge>
+      <span className="min-w-0 flex-1">
+        {company && <span className="mr-1 font-semibold text-navy-900">{company.name}</span>}
+        {s.url ? <a href={s.url} {...(external ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})} className="text-slate-800 underline decoration-slate-300 hover:text-brand-700">{s.title}</a> : <span className="text-slate-800">{s.title}</span>}
+        {s.detail && <span className="block text-xs text-ink-muted">{s.detail}</span>}
+        <span className="block text-xs text-ink-muted">{SOURCE[s.source] ?? s.source}{s.event_date ? ` · ${formatDate(s.event_date, false)}` : ""}{company ? ` · ${ROLES[company.role]}` : ""}</span>
+      </span>
+    </li>
+  );
+}
+
+export default async function WatchPage({ searchParams }: { searchParams: Search }) {
+  const { error, ok, sp, one } = await readFlash(searchParams);
+  const { supabase, profile } = await requireProfile();
+  const isAdmin = profile.role === "admin";
+  const q = (one(sp.q) ?? "").trim().slice(0, 120);
+  const roleFilter = one(sp.role) ?? "";
+  const [{ data: companies }, { data: signals }] = await Promise.all([
+    supabase.from("watched_companies").select("id, siren, name, role, snapshot, last_checked_at, last_error").order("name"),
+    supabase.from("company_signals").select("id, company_id, source, severity, title, detail, event_date, url").order("event_date", { ascending: false, nullsFirst: false }).limit(400),
+  ]);
+  const list = ((companies ?? []) as Company[]).filter((c) => !roleFilter || c.role === roleFilter);
+  const byId = new Map(list.map((c) => [c.id, c]));
+  const feed = ((signals ?? []) as Signal[]).filter((s) => byId.has(s.company_id));
+  const order: Record<string, number> = { critique: 0, important: 1, info: 2 };
+  const recent = feed.filter((s) => (s.event_date ?? "") >= new Date(Date.now() - 183 * 86_400_000).toISOString().slice(0, 10))
+    .sort((a, b) => order[a.severity] - order[b.severity] || (b.event_date ?? "").localeCompare(a.event_date ?? "")).slice(0, 25);
+
+  let results: CompanyCandidate[] = [];
+  let searchError: string | null = null;
+  if (isAdmin && q.length >= 2) {
+    try {
+      results = await searchCandidates(q);
+    } catch (e) {
+      searchError = (e as Error).message;
+    }
+  }
+
+  return (
+    <>
+      <PageHeader title="Concurrents et clients" description="Signaux publics sur les entreprises qui comptent pour vous : procédures, comptes, dirigeants, installations, presse, textes officiels." />
+      <Flash error={error ?? searchError ?? undefined} ok={ok} />
+      <p className="mb-4 rounded-lg bg-slate-50 px-4 py-3 text-sm text-ink-muted">
+        Données publiques uniquement (BODACC, annuaire des entreprises, Géorisques, textes officiels, presse via GDELT : titres et liens).
+        Pas de réseaux sociaux ni de coupures de presse. Vérification de chaque entreprise une fois par semaine.
+      </p>
+
+      {isAdmin && (
+        <Card className="mb-6">
+          <h2 className="font-semibold text-navy-900">Suivre une entreprise</h2>
+          <form method="get" className="mt-3 flex gap-2" role="search">
+            <Input name="q" defaultValue={q} placeholder="Nom ou SIREN d'un concurrent, d'un client…" minLength={2} maxLength={120} aria-label="Nom ou SIREN" />
+            <Button type="submit" variant="secondary">Rechercher</Button>
+          </form>
+          {q.length >= 2 && !searchError && (results.length ? (
+            <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {results.map((r) => (
+                <li key={r.siren} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <span className="min-w-0">
+                    <span className="block font-medium text-navy-900">{r.name}</span>
+                    <span className="block text-xs text-ink-muted">SIREN {r.siren}{r.commune ? ` · ${r.commune}` : ""}{r.naf ? ` · activité ${r.naf}` : ""}{r.active ? "" : " · fermée"}</span>
+                  </span>
+                  <form action={addWatchedCompany} className="flex items-center gap-2">
+                    <input type="hidden" name="siren" value={r.siren} />
+                    <input type="hidden" name="name" value={r.name.slice(0, 200)} />
+                    <Select name="role" defaultValue="concurrent" aria-label="Rôle">{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+                    <Button type="submit">Suivre</Button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-3 text-sm text-ink-muted">Aucune entreprise trouvée pour « {q} ».</p>)}
+        </Card>
+      )}
+
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Filtrer par rôle">
+        {[["", "Toutes"], ...Object.entries(ROLES)].map(([k, label]) => (
+          <Link key={k} href={k ? `/concurrents?role=${k}` : "/concurrents"} aria-current={roleFilter === k ? "page" : undefined}
+            className={`rounded-full border px-3 py-1.5 text-sm ${roleFilter === k ? "border-navy-900 bg-navy-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>{label}</Link>
+        ))}
+      </nav>
+
+      <Card className="mb-6">
+        <h2 className="font-semibold text-navy-900">Derniers signaux</h2>
+        <p className="text-xs text-ink-muted">6 derniers mois, les plus importants d&apos;abord.</p>
+        {recent.length ? <ul className="divide-y divide-slate-100">{recent.map((s) => <SignalRow key={s.id} s={s} company={byId.get(s.company_id)} />)}</ul>
+          : <p className="mt-3 text-sm text-ink-muted">{list.length ? "Aucun signal récent sur les entreprises suivies." : "Aucune entreprise suivie pour le moment."}</p>}
+      </Card>
+
+      {list.length > 0 && (
+        <section aria-labelledby="suivies">
+          <h2 id="suivies" className="mb-3 font-semibold text-navy-900">Entreprises suivies ({list.length})</h2>
+          <ul className="grid gap-4 lg:grid-cols-2">
+            {list.map((c) => {
+              const snap = c.snapshot?.company;
+              const years = Object.keys(snap?.finances ?? {}).sort();
+              const lastYear = years.at(-1);
+              const fin = lastYear ? snap!.finances[lastYear] : null;
+              const own = feed.filter((s) => s.company_id === c.id).slice(0, 5);
+              return (
+                <li key={c.id}>
+                  <Card className="h-full">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-navy-900">{c.name}</h3>
+                        <p className="text-xs text-ink-muted">
+                          SIREN {c.siren}{snap?.siege.commune ? ` · ${snap.siege.commune}` : ""}{snap?.etat === "C" ? " · cessée" : ""}
+                          {fin?.ca != null ? ` · CA ${lastYear} : ${euros(fin.ca)}` : ""}{c.snapshot?.icpe_sites.length ? ` · ${c.snapshot.icpe_sites.length} installation(s) classée(s)` : ""}
+                        </p>
+                      </div>
+                      <Badge color="blue">{ROLES[c.role]}</Badge>
+                    </div>
+                    {own.length ? <ul className="mt-2 divide-y divide-slate-100">{own.map((s) => <SignalRow key={s.id} s={s} />)}</ul>
+                      : <p className="mt-2 text-sm text-ink-muted">{c.last_checked_at ? "Aucun signal." : "Première vérification en cours…"}</p>}
+                    {c.last_error && <p className="mt-2 text-xs text-risk-700">Dernière vérification en erreur : {c.last_error}</p>}
+                    <p className="mt-2 text-[11px] text-ink-muted">{c.last_checked_at ? `Vérifié le ${formatDate(c.last_checked_at)}` : ""} · <a className="underline" href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${c.siren}`} target="_blank" rel="noopener noreferrer">fiche officielle</a></p>
+                    {isAdmin && (
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <form action={setWatchedRole.bind(null, c.id)} className="flex items-center gap-2">
+                          <Select name="role" defaultValue={c.role} aria-label="Rôle">{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+                          <Button type="submit" variant="secondary">Changer</Button>
+                        </form>
+                        <form action={removeWatchedCompany.bind(null, c.id)}><Button type="submit" variant="secondary">Ne plus suivre</Button></form>
+                      </div>
+                    )}
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}

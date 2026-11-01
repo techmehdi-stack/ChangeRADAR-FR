@@ -45,6 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/donnees", label: "Mes données d'achats", icon: <IconDoc {...i} /> },
         { href: "/cartographie", label: "Cartographie", icon: <IconNetwork {...i} /> },
         { href: "/fournisseurs", label: "Fournisseurs", badge: watched ?? 0, icon: <IconBuilding {...i} /> },
+        { href: "/concurrents", label: "Concurrents et clients", icon: <IconTarget {...i} /> },
       ],
     },
     {

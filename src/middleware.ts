@@ -7,8 +7,19 @@ const PUBLIC_PATHS = ["/", "/connexion", "/inscription", "/mot-de-passe-oublie",
 
 /** Rafraîchit la session Supabase, protège les pages de l'application et pose la CSP. */
 export async function middleware(request: NextRequest) {
+  // Déploiement incomplet : message explicite (noms des variables seulement, jamais leurs valeurs) plutôt qu'un
+  // plantage muet « MIDDLEWARE_INVOCATION_FAILED ». Ces variables sont lues à la construction : redéployer après ajout.
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) {
+    const missing = [!url && "NEXT_PUBLIC_SUPABASE_URL", !anonKey && "NEXT_PUBLIC_SUPABASE_ANON_KEY"].filter(Boolean).join(", ");
+    return new NextResponse(`ChangeRadar : configuration incomplète. Variable(s) d'environnement absente(s) : ${missing}. Ajoutez-la(les) dans l'hébergeur, puis redéployez.`, {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
   const pending: Array<{ name: string; value: string; options: CookieOptions }> = [];
-  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  const supabase = createServerClient(url, anonKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {
@@ -20,7 +31,8 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const { data: { user } } = await supabase.auth.getUser();
+  // Supabase injoignable : traité comme « non connecté » (les pages protégées renvoient vers la connexion).
+  const user = await supabase.auth.getUser().then((r) => r.data.user, () => null);
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => (p === "/" ? path === "/" : path === p || path.startsWith(p + "/")));
 

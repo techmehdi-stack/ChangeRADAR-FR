@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { bulkNewsMonitoring, setNewsMonitoring } from "@/app/actions/supplier-intel";
-import { Badge, Button, Card, EmptyState, Flash, Input, PageHeader, Select } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card, EmptyState, Flash, Input, PageHeader, Select } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
 import { readFlash, type Search } from "@/lib/flash";
 import { formatDate } from "@/lib/labels";
@@ -51,7 +51,11 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
 
   return (
     <>
-      <PageHeader title="Veille fournisseurs" description="Actualités qui peuvent affecter vos fournisseurs, rapprochées automatiquement de votre référentiel, avec le risque et l'impact potentiel pour vos achats." />
+      <PageHeader
+        title="Veille fournisseurs"
+        description="Actualités qui peuvent affecter vos fournisseurs, rapprochées automatiquement de votre référentiel, avec le risque et l'impact potentiel pour vos achats."
+        actions={isAdmin && <ButtonLink href="/fournisseurs/veille/ajouter">Ajouter un fournisseur</ButtonLink>}
+      />
       <Flash error={error} ok={ok} />
 
       <dl className="mb-6 grid gap-3 sm:grid-cols-4">
@@ -91,7 +95,7 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
       {isAdmin && (
         <Card className="mb-6">
           <h2 className="font-semibold text-navy-900">Activer la veille</h2>
-          <p className="text-sm text-ink-muted">Les fournisseurs viennent de votre référentiel (<Link href="/donnees" className="underline">import Excel ou CSV</Link>). Ajoutez marques, filiales et mots-clés dans le fichier ou sur chaque fiche pour des rapprochements plus sûrs.</p>
+          <p className="text-sm text-ink-muted">Les fournisseurs viennent de votre référentiel (<Link href="/donnees" className="underline">import Excel ou CSV</Link>) ou sont <Link href="/fournisseurs/veille/ajouter" className="underline">ajoutés un par un</Link> en tapant leur nom. Ajoutez marques, filiales et mots-clés dans le fichier ou sur chaque fiche pour des rapprochements plus sûrs.</p>
           <form action={bulkNewsMonitoring} className="mt-3 flex flex-wrap items-center gap-2">
             <Select name="scope" defaultValue="strategiques" aria-label="Fournisseurs concernés">
               <option value="strategiques">Activer : fournisseurs stratégiques et importants</option>

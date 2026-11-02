@@ -52,6 +52,50 @@ export async function bulkNewsMonitoring(formData: FormData) {
   back(LIST, "ok", scope.data === "aucun" ? `Veille désactivée pour ${data?.length ?? 0} fournisseur(s).` : `Veille activée pour ${data?.length ?? 0} fournisseur(s) : les actualités des 30 derniers jours arrivent dans quelques minutes.`);
 }
 
+/**
+ * Ajout d'un fournisseur à la veille en tapant son nom : entreprise française choisie dans l'annuaire (avec SIREN),
+ * ou fournisseur étranger saisi librement. S'il existe déjà dans le référentiel (même SIREN ou même nom), sa veille
+ * est simplement activée : pas de doublon.
+ */
+export async function addSupplierToWatch(formData: FormData) {
+  const ADD = "/fournisseurs/veille/ajouter";
+  const parsed = z.object({
+    name: z.string().trim().min(2, "Indiquez le nom du fournisseur.").max(200),
+    siren: z.union([z.literal(""), z.string().regex(/^\d{9}$/)]).transform((v) => v || null),
+    country: z.string().regex(/^[A-Z]{2}$/, "Pays invalide."),
+    purchase_category: z.string().trim().max(120).transform((v) => v || null),
+    criticality: z.enum(["faible", "moyenne", "haute"]),
+    aliases: listField,
+  }).safeParse({
+    name: formData.get("name") ?? "", siren: formData.get("siren") ?? "", country: formData.get("country") ?? "FR",
+    purchase_category: formData.get("purchase_category") ?? "", criticality: formData.get("criticality") ?? "moyenne", aliases: formData.get("aliases") ?? "",
+  });
+  const backTo = `${ADD}?q=${encodeURIComponent(String(formData.get("q") ?? ""))}`;
+  if (!parsed.success) back(backTo, "erreur", parsed.error.issues[0].message);
+  const { supabase, profile } = await requireAdmin();
+  if (!(await allow("write", profile.id))) back(backTo, "erreur", TOO_MANY);
+  const d = parsed.data;
+
+  const { data: found } = d.siren
+    ? await supabase.from("suppliers").select("id").eq("siren", d.siren).limit(1)
+    : await supabase.from("suppliers").select("id").ilike("name", d.name.replace(/[%_\\]/g, "\\$&")).limit(1);
+  const existing = found?.[0];
+  let id = existing?.id as string | undefined;
+  if (id) {
+    const { error } = await supabase.from("suppliers").update({ news_monitored: true }).eq("id", id);
+    if (error) back(backTo, "erreur", error.message);
+  } else {
+    const { data, error } = await supabase.from("suppliers")
+      .insert({ organization_id: profile.organization_id, name: d.name, siren: d.siren, country: d.country, purchase_category: d.purchase_category, criticality: d.criticality, aliases: d.aliases, news_monitored: true })
+      .select("id").single();
+    if (error) back(backTo, "erreur", error.code === "23505" ? "Ce fournisseur existe déjà dans votre référentiel." : "Ajout impossible : " + error.message);
+    id = data.id as string;
+  }
+  await audit({ organizationId: profile.organization_id, userId: profile.id, email: profile.email, action: "supplier_news.add", targetType: "supplier", targetId: id, details: { name: d.name, siren: d.siren } });
+  backfill([id!]);
+  back(`${LIST}/${id}`, "ok", existing ? "Ce fournisseur était déjà dans votre référentiel : sa veille est activée." : "Fournisseur ajouté et veille activée : les actualités des 30 derniers jours arrivent dans quelques instants.");
+}
+
 const listField = z.string().max(2000).transform((v) => [...new Set(v.split(/[;\n]+/).map((x) => x.trim().slice(0, 80)).filter(Boolean))].slice(0, 20));
 
 /** Noms recherchés (marques, filiales, groupe), mots de contexte et site web d'un fournisseur. */

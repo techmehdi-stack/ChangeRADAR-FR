@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import { Logo } from "@/components/logo";
-import { SideNav, SpaceTabs, TopNav, type NavSection } from "@/components/nav-links";
+import { SideNav, TopNav, type NavSection } from "@/components/nav-links";
 import {
-  IconBell, IconChart, IconBuilding, IconGrid, IconJournal, IconList, IconLogout, IconSearch, IconSettings, IconShield, IconSparkle,
+  IconAlert, IconBell, IconChart, IconBuilding, IconDoc, IconGrid, IconJournal, IconList, IconLogout, IconNetwork, IconRadio, IconSearch, IconSettings, IconShield, IconSparkle, IconTarget,
 } from "@/components/landing/icons";
 import { requireProfile } from "@/lib/supabase/server";
 import { isAssistantConnected } from "@/lib/assistant/engine";
@@ -26,53 +26,39 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   const i = { width: 18, height: 18 };
 
-  // Cinq espaces au lieu de seize entrées ; les pages d'un même espace sont des onglets au-dessus du contenu.
+  // Lot I : l'essentiel du dirigeant d'abord ; les modules achats (facultatifs) et les outils ensuite.
   const sections: NavSection[] = [
     {
-      title: "Ma veille",
+      title: "L'essentiel",
       items: [
-        { href: "/tableau-de-bord", label: "Mon briefing", icon: <IconGrid {...i} /> },
-        {
-          href: "/radar", label: "Réglementation", badge: newAlerts ?? 0, icon: <IconShield {...i} />,
-          tabs: [
-            { href: "/radar", label: "Textes officiels" },
-            { href: "/obligations", label: "Obligations et normes" },
-            { href: "/alertes", label: "Pages web suivies" },
-            { href: "/sources", label: "Gérer les pages" },
-          ],
-        },
-        {
-          href: "/matieres", label: "Marchés et matières", icon: <IconChart {...i} />,
-          tabs: [
-            { href: "/matieres", label: "Prix des matières" },
-            { href: "/presse", label: "Presse marchés" },
-            { href: "/donnees", label: "Mes données d'achats" },
-            { href: "/cartographie", label: "Cartographie" },
-          ],
-        },
-        {
-          href: "/fournisseurs", label: "Fournisseurs et concurrents", badge: watched ?? 0, icon: <IconBuilding {...i} />,
-          tabs: [
-            { href: "/fournisseurs", label: "Fournisseurs" },
-            { href: "/fournisseurs/veille", label: "Actualité des fournisseurs" },
-            { href: "/concurrents", label: "Concurrents et clients" },
-          ],
-        },
-        {
-          href: "/actions", label: "Actions et rapports", badge: openActions ?? 0, icon: <IconList {...i} />,
-          tabs: [
-            { href: "/actions", label: "Actions" },
-            { href: "/reporting", label: "Rapports" },
-          ],
-        },
+        { href: "/tableau-de-bord", label: "À traiter", icon: <IconGrid {...i} /> },
+        { href: "/radar", label: "Tous les textes", icon: <IconTarget {...i} /> },
+        { href: "/presse", label: "Presse", icon: <IconJournal {...i} /> },
+        { href: "/obligations", label: "Obligations et normes", icon: <IconShield {...i} /> },
+        { href: "/actions", label: "Actions", badge: openActions ?? 0, icon: <IconList {...i} /> },
+        { href: "/reporting", label: "Rapports", icon: <IconDoc {...i} /> },
       ],
     },
     {
-      title: "Compte",
+      title: "Achats et fournisseurs",
+      items: [
+        { href: "/matieres", label: "Prix des matières", icon: <IconChart {...i} /> },
+        { href: "/donnees", label: "Mes données d'achats", icon: <IconDoc {...i} /> },
+        { href: "/cartographie", label: "Cartographie", icon: <IconNetwork {...i} /> },
+        { href: "/fournisseurs/veille", label: "Veille fournisseurs", icon: <IconRadio {...i} /> },
+        { href: "/fournisseurs", label: "Fournisseurs", badge: watched ?? 0, icon: <IconBuilding {...i} /> },
+        { href: "/concurrents", label: "Concurrents et clients", icon: <IconTarget {...i} /> },
+      ],
+    },
+    {
+      title: "Outils",
       items: [
         ...(isAssistantConnected() ? [{ href: "/assistant", label: "Assistant IA", icon: <IconSparkle {...i} /> }] : []),
-        { href: "/parametres", label: "Paramètres", icon: <IconSettings {...i} /> },
+        { href: "/alertes", label: "Pages suivies", badge: newAlerts ?? 0, icon: <IconAlert {...i} /> },
+        { href: "/sources", label: "Gérer les pages", icon: <IconRadio {...i} /> },
         ...(profile.role === "admin" ? [{ href: "/journal", label: "Journal", icon: <IconJournal {...i} /> }] : []),
+        { href: "/parametres", label: "Paramètres", icon: <IconSettings {...i} /> },
+        { href: "/avis", label: "Donner mon avis", icon: <IconSparkle {...i} /> },
       ],
     },
   ];
@@ -123,7 +109,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="mb-3 flex items-center justify-between">
             <Link href="/tableau-de-bord"><Logo tone="light" /></Link>
             <div className="flex items-center gap-1">
-              <Link href="/avis" className="rounded-lg px-2 py-1 text-xs font-medium text-white/80 hover:bg-white/10">Donner mon avis</Link>
               <Link href="/notifications" className="relative rounded-lg p-2 text-white/80" aria-label={`Notifications non lues : ${unread ?? 0}`}>
                 <IconBell width={20} height={20} />
                 {!!unread && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-risk-500" />}
@@ -151,7 +136,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             Les événements du Radar sont de vrais textes officiels (Journal officiel, EUR-Lex, conventions collectives, BOFiP).
           </div>
         )}
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><SpaceTabs sections={sections} />{children}</main>
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
         <footer className="mx-auto max-w-7xl px-4 pb-8 text-xs text-zinc-500 sm:px-6">
           Synthèses informatives, à vérifier dans les textes officiels ; ChangeRadar ne constitue pas un conseil juridique.
           {" · "}<Link href="/mentions-legales" className="hover:underline">Mentions légales</Link>

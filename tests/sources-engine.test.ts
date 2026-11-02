@@ -155,3 +155,12 @@ describe("SEC EDGAR : nom saisi repris dans le titre", () => {
     expect(matchCiks([{ cik_str: 1, ticker: "LYB", title: "LyondellBasell Industries N.V." }], ["LyondellBasell Industries"]).get(1)).toBe("LyondellBasell Industries N.V.");
   });
 });
+
+describe("ajout d'un fournisseur : entités de l'annuaire", () => {
+  it("met les sociétés actives et les plus grandes en tête, sans perdre l'ordre de pertinence", async () => {
+    const { rankCompanies } = await import("@/lib/suppliers/rank");
+    const r = (siren: string, etat: "A" | "C", categorie: string | null) => ({ siren, name: siren, etat, commune: null, categorie, naf: null });
+    const ranked = rankCompanies([r("1", "A", "PME"), r("2", "C", "GE"), r("3", "A", null), r("4", "A", "GE"), r("5", "A", "PME"), r("6", "A", "ETI")]);
+    expect(ranked.map((x) => x.siren)).toEqual(["4", "6", "1", "5", "3", "2"]);
+  });
+});

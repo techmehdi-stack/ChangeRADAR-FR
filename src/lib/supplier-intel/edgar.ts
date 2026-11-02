@@ -46,14 +46,23 @@ const keyOf = (name: string) => fold(name.replace(/\([^)]*\)/g, " ")).trim().spl
  * sauf pour un nom trop court ou trop courant, qui doit être identique.
  */
 export function matchCiks(tickers: CompanyTicker[], names: string[]): Map<number, string> {
-  const wanted = names.map(keyOf).filter((k): k is string => !!k);
-  const exact = new Set(wanted);
-  const prefixes = wanted.filter((k) => !isAmbiguous(k) && k.replace(/ /g, "").length >= 6);
+  const pairs = names.map((n) => [keyOf(n), n.trim()] as const).filter((p): p is readonly [string, string] => !!p[0]);
+  const wanted = pairs.map((p) => p[0]);
+  const askedBy = new Map(pairs.map(([k, n]) => [k.replace(/ /g, ""), n]));
+  // Comparaison aussi sans espaces (constaté le 02/11/2026 : « Exxon Mobil » saisi, « ExxonMobil Holdings Corp » à la SEC).
+  const compact = (k: string) => k.replace(/ /g, "");
+  const exact = new Set(wanted.map(compact));
+  const prefixes = wanted.filter((k) => !isAmbiguous(k) && compact(k).length >= 6).map(compact);
   const out = new Map<number, string>();
   for (const t of tickers) {
     const key = keyOf(t.title);
     if (!key || out.has(t.cik_str)) continue;
-    if (exact.has(key) || prefixes.some((p) => key.startsWith(`${p} `))) out.set(t.cik_str, t.title);
+    const c = compact(key);
+    const hit = exact.has(c) ? c : prefixes.find((p) => c.startsWith(p));
+    if (!hit) continue;
+    // Le nom saisi par le client est repris s'il diffère du nom SEC : le rapprochement des titres se fait sur lui.
+    const asked = askedBy.get(hit);
+    out.set(t.cik_str, asked && keyOf(asked) !== key ? `${t.title} (${asked})` : t.title);
   }
   return out;
 }

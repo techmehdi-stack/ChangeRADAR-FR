@@ -135,3 +135,23 @@ describe("SEC EDGAR", () => {
     expect(SOURCE_BY_ID.sec_edgar.commercialUse).toBe("autorise");
   });
 });
+
+describe("SEC EDGAR : variantes d'écriture", () => {
+  it("« Exxon Mobil » retrouve « ExxonMobil Holdings Corp »", async () => {
+    const { matchCiks } = await import("@/lib/supplier-intel/edgar");
+    expect(matchCiks([{ cik_str: 2115436, ticker: "XOM", title: "ExxonMobil Holdings Corp" }], ["Exxon Mobil Corporation"]).has(2115436)).toBe(true);
+  });
+});
+
+describe("SEC EDGAR : nom saisi repris dans le titre", () => {
+  it("le titre porte aussi le nom du fournisseur pour le rapprochement", async () => {
+    const { matchCiks } = await import("@/lib/supplier-intel/edgar");
+    const { buildIndex, matchTitle } = await import("@/lib/supplier-intel/match");
+    const m = matchCiks([{ cik_str: 2115436, ticker: "XOM", title: "ExxonMobil Holdings Corp" }], ["Exxon Mobil Corporation"]);
+    const title = `${m.get(2115436)} : événement important (8-K) : résultats et situation financière`;
+    expect(title).toContain("(Exxon Mobil Corporation)");
+    const idx = buildIndex([{ id: "x", organization_id: "o", name: "Exxon Mobil Corporation", aliases: [], keywords: [], group_name: null, sector: null, purchase_category: null }]);
+    expect(matchTitle(title, idx)[0]).toMatchObject({ supplierId: "x", status: "confirme" });
+    expect(matchCiks([{ cik_str: 1, ticker: "LYB", title: "LyondellBasell Industries N.V." }], ["LyondellBasell Industries"]).get(1)).toBe("LyondellBasell Industries N.V.");
+  });
+});

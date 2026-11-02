@@ -49,6 +49,7 @@ const FAQ = [
   { q: "ChangeRadar remplace-t-il un juriste ou un organisme certificateur ?", a: "Non. ChangeRadar vous aide à ne pas manquer une évolution, à savoir où regarder et à tracer vos décisions. Les synthèses sont informatives et doivent être vérifiées dans le texte officiel ; elles ne constituent pas un conseil juridique et ne garantissent pas votre conformité." },
   { q: "Comment savoir si le résumé et la fiche d'impact sont fiables ?", a: "Chaque alerte affiche la comparaison avant/après et le lien vers le document d'origine. Le résumé ne s'appuie que sur le texte récupéré, et chaque élément de la fiche d'impact est justifié par le passage qui l'a déclenché ou par un lien de votre cartographie." },
   { q: "Quelles sources sont surveillées ?", a: "Le Journal officiel de la République française et les accords de conventions collectives (via l'API officielle Légifrance), les actualités de la doctrine fiscale (BOFiP) et le Journal officiel de l'Union européenne (EUR-Lex), collectés chaque jour ; la situation légale de vos fournisseurs, concurrents et clients (Sirene, BODACC, Géorisques) et les marchés publics qu'ils remportent (BOAMP) ; les prix des matières (INSEE, Commission européenne, office statistique allemand) ; la presse (titres et liens uniquement). Vous pouvez y ajouter des pages publiques précises à suivre (INRS, AIDA…)." },
+  { q: "Comment fonctionne la veille fournisseurs ?", a: "Vous importez votre référentiel (Excel ou CSV, plusieurs milliers de fournisseurs) ou tapez le nom d'un fournisseur. Chaque jour, les nouveaux articles de presse et communiqués officiels sont rapprochés de vos fournisseurs, de leurs marques et filiales. Les homonymes sont filtrés : un nom courant n'est retenu qu'avec un mot de contexte. Chaque actualité reçoit un score de risque de 0 à 100 qui tient compte de votre exposition (criticité, part des achats, fournisseur unique, délai) ; les faits publiés sont séparés des hypothèses, et l'impact est toujours présenté comme potentiel. Titres et liens seulement : l'article se lit chez l'éditeur." },
   { q: "Les prix des matières sont-ils en temps réel ?", a: "Non. Ce sont des indices et cours officiels, mensuels pour la plupart (INSEE, office statistique allemand) et hebdomadaires pour les céréales (Commission européenne) : de quoi suivre les tendances, préparer une négociation ou appliquer une clause d'indexation, pas d'acheter au jour le jour. Les cours en direct des bourses sont soumis à licence." },
   { q: "Comment ChangeRadar sait-il qu'un texte me concerne ?", a: "Grâce à votre profil (thèmes suivis, convention collective, effectif, installations classées, substances, flotte, régime fiscal) et, si vous les importez, à vos fournisseurs, articles et achats. Chaque rapprochement est expliqué ; un lien seulement possible est signalé « à vérifier » et ne peut jamais être classé critique." },
   { q: "Faut-il une carte bancaire pour essayer ?", a: "Non. L'essai dure 30 jours, toutes fonctions ouvertes, sans carte bancaire ni engagement. À la fin, vos données sont conservées : vous demandez l'activation de l'abonnement si vous souhaitez continuer. Rien n'est prélevé automatiquement." },
@@ -79,12 +80,12 @@ const USE_CASES = [
   { who: "Direction générale", situation: "Savoir chaque mois ce qui change pour l'entreprise", steps: ["Les risques prioritaires, chiffrés et expliqués", "Synthèse mensuelle PDF pour le comité de direction", "Décisions et actions tracées"] },
   { who: "RH et paie", situation: "Un avenant de votre convention collective est étendu", steps: ["Texte reconnu par votre numéro de convention (IDCC)", "Les avenants des autres branches sont écartés", "Action « mettre à jour la grille de salaires » avec échéance"] },
   { who: "Qualité, QHSE", situation: "Une règle environnementale vise vos installations", steps: ["Installation classée et substances déclarées dans votre profil", "Points à vérifier tirés du texte, sans interprétation inventée", "Responsable, échéance et historique pour les audits"] },
-  { who: "Achats et exploitation", situation: "Le prix d'une matière ou une mesure antidumping vous touche", steps: ["Prix de vos matières et événements qui peuvent les faire bouger", "Fournisseurs, articles et part des achats exposés", "Vigilance financière des fournisseurs (BODACC)"] },
+  { who: "Achats et exploitation", situation: "Le prix d'une matière ou une mesure antidumping vous touche", steps: ["Prix de vos matières et événements qui peuvent les faire bouger", "Actualité de vos fournisseurs, avec un score de risque et l'impact potentiel", "Vigilance financière des fournisseurs (BODACC)"] },
 ];
 
 /** Au-delà de la réglementation : les modules qui distinguent ChangeRadar (veille marché, concurrents, obligations). */
 const MARKET_CARDS = [
-  { title: "Prix des matières premières", icon: <IconEuro />, chip: "bg-amber-50 text-amber-700", text: "Métaux, plastiques, énergie, papier, bois, céréales : plus de 70 indices officiels, avec les variations sur 3 et 12 mois et les événements qui peuvent les faire bouger (droits de douane, sanctions, mer Noire, OPEP).", source: "INSEE, Commission européenne, office statistique allemand" },
+  { title: "Prix des matières premières", icon: <IconEuro />, chip: "bg-amber-50 text-amber-700", text: "Métaux, plastiques, énergie, papier, bois, céréales : plus de 70 indices officiels, avec les variations sur 3 et 12 mois et les événements qui peuvent les faire bouger (droits de douane, sanctions, mer Noire, OPEP). Avec les brevets récents sur vos matières, pour suivre l'innovation.", source: "INSEE, Commission européenne, office statistique allemand, Office européen des brevets" },
   { title: "Presse de vos marchés", icon: <IconRadio />, chip: "bg-sky-50 text-sky-700", text: "L'actualité de vos matières, de votre secteur et de la géopolitique, en tête ce qui touche vos achats. Titres et liens vers les articles d'origine.", source: "Presse française et internationale, communiqués officiels" },
   { title: "Concurrents et clients", icon: <IconNetwork />, chip: "bg-brand-50 text-brand-700", text: "Procédures collectives, comptes, changements de dirigeants, installations classées, marchés publics remportés et mentions dans la presse, pour votre entreprise et celles que vous suivez.", source: "BODACC, Sirene, Géorisques, BOAMP" },
   { title: "Obligations selon votre taille", icon: <IconScale />, chip: "bg-emerald-50 text-emerald-700", text: "Les obligations qui s'appliquent à partir de 11, 50 ou 250 salariés et selon votre activité, chacune avec son texte de référence.", source: "Code du travail, code de l'environnement, Légifrance" },
@@ -102,6 +103,7 @@ export default function Home() {
             <nav aria-label="Navigation de la page" className="hidden items-center gap-8 text-sm text-white/75 md:flex">
               <a href="#themes" className="hover:text-white">Thèmes</a>
               <a href="#profil" className="hover:text-white">Votre profil</a>
+              <a href="#fournisseurs" className="hover:text-white">Veille fournisseurs</a>
               <a href="#marches" className="hover:text-white">Matières et marchés</a>
               <a href="#demarrage" className="hover:text-white">Mise en route</a>
               <a href="#cas-usage" className="hover:text-white">Cas d&apos;usage</a>
@@ -125,8 +127,8 @@ export default function Home() {
               Anticipez les changements qui impactent votre <span className="text-brand-400">entreprise</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-white/75">
-              Les textes officiels qui s&apos;appliquent à vous, le prix de vos matières premières, l&apos;actualité de votre secteur
-              et de vos concurrents. Tapez le nom de votre entreprise : seulement ce qui vous concerne, expliqué, avec l&apos;action à mener.
+              Les textes officiels qui s&apos;appliquent à vous, l&apos;actualité de vos fournisseurs, le prix de vos matières premières,
+              votre secteur et vos concurrents. Tapez le nom de votre entreprise : seulement ce qui vous concerne, expliqué, avec l&apos;action à mener.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500">
@@ -230,8 +232,54 @@ export default function Home() {
           </div>
         </section>
 
+        {/* ================= Veille fournisseurs (Supplier Intelligence) ================= */}
+        <section id="fournisseurs" className="scroll-mt-20 bg-white py-20 lg:py-28">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
+            <div>
+              <Eyebrow>Veille fournisseurs</Eyebrow>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Sachez avant les autres ce qui arrive à vos fournisseurs</h2>
+              <p className="mt-4 text-lg leading-8 text-zinc-600">
+                Importez votre référentiel ou tapez le nom d&apos;un fournisseur : ChangeRadar rapproche chaque jour l&apos;actualité de vos fournisseurs,
+                de leurs marques et de leurs filiales, et vous dit ce qui peut toucher vos achats et votre production.
+              </p>
+              <ul className="mt-6 space-y-3 text-[15px] text-zinc-700">
+                {[
+                  "Des milliers de fournisseurs suivis, avec une recherche par nom, identifiant, SIREN ou famille d'achat",
+                  "Procédures collectives, fermetures, grèves, incendies, cyberattaques, rachats, sanctions : 9 catégories de risque",
+                  "Un score de 0 à 100 selon la gravité, la fiabilité de la source et votre exposition (criticité, part des achats, fournisseur unique)",
+                  "Les faits publiés séparés des hypothèses ; un impact toujours présenté comme potentiel, avec l'action suggérée",
+                  "Homonymes filtrés ; un rapprochement incertain est signalé « à vérifier », jamais classé critique",
+                ].map((p) => (
+                  <li key={p} className="flex items-start gap-3"><IconCheck width={18} height={18} className="mt-0.5 shrink-0 text-emerald-600" />{p}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_30px_70px_rgba(10,22,51,0.10)]" role="img" aria-label="Exemple fictif d'actualité fournisseur analysée">
+              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Actualité fournisseur · exemple fictif</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">Élevé · 68/100</span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">Risque industriel</span>
+              </div>
+              <p className="mt-3 font-semibold text-navy-900">« Incendie dans l&apos;usine de Plasturgie X à Lyon »</p>
+              <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                <div className="rounded-lg bg-emerald-50/60 p-3"><p className="text-xs font-semibold text-emerald-800">Faits (source)</p><p className="mt-1 text-zinc-700">Article publié le 14/10 ; le titre cite votre fournisseur.</p></div>
+                <div className="rounded-lg bg-amber-50/60 p-3"><p className="text-xs font-semibold text-amber-800">Hypothèses (à vérifier)</p><p className="mt-1 text-zinc-700">Capacité de production réduite ; délais allongés.</p></div>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+                {[["Achats", "Modéré"], ["Production", "Élevé"], ["Approvisionnement", "Élevé"]].map(([k, v]) => (
+                  <div key={k} className="rounded-lg bg-zinc-50 p-2"><p className="text-zinc-500">{k}</p><p className="font-semibold text-navy-900">{v}</p></div>
+                ))}
+              </div>
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                <p className="font-medium">Action suggérée</p>
+                <p>Demander au fournisseur l&apos;impact sur ses livraisons ; vérifier la couverture de stock des articles concernés.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* ================= Au-delà de la réglementation ================= */}
-        <section id="marches" className="scroll-mt-20 bg-white py-20 lg:py-28">
+        <section id="marches" className="scroll-mt-20 bg-[#f4f7fc] py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionTitle eyebrow="Au-delà de la réglementation" title="Vos matières, vos marchés, vos concurrents" intro="Ce qui peut changer vos coûts et vos affaires, dans le même outil que la réglementation, adapté à votre secteur." />
             <ul className="mt-12 grid gap-5 sm:grid-cols-2">
@@ -248,7 +296,7 @@ export default function Home() {
         </section>
 
         {/* ================= Jumeau numérique ================= */}
-        <section id="impact" className="scroll-mt-20 bg-[#f4f7fc] py-20 lg:py-28">
+        <section id="impact" className="scroll-mt-20 bg-white py-20 lg:py-28">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
             <div>
               <Eyebrow>Jumeau numérique de vos dépendances</Eyebrow>

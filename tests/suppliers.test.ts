@@ -224,3 +224,14 @@ describe("vérification d'un fournisseur", () => {
     expect(mailer).not.toHaveBeenCalled();
   });
 });
+
+describe("derniers comptes publiés (liste des fournisseurs)", () => {
+  it("dernier exercice renseigné et évolution du chiffre d'affaires", async () => {
+    const { latestAccounts } = await import("@/lib/suppliers/signals");
+    expect(latestAccounts({ "2023": { ca: 100, resultat_net: 5 }, "2024": { ca: 80, resultat_net: -3 }, "2025": { ca: null, resultat_net: null } }))
+      .toEqual({ year: "2024", ca: 80, resultat_net: -3, caChange: -0.2 });
+    expect(latestAccounts({ "2021": { ca: 80810, resultat_net: 15667 } })).toEqual({ year: "2021", ca: 80810, resultat_net: 15667, caChange: null });
+    expect(latestAccounts({})).toBeNull();
+    expect(latestAccounts(null)).toBeNull();
+  });
+});

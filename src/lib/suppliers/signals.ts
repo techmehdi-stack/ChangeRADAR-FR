@@ -189,3 +189,16 @@ export function computeVigilance(snapshot: CompanySnapshot | null, events: Event
   }
   return { level, reasons: [...new Set(reasons)] };
 }
+
+/**
+ * Derniers comptes publiés d'un fournisseur, pour la liste (fonction pure, testée) : dernier exercice renseigné et
+ * évolution du chiffre d'affaires par rapport à l'exercice précédent publié.
+ */
+export function latestAccounts(finances: CompanySnapshot["finances"] | undefined | null): { year: string; ca: number | null; resultat_net: number | null; caChange: number | null } | null {
+  const years = Object.keys(finances ?? {}).filter((y) => finances![y].ca != null || finances![y].resultat_net != null).sort().reverse();
+  if (!years.length) return null;
+  const cur = finances![years[0]];
+  const prev = years[1] ? finances![years[1]] : null;
+  const caChange = cur.ca != null && prev?.ca ? (cur.ca - prev.ca) / Math.abs(prev.ca) : null;
+  return { year: years[0], ca: cur.ca, resultat_net: cur.resultat_net, caChange };
+}

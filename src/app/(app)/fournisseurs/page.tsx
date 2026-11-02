@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Badge, ButtonLink, EmptyState, Flash, PageHeader } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
 import { readFlash, type Search } from "@/lib/flash";
-import { CRITICALITY, VIGILANCE, formatDate } from "@/lib/labels";
+import { CRITICALITY, EFFECTIF, VIGILANCE, formatDate, formatEuros } from "@/lib/labels";
+import { latestAccounts } from "@/lib/suppliers/signals";
 import type { CompanySnapshot } from "@/lib/suppliers/types";
 
 export const metadata = { title: "Fournisseurs" };
@@ -55,13 +56,15 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
 
       {list.length ? (
         <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[980px] text-left text-sm">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
               <tr>
                 <th className="px-4 py-3 font-medium">Fournisseur</th>
-                <th className="px-4 py-3 font-medium">Catégorie</th>
                 <th className="px-4 py-3 font-medium">Criticité</th>
                 <th className="px-4 py-3 font-medium">Vigilance</th>
+                <th className="px-4 py-3 text-right font-medium">Chiffre d&apos;affaires</th>
+                <th className="px-4 py-3 text-right font-medium">Résultat net</th>
+                <th className="px-4 py-3 font-medium">Effectif</th>
                 <th className="px-4 py-3 font-medium">À examiner</th>
                 <th className="px-4 py-3 font-medium">Dernière vérification</th>
               </tr>
@@ -70,15 +73,21 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
               {list.map((s) => {
                 const v = VIGILANCE[s.vigilance as keyof typeof VIGILANCE];
                 const snap = s.snapshot as CompanySnapshot | null;
+                const acc = latestAccounts(snap?.finances);
                 return (
                   <tr key={s.id} className="hover:bg-zinc-50">
                     <td className="px-4 py-3">
                       <Link href={`/fournisseurs/${s.id}`} className="font-medium text-brand-700 hover:underline">{s.name}</Link>
-                      <p className="text-xs text-zinc-500">SIREN {s.siren}{snap?.siege.commune ? ` · ${snap.siege.commune}` : ""}</p>
+                      <p className="text-xs text-zinc-500">SIREN {s.siren}{snap?.siege.commune ? ` · ${snap.siege.commune}` : ""} · {s.category}</p>
                     </td>
-                    <td className="px-4 py-3">{s.category}</td>
                     <td className="px-4 py-3">{CRITICALITY[s.criticality as keyof typeof CRITICALITY]}</td>
                     <td className="px-4 py-3"><Badge color={v.color}>{v.label}</Badge></td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {acc?.ca != null ? formatEuros(acc.ca) : <span className="text-zinc-400">Non publié</span>}
+                      {acc && <span className="block text-xs text-zinc-500">{acc.year}{acc.caChange != null ? <span className={acc.caChange < 0 ? " text-red-700" : " text-emerald-700"}>{` · ${acc.caChange > 0 ? "+" : ""}${Math.round(acc.caChange * 100)} %`}</span> : ""}</span>}
+                    </td>
+                    <td className={`px-4 py-3 text-right tabular-nums ${acc?.resultat_net != null && acc.resultat_net < 0 ? "font-medium text-red-700" : ""}`}>{acc?.resultat_net != null ? formatEuros(acc.resultat_net) : <span className="text-zinc-400">—</span>}</td>
+                    <td className="px-4 py-3">{snap?.tranche_effectif ? (EFFECTIF[snap.tranche_effectif] ?? snap.tranche_effectif) : "—"}</td>
                     <td className="px-4 py-3">{pendingBy.get(s.id) ?? 0}</td>
                     <td className="px-4 py-3">
                       {formatDate(s.last_checked_at)}
@@ -99,7 +108,8 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Se
 
       <p className="mt-6 text-xs text-zinc-500">
         Le niveau de vigilance est indicatif et fondé uniquement sur des faits publics (procédures collectives, cessation, dépôt des comptes,
-        résultats publiés). Ce n&apos;est pas une note de solvabilité. Les entreprises étrangères ne sont pas couvertes.
+        résultats publiés). Ce n&apos;est pas une note de solvabilité. Les entreprises étrangères ne sont pas couvertes. Comptes : derniers
+        comptes publiés (Annuaire des entreprises, INPI) ; « Non publié » quand l&apos;entreprise ne les a pas déposés ou les a déclarés confidentiels.
       </p>
     </>
   );

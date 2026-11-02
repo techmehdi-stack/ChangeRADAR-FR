@@ -12,7 +12,7 @@ on:
     - cron: "0 4 * * *"   # textes officiels et prix, puis sources suivies
     - cron: "0 5 * * *"   # fournisseurs et entreprises suivies, presse, veille fournisseurs, actions en retard
     - cron: "30 6 * * 1"  # résumé hebdomadaire (lundi)
-    - cron: "0 3 * * 0"   # brevets (dimanche)
+    - cron: "0 3 * * *"   # brevets (chaque nuit : l'EPO demande la nuit ou le week-end ; reprise des matières restantes)
   workflow_dispatch:
     inputs:
       tasks:
@@ -43,7 +43,7 @@ jobs:
             "0 4 * * *")  t="radar sources" ;;
             "0 5 * * *")  t="fournisseurs presse veille retards" ;;
             "30 6 * * 1") t="resume" ;;
-            "0 3 * * 0")  t="brevets" ;;
+            "0 3 * * *")  t="brevets" ;;
             *)            t="$INPUT_TASKS" ;;
           esac
           echo "tasks=$t" >> "$GITHUB_OUTPUT"

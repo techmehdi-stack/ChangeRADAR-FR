@@ -62,3 +62,20 @@ describe("brevets (Office européen des brevets)", () => {
     expect(parseOpsSearch({}, "pp")).toEqual([]);
   });
 });
+
+describe("titres de brevets lisibles", () => {
+  it("majuscules remises en casse de phrase ; titre normal inchangé", async () => {
+    const { readableTitle } = await import("@/lib/patents/epo");
+    expect(readableTitle("PANEL OR STRIP AND METHOD FOR MANUFACTURING THEREOF.")).toBe("Panel or strip and method for manufacturing thereof");
+    expect(readableTitle("Polypropylene composition with recycled content")).toBe("Polypropylene composition with recycled content");
+  });
+});
+
+describe("état de charge de l'EPO", () => {
+  it("lit la couleur et le débit autorisé pour la recherche", async () => {
+    const { searchThrottle } = await import("@/lib/patents/epo");
+    expect(searchThrottle("overloaded (images=green:50, inpadoc=green:30, other=green:1000, retrieval=green:50, search=black:0)")).toEqual({ color: "black", perMinute: 0 });
+    expect(searchThrottle("idle (images=green:200, search=green:30)")).toEqual({ color: "green", perMinute: 30 });
+    expect(searchThrottle(null)).toBeNull();
+  });
+});

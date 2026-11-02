@@ -36,6 +36,13 @@ export function cqlQuery(materialId: string, from: Date, to: Date): string | nul
 }
 
 type Doc = Record<string, unknown>;
+
+/** Titres souvent publiés EN MAJUSCULES (constaté le 02/11/2026) : remis en casse de phrase, sans point final. */
+export function readableTitle(raw: string): string {
+  const t = raw.replace(/\s+/g, " ").trim().replace(/\.$/, "").slice(0, 400);
+  const letters = t.replace(/[^\p{L}]/gu, "");
+  return letters && letters === letters.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t;
+}
 /** Réponse de recherche « biblio » → publications (fonction pure, testée). */
 export function parseOpsSearch(json: unknown, materialId: string): Patent[] {
   const root = (json as Doc)?.["ops:world-patent-data"] as Doc | undefined;
@@ -63,7 +70,7 @@ export function parseOpsSearch(json: unknown, materialId: string): Patent[] {
       out.push({
         material_id: materialId,
         pub_number: pub,
-        title: title.replace(/\s+/g, " ").trim().slice(0, 400),
+        title: readableTitle(title),
         applicants: [...new Set(applicants)].slice(0, 5),
         pub_date: `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`,
         url: `https://worldwide.espacenet.com/patent/search?q=pn%3D${encodeURIComponent(`${country}${number}`)}`,
@@ -91,19 +98,29 @@ async function accessToken(): Promise<string> {
   return token.value;
 }
 
-/** Quota hebdomadaire ou débit dépassé : arrêt du passage. */
+/** Quota hebdomadaire, débit dépassé ou serveur surchargé (« CLIENT.RobotDetected ») : arrêt du passage. */
 export class EpoQuotaExceeded extends Error {}
 
-export async function fetchPatents(materialId: string, from: Date, to = new Date()): Promise<Patent[]> {
+/**
+ * État de charge renvoyé par l'EPO (en-tête X-Throttling-Control, constaté le 02/11/2026) :
+ * « overloaded (images=green:50, …, search=black:0) ». Couleur et nombre de recherches autorisées par minute.
+ */
+export function searchThrottle(header: string | null): { color: string; perMinute: number } | null {
+  const m = /search=(\w+):(\d+)/.exec(header ?? "");
+  return m ? { color: m[1], perMinute: Number(m[2]) } : null;
+}
+
+export async function fetchPatents(materialId: string, from: Date, to = new Date()): Promise<{ patents: Patent[]; throttle: ReturnType<typeof searchThrottle> }> {
   const q = cqlQuery(materialId, from, to);
-  if (!q || !epoConfigured()) return [];
+  if (!q || !epoConfigured()) return { patents: [], throttle: null };
   const res = await fetch(`${BASE}/rest-services/published-data/search/biblio?q=${encodeURIComponent(q)}`, {
     headers: { Authorization: `Bearer ${await accessToken()}`, Accept: "application/json", "X-OPS-Range": "1-25" },
     signal: AbortSignal.timeout(45_000),
     cache: "no-store",
   });
-  if (res.status === 404) return []; // OPS répond 404 quand la recherche ne trouve rien.
-  if (res.status === 403 || res.status === 429) throw new EpoQuotaExceeded(`Brevets (EPO) : quota ou débit dépassé (HTTP ${res.status})`);
+  const throttle = searchThrottle(res.headers.get("x-throttling-control"));
+  if (res.status === 404) return { patents: [], throttle }; // OPS répond 404 quand la recherche ne trouve rien.
+  if (res.status === 403 || res.status === 429) throw new EpoQuotaExceeded(`Brevets (EPO) : quota dépassé ou serveur surchargé (HTTP ${res.status}), suite au prochain passage`);
   if (!res.ok) throw new Error(`Brevets (EPO) : HTTP ${res.status}`);
-  return parseOpsSearch(await res.json(), materialId);
+  return { patents: parseOpsSearch(await res.json(), materialId), throttle };
 }

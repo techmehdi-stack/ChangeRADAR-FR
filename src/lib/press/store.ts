@@ -4,6 +4,7 @@ import { GEO, buildQueries, fetchNewsApi, newsApiConfigured } from "./newsapi-ai
 import { NewsDataRateLimited, fetchNewsData, newsDataConfigured } from "./newsdata";
 import { searchName } from "@/lib/watch/signals";
 import { geoMaterials, geoRelevant, sectorKey, sectorOf, sectorQueries } from "./sectors";
+import { sourceAllowed } from "@/lib/sources/registry";
 
 const GAP_MS = 15_000;
 const RETRY_MS = 30_000;
@@ -34,7 +35,8 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
 
   // Actualité sous licence : NewsAPI.ai, sinon NewsData.io, selon la clé configurée ; ils remplacent GDELT (débit
   // trop limité). Les noms des entreprises suivies sont transmis au fournisseur pour la recherche (aucune autre donnée).
-  const provider = newsApiConfigured() ? "newsapi_ai" : newsDataConfigured() ? "newsdata" : null;
+  // Mode commercial : un fournisseur sous offre gratuite (usage non commercial) est écarté au profit de GDELT.
+  const provider = newsApiConfigured() && sourceAllowed("newsapi_ai").allowed ? "newsapi_ai" : newsDataConfigured() && sourceAllowed("newsdata").allowed ? "newsdata" : null;
   if (provider) {
     const [{ data: watched }, { data: orgs }] = await Promise.all([
       db.from("watched_companies").select("name"),

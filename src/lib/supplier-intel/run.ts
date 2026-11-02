@@ -5,6 +5,7 @@ import { fetchFeed } from "./rss";
 import { buildIndex, matchTitle, type MatchableSupplier } from "./match";
 import { analyzeNews } from "./analyze";
 import { supplierRisk } from "./score";
+import { searchSupplierNews } from "./providers";
 import type { Exposure } from "./score";
 
 /**
@@ -164,8 +165,10 @@ export async function matchSupplierNews(db: SupabaseClient, opts: { sinceDays?: 
 
 export async function runSupplierIntelligence(db: SupabaseClient) {
   const collected = await collectNewsArticles(db);
-  const matched = await matchSupplierNews(db);
+  // Recherche par nom des fournisseurs dus (requêtes groupées, budget limité), puis rapprochement des 7 derniers jours.
+  const searched = await searchSupplierNews(db, (rows) => upsertArticles(db, rows.map((r) => ({ ...r, source_kind: "presse" }))));
+  const matched = await matchSupplierNews(db, { sinceDays: 7 });
   // Articles de plus de 180 jours : supprimés (les rapprochements suivent par cascade).
   await db.from("news_articles").delete().lt("published_at", new Date(Date.now() - 180 * 86_400_000).toISOString());
-  return { ...collected, ...matched };
+  return { ...collected, recherche: searched, ...matched };
 }

@@ -444,6 +444,7 @@ export default function Home() {
             <Link href="/mentions-legales" className="hover:text-white">Mentions légales</Link>
             <Link href="/confidentialite" className="hover:text-white">Confidentialité</Link>
             <Link href="/cgv" className="hover:text-white">CGV</Link>
+            <Link href="/sources-donnees" className="hover:text-white">Sources des données</Link>
           </nav>
         </div>
       </footer>

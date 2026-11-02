@@ -10,7 +10,11 @@ import { EpoQuotaExceeded, PATENT_TERMS, epoConfigured, fetchPatents, type Paten
 const MIN_GAP_MS = 3_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function collectPatents(db: SupabaseClient, wait = sleep) {
+// Constaté en production le 02/11/2026 : 298 s pour 22 matières, au ras de la limite de 300 s d'une fonction Vercel.
+const BUDGET_MS = 230_000;
+
+export async function collectPatents(db: SupabaseClient, wait = sleep, budgetMs = BUDGET_MS) {
+  const started = Date.now();
   if (!epoConfigured()) return { skipped: "EPO_OPS_KEY et EPO_OPS_SECRET non configurés (compte gratuit à créer sur developers.epo.org)" };
   const from = new Date(Date.now() - 60 * 86_400_000);
   // Ordre : matières jamais collectées, puis les moins récemment collectées.
@@ -24,6 +28,7 @@ export async function collectPatents(db: SupabaseClient, wait = sleep) {
   let gap = MIN_GAP_MS;
   const errors: string[] = [];
   for (const id of order) {
+    if (Date.now() - started > budgetMs) break;
     try {
       const { patents, throttle } = await fetchPatents(id, from);
       fetched += 1;

@@ -76,7 +76,8 @@ export function watchDiff(prev: WatchSnapshot | null, cur: WatchSnapshot): Compa
   return out;
 }
 
-const LEGAL_FORMS = /\b(sas|sasu|sa|sarl|eurl|sca|sci|snc|se|scop|groupe|group|holding|societe|ste|et cie|cie)\b/g;
+// Formes juridiques françaises et étrangères (fournisseurs internationaux : « Volkswagen AG », « BASF SE », « Dow Inc »).
+const LEGAL_FORMS = /\b(sas|sasu|sa|sarl|eurl|sca|sci|snc|se|scop|groupe|group|holding|societe|ste|et cie|cie|gmbh|ag|kg|ltd|llc|inc|plc|corp|bv|nv|spa|srl|sl|oy|ab|as)\b/g;
 
 /**
  * Forme du nom cherchée dans les titres (fonction pure, testée) : sans forme juridique ni sigle entre parenthèses.

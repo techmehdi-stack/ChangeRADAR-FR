@@ -57,6 +57,9 @@ export type ApplyResult = { created: number; updated: number; rejected: number; 
 const defined = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== ""));
 
 /** Insère par paquets ; en cas d'erreur, réessaie ligne par ligne pour isoler les lignes fautives. */
+/** « a; b » → ["a", "b"] ; cellule vide → null (la valeur existante n'est pas écrasée). */
+const listOf = (v: unknown) => (v == null ? null : String(v).split(";").map((x) => x.trim()).filter(Boolean));
+
 async function insertRows(db: SupabaseClient, table: string, rows: Array<{ line: number; data: Record<string, unknown> }>, res: ApplyResult) {
   for (let i = 0; i < rows.length; i += CHUNK) {
     const chunk = rows.slice(i, i + CHUNK);
@@ -111,6 +114,8 @@ export async function applyImport(db: SupabaseClient, orgId: string, type: DataT
           name: v(r, "name"), external_reference: v(r, "external_reference"), siren: v(r, "siren"), country: v(r, "country"),
           sector: v(r, "sector"), purchase_category: v(r, "purchase_category"), annual_purchase_amount: v(r, "annual_purchase_amount"),
           lead_time_days: v(r, "lead_time_days"), criticality: v(r, "criticality"), strategic_status: v(r, "strategic_status"),
+          aliases: listOf(v(r, "aliases")), keywords: listOf(v(r, "keywords")), group_name: v(r, "group_name"), website: v(r, "website"),
+          news_monitored: v(r, "news_monitored") == null ? null : v(r, "news_monitored") === "oui",
         };
         if (r.action === "update") {
           const id = str(r, "external_reference") ? ids.supplier.get(keyOf(str(r, "external_reference"))) : ids.supplier.get(keyOf(str(r, "name")));

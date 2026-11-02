@@ -10,13 +10,13 @@ on:
   schedule:
     - cron: "0 2 * * *"   # maintenance
     - cron: "0 4 * * *"   # textes officiels et prix, puis sources suivies
-    - cron: "0 5 * * *"   # fournisseurs et entreprises suivies, presse, actions en retard
+    - cron: "0 5 * * *"   # fournisseurs et entreprises suivies, presse, veille fournisseurs, actions en retard
     - cron: "30 6 * * 1"  # résumé hebdomadaire (lundi)
     - cron: "0 3 * * 0"   # brevets (dimanche)
   workflow_dispatch:
     inputs:
       tasks:
-        description: "Tâches à lancer, séparées par des espaces (radar sources fournisseurs retards maintenance resume presse brevets)"
+        description: "Tâches à lancer, séparées par des espaces (radar sources fournisseurs retards maintenance resume presse brevets veille)"
         required: true
         default: "radar"
 
@@ -41,7 +41,7 @@ jobs:
           case "$EVENT_SCHEDULE" in
             "0 2 * * *")  t="maintenance" ;;
             "0 4 * * *")  t="radar sources" ;;
-            "0 5 * * *")  t="fournisseurs presse retards" ;;
+            "0 5 * * *")  t="fournisseurs presse veille retards" ;;
             "30 6 * * 1") t="resume" ;;
             "0 3 * * 0")  t="brevets" ;;
             *)            t="$INPUT_TASKS" ;;
@@ -61,7 +61,7 @@ jobs:
           fail=0
           for t in $TASKS; do
             case "$t" in
-              radar|sources|fournisseurs|retards|maintenance|resume|presse|brevets) ;;
+              radar|sources|fournisseurs|retards|maintenance|resume|presse|brevets|veille) ;;
               *) echo "Tâche inconnue : $t"; fail=1; continue ;;
             esac
             ok=0

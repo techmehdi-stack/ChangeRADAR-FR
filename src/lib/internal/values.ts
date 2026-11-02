@@ -106,6 +106,17 @@ export function parseValue(raw: unknown, kind: FieldKind): Parsed {
       const v = CRITICALITY[fold(s).trim()];
       return v ? ok(v) : ok(null, `Criticité non reconnue (« ${s} ») : valeur par défaut`);
     }
+    case "list": {
+      // Valeurs séparées par « ; », « | » ou un retour à la ligne (la virgule est fréquente dans les raisons sociales).
+      const items = [...new Set(s.split(/[;|\n]+/).map((x) => x.trim().slice(0, 80)).filter(Boolean))];
+      return items.length > 20 ? ok(items.slice(0, 20).join("; "), "20 valeurs au plus : la suite est ignorée") : ok(items.join("; "));
+    }
+    case "yesno": {
+      const v = fold(s).trim();
+      if (["oui", "o", "yes", "y", "1", "x", "vrai", "true"].includes(v)) return ok("oui");
+      if (["non", "n", "no", "0", "faux", "false"].includes(v)) return ok("non");
+      return ok(null, `Valeur non reconnue (« ${s} ») : attendu oui ou non`);
+    }
     case "strategic": {
       const v = STRATEGIC[fold(s).trim()];
       return v ? ok(v) : ok(null, `Statut stratégique non reconnu (« ${s} ») : « standard »`);

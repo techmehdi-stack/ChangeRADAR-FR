@@ -12,6 +12,7 @@ import { collectPrices } from "@/lib/prices/store";
 import { collectPress } from "@/lib/press/store";
 import { collectPatents } from "@/lib/patents/store";
 import { checkWatchedCompanies } from "@/lib/watch/run";
+import { runSupplierIntelligence } from "@/lib/supplier-intel/run";
 
 /**
  * Tâches planifiées, appelables séparément (workflows n8n) ou ensemble (`/api/cron/check`).
@@ -72,6 +73,8 @@ export const TASKS = {
   // Hors de /api/cron/check : jusqu'à 3 minutes et demie (débit GDELT limité), à planifier à part une fois par jour.
   presse: { label: "Presse et communiqués (GDELT, Commission européenne, EIA)", run: () => collectPress(createAdminClient()) },
   // Une fois par semaine (Office européen des brevets : compte gratuit, quota de 4 Go par semaine).
+  // Après la presse : rapprochement des nouveaux articles avec les fournisseurs surveillés (aucun appel externe par fournisseur).
+  veille: { label: "Veille fournisseurs : actualités rapprochées du référentiel, analyse et score de risque", run: () => runSupplierIntelligence(createAdminClient()) },
   brevets: { label: "Brevets récents sur les matières (Office européen des brevets)", run: () => collectPatents(createAdminClient()) },
 } as const;
 

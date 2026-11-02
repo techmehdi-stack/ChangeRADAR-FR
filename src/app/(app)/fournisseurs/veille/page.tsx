@@ -1,0 +1,159 @@
+import Link from "next/link";
+import { bulkNewsMonitoring, setNewsMonitoring } from "@/app/actions/supplier-intel";
+import { Badge, Button, Card, EmptyState, Flash, Input, PageHeader, Select } from "@/components/ui";
+import { requireProfile } from "@/lib/supabase/server";
+import { readFlash, type Search } from "@/lib/flash";
+import { formatDate } from "@/lib/labels";
+import { CATEGORY_LABEL, LEVEL_BADGE } from "@/lib/supplier-intel/labels";
+import type { Level } from "@/lib/supplier-intel/score";
+import type { RiskCategory } from "@/lib/supplier-intel/rules";
+
+export const metadata = { title: "Veille fournisseurs" };
+
+const PAGE = 50;
+const P = "/fournisseurs/veille";
+
+type Row = { id: string; name: string; external_reference: string | null; siren: string | null; purchase_category: string | null; country: string; news_monitored: boolean; risk_level: Level | null; risk_score: number | null; aliases: string[] };
+
+export default async function SupplierWatchPage({ searchParams }: { searchParams: Search }) {
+  const { error, ok, sp, one } = await readFlash(searchParams);
+  const { supabase, profile } = await requireProfile();
+  const isAdmin = profile.role === "admin";
+  const q = (one(sp.q) ?? "").trim().slice(0, 80);
+  const veille = one(sp.veille) ?? "";
+  const niveau = one(sp.niveau) ?? "";
+  const page = Math.max(1, Number(one(sp.page) ?? 1) || 1);
+
+  let query = supabase.from("suppliers").select("id, name, external_reference, siren, purchase_category, country, news_monitored, risk_level, risk_score, aliases", { count: "exact" });
+  if (q) {
+    // Recherche par nom, identifiant, SIREN, famille d'achat, marque ou mot-clé.
+    // Caractères réservés du filtre retirés ; marques et mots-clés : valeur exacte d'un seul mot.
+    const like = `%${q.replace(/[%_,()*."\\]/g, " ")}%`;
+    const word = /^[\p{L}\p{N}-]+$/u.test(q) ? `,aliases.cs.{${q}},keywords.cs.{${q}}` : "";
+    query = query.or(`name.ilike.${like},external_reference.ilike.${like},siren.ilike.${like},purchase_category.ilike.${like}${word}`);
+  }
+  if (veille === "oui") query = query.eq("news_monitored", true);
+  if (veille === "non") query = query.eq("news_monitored", false);
+  if (niveau) query = query.eq("risk_level", niveau);
+  const since30 = new Date(Date.now() - 30 * 86_400_000).toISOString();
+
+  const [{ data: rows, count }, { count: monitored }, { count: total }, { count: exposed }, { data: latest }, { count: news30 }] = await Promise.all([
+    query.order("risk_score", { ascending: false, nullsFirst: false }).order("name").range((page - 1) * PAGE, page * PAGE - 1),
+    supabase.from("suppliers").select("id", { count: "exact", head: true }).eq("news_monitored", true),
+    supabase.from("suppliers").select("id", { count: "exact", head: true }),
+    supabase.from("suppliers").select("id", { count: "exact", head: true }).in("risk_level", ["eleve", "critique"]),
+    supabase.from("supplier_news").select("id, supplier_id, level, score, risk_category, created_at, match_status, suppliers(name), news_articles(title, url, source_name, published_at)").neq("user_status", "ecarte").gte("created_at", since30).order("score", { ascending: false }).limit(10),
+    supabase.from("supplier_news").select("id", { count: "exact", head: true }).neq("user_status", "ecarte").gte("created_at", since30),
+  ]);
+  const list = (rows ?? []) as Row[];
+  const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
+  const qs = (p: number) => `${P}?${new URLSearchParams({ ...(q ? { q } : {}), ...(veille ? { veille } : {}), ...(niveau ? { niveau } : {}), page: String(p) })}`;
+
+  return (
+    <>
+      <PageHeader title="Veille fournisseurs" description="Actualités qui peuvent affecter vos fournisseurs, rapprochées automatiquement de votre référentiel, avec le risque et l'impact potentiel pour vos achats." />
+      <Flash error={error} ok={ok} />
+
+      <dl className="mb-6 grid gap-3 sm:grid-cols-4">
+        {[
+          ["Fournisseurs surveillés", `${monitored ?? 0} / ${total ?? 0}`],
+          ["Actualités (30 jours)", String(news30 ?? 0)],
+          ["Fournisseurs exposés", String(exposed ?? 0), "risque élevé ou critique"],
+          ["Sources", "Presse sous licence, communiqués officiels"],
+        ].map(([k, v, h]) => (
+          <Card key={k}><dt className="text-xs text-ink-muted">{k}</dt><dd className="mt-1 text-xl font-semibold text-navy-900">{v}</dd>{h && <dd className="text-xs text-ink-muted">{h}</dd>}</Card>
+        ))}
+      </dl>
+
+      {!!latest?.length && (
+        <Card className="mb-6">
+          <h2 className="font-semibold text-navy-900">Actualités les plus importantes (30 jours)</h2>
+          <ul className="mt-2 divide-y divide-slate-100">
+            {latest.map((n) => {
+              const a = n.news_articles as unknown as { title: string; url: string; source_name: string; published_at: string };
+              const s = n.suppliers as unknown as { name: string };
+              const lv = LEVEL_BADGE[n.level as Level];
+              return (
+                <li key={n.id} className="flex gap-3 py-2.5 text-sm">
+                  <Badge color={lv.color}>{lv.label} · {n.score}</Badge>
+                  <span className="min-w-0 flex-1">
+                    <Link href={`${P}/${n.supplier_id}`} className="font-semibold text-navy-900 hover:underline">{s?.name}</Link>{" "}
+                    <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="text-slate-800 underline decoration-slate-300 hover:text-brand-700">{a.title}</a>
+                    <span className="block text-xs text-ink-muted">{CATEGORY_LABEL[n.risk_category as RiskCategory]} · {a.source_name} · {formatDate(a.published_at, false)}{n.match_status === "a_verifier" ? " · rapprochement à vérifier" : ""}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
+      {isAdmin && (
+        <Card className="mb-6">
+          <h2 className="font-semibold text-navy-900">Activer la veille</h2>
+          <p className="text-sm text-ink-muted">Les fournisseurs viennent de votre référentiel (<Link href="/donnees" className="underline">import Excel ou CSV</Link>). Ajoutez marques, filiales et mots-clés dans le fichier ou sur chaque fiche pour des rapprochements plus sûrs.</p>
+          <form action={bulkNewsMonitoring} className="mt-3 flex flex-wrap items-center gap-2">
+            <Select name="scope" defaultValue="strategiques" aria-label="Fournisseurs concernés">
+              <option value="strategiques">Activer : fournisseurs stratégiques et importants</option>
+              <option value="critiques">Activer : criticité haute</option>
+              <option value="tous">Activer : tous les fournisseurs</option>
+              <option value="aucun">Désactiver pour tous</option>
+            </Select>
+            <Button type="submit" variant="secondary">Appliquer</Button>
+          </form>
+        </Card>
+      )}
+
+      <form method="get" className="mb-4 flex flex-wrap gap-2" role="search">
+        <Input name="q" defaultValue={q} placeholder="Nom, identifiant, SIREN, famille, marque…" maxLength={80} aria-label="Rechercher un fournisseur" />
+        <Select name="veille" defaultValue={veille} aria-label="Veille"><option value="">Veille : tous</option><option value="oui">Veille activée</option><option value="non">Veille non activée</option></Select>
+        <Select name="niveau" defaultValue={niveau} aria-label="Niveau de risque"><option value="">Risque : tous</option>{Object.entries(LEVEL_BADGE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
+        <Button type="submit" variant="secondary">Rechercher</Button>
+      </form>
+
+      {list.length ? (
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
+              <tr><th className="px-4 py-3 font-medium">Fournisseur</th><th className="px-4 py-3 font-medium">Famille</th><th className="px-4 py-3 font-medium">Risque</th><th className="px-4 py-3 font-medium">Veille</th></tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {list.map((s) => (
+                <tr key={s.id} className="hover:bg-zinc-50">
+                  <td className="px-4 py-3">
+                    <Link href={`${P}/${s.id}`} className="font-medium text-brand-700 hover:underline">{s.name}</Link>
+                    <p className="text-xs text-zinc-500">{[s.external_reference, s.siren ? `SIREN ${s.siren}` : null, s.country, s.aliases.length ? `${s.aliases.length} marque(s) ou filiale(s)` : null].filter(Boolean).join(" · ")}</p>
+                  </td>
+                  <td className="px-4 py-3">{s.purchase_category ?? "—"}</td>
+                  <td className="px-4 py-3">{s.risk_level ? <Badge color={LEVEL_BADGE[s.risk_level].color}>{LEVEL_BADGE[s.risk_level].label} · {s.risk_score}</Badge> : <span className="text-xs text-ink-muted">{s.news_monitored ? "Aucune actualité" : "—"}</span>}</td>
+                  <td className="px-4 py-3">
+                    {isAdmin ? (
+                      <form action={setNewsMonitoring.bind(null, s.id, !s.news_monitored, qs(page))}>
+                        <Button type="submit" variant="secondary">{s.news_monitored ? "Désactiver" : "Activer"}</Button>
+                      </form>
+                    ) : s.news_monitored ? "Activée" : "Non activée"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyState title={total ? "Aucun fournisseur ne correspond" : "Aucun fournisseur dans votre référentiel"}>
+          {total ? "Modifiez la recherche ou les filtres." : <>Importez votre fichier de fournisseurs depuis <Link href="/donnees" className="underline">Mes données d&apos;achats</Link>.</>}
+        </EmptyState>
+      )}
+      {pages > 1 && (
+        <nav className="mt-4 flex items-center justify-between text-sm" aria-label="Pages">
+          {page > 1 ? <Link href={qs(page - 1)} className="text-brand-700">← Précédents</Link> : <span />}
+          <span className="text-ink-muted">Page {page} sur {pages} · {count} fournisseur(s)</span>
+          {page < pages ? <Link href={qs(page + 1)} className="text-brand-700">Suivants →</Link> : <span />}
+        </nav>
+      )}
+      <p className="mt-6 text-xs text-ink-muted">
+        Titres et liens seulement : lisez l&apos;article d&apos;origine. Les analyses distinguent les faits publiés des hypothèses ; un impact est toujours potentiel.
+        Analyse automatique par règles : elle ne remplace pas votre appréciation.
+      </p>
+    </>
+  );
+}

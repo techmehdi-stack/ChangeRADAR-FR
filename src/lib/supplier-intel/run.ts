@@ -1,0 +1,171 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { fold } from "@/lib/impact/text";
+import { fetchFeed } from "./rss";
+import { buildIndex, matchTitle, type MatchableSupplier } from "./match";
+import { analyzeNews } from "./analyze";
+import { supplierRisk } from "./score";
+import type { Exposure } from "./score";
+
+/**
+ * Supplier Intelligence, tâche « veille-fournisseurs » :
+ * 1. flux RSS activés (titres et liens) et articles déjà collectés sous licence (presse, communiqués officiels)
+ *    → table commune news_articles, dédoublonnée par lien et par titre ;
+ * 2. rapprochement des articles récents avec TOUS les fournisseurs surveillés, en une passe (index des noms) :
+ *    aucun appel externe par fournisseur ;
+ * 3. analyse par règles, score selon l'exposition de chaque entreprise, risque du fournisseur mis à jour.
+ * Idempotente : un article déjà rapproché d'un fournisseur ne l'est pas deux fois.
+ */
+
+const PAGE = 1000;
+const RELIABILITY: Record<string, number> = { officiel: 90, presse: 60 };
+const titleKey = (t: string) => fold(t).trim().slice(0, 200);
+
+type ArticleRow = { id: string; title: string; url: string; source_kind: string; source_name: string; published_at: string; reliability?: number };
+type SupplierRow = MatchableSupplier & { criticality: Exposure["criticality"]; strategic_status: Exposure["strategic_status"]; annual_purchase_amount: number | null; lead_time_days: number | null };
+
+async function upsertArticles(db: SupabaseClient, rows: Array<Omit<ArticleRow, "id"> & { domain: string | null; language: string | null }>) {
+  if (!rows.length) return 0;
+  // Un lien et un titre ne sont gardés qu'une fois : la même dépêche reprise par plusieurs médias n'est pas dupliquée.
+  const seenUrl = new Set<string>();
+  const seenTitle = new Set<string>();
+  const unique = rows
+    .map(({ reliability: _r, ...r }) => ({ ...r, title_key: titleKey(r.title) }))
+    .filter((r) => !seenUrl.has(r.url) && !seenTitle.has(r.title_key) && !!seenUrl.add(r.url) && !!seenTitle.add(r.title_key));
+  const keys = [...seenTitle];
+  const known = new Set<string>();
+  for (let i = 0; i < keys.length; i += 200) {
+    const { data } = await db.from("news_articles").select("title_key").in("title_key", keys.slice(i, i + 200));
+    (data ?? []).forEach((a) => known.add(a.title_key));
+  }
+  const fresh = unique.filter((r) => !known.has(r.title_key));
+  for (let i = 0; i < fresh.length; i += 500) {
+    const { error } = await db.from("news_articles").upsert(fresh.slice(i, i + 500), { onConflict: "url", ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  }
+  return fresh.length;
+}
+
+/** 1. Collecte : flux RSS activés, puis articles de presse et communiqués des 30 derniers jours (déjà repris : ignorés). */
+export async function collectNewsArticles(db: SupabaseClient) {
+  const errors: string[] = [];
+  let feeds = 0;
+  const { data: active } = await db.from("news_feeds").select("id, name, url, domain, language").eq("active", true);
+  const rows: Parameters<typeof upsertArticles>[1] = [];
+  for (const f of active ?? []) {
+    try {
+      const items = await fetchFeed(f.url);
+      items.forEach((it) => rows.push({ ...it, source_kind: "rss", source_name: f.name, domain: f.domain, language: f.language }));
+      feeds += 1;
+      await db.from("news_feeds").update({ last_fetched_at: new Date().toISOString(), last_status: "ok", last_error: null }).eq("id", f.id);
+    } catch (e) {
+      errors.push(`${f.id} : ${(e as Error).message}`);
+      await db.from("news_feeds").update({ last_fetched_at: new Date().toISOString(), last_status: "error", last_error: (e as Error).message.slice(0, 300) }).eq("id", f.id);
+    }
+  }
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const { data: press } = await db.from("press_articles").select("title, url, domain, language, source, seen_at").gte("seen_at", since).limit(5000);
+  for (const p of press ?? []) {
+    const official = p.source === "commission_ue" || p.source === "eia";
+    rows.push({ title: p.title, url: p.url, published_at: p.seen_at, source_kind: official ? "officiel" : "presse", source_name: official ? (p.source === "eia" ? "U.S. Energy Information Administration" : "Commission européenne") : (p.domain ?? "presse"), domain: p.domain, language: p.language });
+  }
+  const saved = await upsertArticles(db, rows);
+  return { feeds, saved, errors };
+}
+
+async function loadSuppliers(db: SupabaseClient, ids?: string[]): Promise<SupplierRow[]> {
+  const out: SupplierRow[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let q = db.from("suppliers").select("id, organization_id, name, aliases, keywords, group_name, sector, purchase_category, criticality, strategic_status, annual_purchase_amount, lead_time_days").eq("news_monitored", true).order("id").range(from, from + PAGE - 1);
+    if (ids?.length) q = q.in("id", ids);
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    out.push(...((data ?? []) as SupplierRow[]));
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
+}
+
+/** Exposition par fournisseur : part des achats et articles sans second fournisseur, par organisation. */
+async function loadExposure(db: SupabaseClient, suppliers: SupplierRow[]) {
+  const orgs = [...new Set(suppliers.map((s) => s.organization_id))];
+  const totals = new Map<string, number>();
+  const sole = new Map<string, number>();
+  for (const org of orgs) {
+    const [{ data: amounts }, { data: products }] = await Promise.all([
+      db.from("suppliers").select("annual_purchase_amount").eq("organization_id", org).not("annual_purchase_amount", "is", null).limit(20000),
+      db.from("products").select("primary_supplier_id").eq("organization_id", org).is("secondary_supplier_id", null).not("primary_supplier_id", "is", null).limit(20000),
+    ]);
+    totals.set(org, (amounts ?? []).reduce((a, r) => a + Number(r.annual_purchase_amount ?? 0), 0));
+    (products ?? []).forEach((p) => sole.set(p.primary_supplier_id as string, (sole.get(p.primary_supplier_id as string) ?? 0) + 1));
+  }
+  return (s: SupplierRow): Exposure => {
+    const total = totals.get(s.organization_id) ?? 0;
+    return {
+      criticality: s.criticality,
+      strategic_status: s.strategic_status,
+      spendShare: total > 0 && s.annual_purchase_amount != null ? Number(s.annual_purchase_amount) / total : null,
+      soleSourceProducts: sole.get(s.id) ?? 0,
+      lead_time_days: s.lead_time_days,
+    };
+  };
+}
+
+/** Risque des fournisseurs : score le plus élevé de leurs actualités non écartées des 60 derniers jours. */
+export async function refreshSupplierRisk(db: SupabaseClient, supplierIds: string[]) {
+  const since = new Date(Date.now() - 60 * 86_400_000).toISOString();
+  for (let i = 0; i < supplierIds.length; i += 200) {
+    const ids = supplierIds.slice(i, i + 200);
+    const { data } = await db.from("supplier_news").select("supplier_id, score").in("supplier_id", ids).neq("user_status", "ecarte").gte("created_at", since).limit(20000);
+    for (const id of ids) {
+      const r = supplierRisk((data ?? []).filter((n) => n.supplier_id === id).map((n) => n.score));
+      await db.from("suppliers").update({ risk_score: r.score, risk_level: r.level, risk_updated_at: new Date().toISOString() }).eq("id", id);
+    }
+  }
+}
+
+/**
+ * 2 et 3. Rapprochement des articles des `sinceDays` derniers jours avec les fournisseurs surveillés (tous, ou
+ * `supplierIds` juste après leur activation), analyse et score.
+ */
+export async function matchSupplierNews(db: SupabaseClient, opts: { sinceDays?: number; supplierIds?: string[] } = {}) {
+  const suppliers = await loadSuppliers(db, opts.supplierIds);
+  if (!suppliers.length) return { suppliers: 0, articles: 0, matches: 0 };
+  const index = buildIndex(suppliers);
+  const byId = new Map(suppliers.map((s) => [s.id, s]));
+  const exposure = await loadExposure(db, suppliers);
+  const { data: feeds } = await db.from("news_feeds").select("name, reliability");
+  const feedReliability = new Map((feeds ?? []).map((f) => [f.name, f.reliability as number]));
+
+  const since = new Date(Date.now() - (opts.sinceDays ?? 3) * 86_400_000).toISOString();
+  const rows: Record<string, unknown>[] = [];
+  let articles = 0;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db.from("news_articles").select("id, title, url, source_kind, source_name, published_at").gte("published_at", since).order("id").range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    for (const a of (data ?? []) as ArticleRow[]) {
+      articles += 1;
+      for (const m of matchTitle(a.title, index)) {
+        const s = byId.get(m.supplierId)!;
+        const reliability = a.source_kind === "rss" ? (feedReliability.get(a.source_name) ?? 70) : (RELIABILITY[a.source_kind] ?? 60);
+        rows.push({ organization_id: m.organizationId, supplier_id: m.supplierId, article_id: a.id, ...analyzeNews({ ...a, reliability }, m, exposure(s)) });
+      }
+    }
+    if (!data || data.length < PAGE) break;
+  }
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await db.from("supplier_news").upsert(rows.slice(i, i + 500), { onConflict: "supplier_id,article_id", ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  }
+  const touched = [...new Set(rows.map((r) => r.supplier_id as string))];
+  await refreshSupplierRisk(db, opts.supplierIds ?? touched);
+  return { suppliers: suppliers.length, articles, matches: rows.length };
+}
+
+export async function runSupplierIntelligence(db: SupabaseClient) {
+  const collected = await collectNewsArticles(db);
+  const matched = await matchSupplierNews(db);
+  // Articles de plus de 180 jours : supprimés (les rapprochements suivent par cascade).
+  await db.from("news_articles").delete().lt("published_at", new Date(Date.now() - 180 * 86_400_000).toISOString());
+  return { ...collected, ...matched };
+}

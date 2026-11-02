@@ -4,7 +4,7 @@
  * reconnus automatiquement (sans accents ni majuscules).
  */
 export type DataType = "fournisseurs" | "articles" | "stocks" | "achats" | "sites";
-export type FieldKind = "text" | "number" | "integer" | "date" | "country" | "siren" | "criticality" | "strategic";
+export type FieldKind = "text" | "number" | "integer" | "date" | "country" | "siren" | "criticality" | "strategic" | "list" | "yesno";
 
 export type FieldDef = { key: string; label: string; kind: FieldKind; required?: boolean; aliases: string[]; hint?: string };
 export type TypeDef = { id: DataType; label: string; singular: string; description: string; fields: FieldDef[]; keyHint: string };
@@ -27,6 +27,12 @@ export const DATA_TYPES: TypeDef[] = [
       { key: "lead_time_days", label: "Délai (jours)", kind: "integer", aliases: ["delai", "delai jours", "lead time", "delai de livraison", "delai d approvisionnement"] },
       { key: "criticality", label: "Criticité", kind: "criticality", aliases: ["criticite", "criticality", "niveau de criticite"] },
       { key: "strategic_status", label: "Statut stratégique", kind: "strategic", aliases: ["statut strategique", "strategique", "statut", "strategic"] },
+      // Supplier Intelligence : noms et mots-clés recherchés dans l'actualité.
+      { key: "aliases", label: "Marques et filiales", kind: "list", aliases: ["marques", "marque", "filiales", "filiale", "marques et filiales", "noms commerciaux", "nom commercial", "alias", "brands"], hint: "Plusieurs valeurs séparées par « ; »." },
+      { key: "group_name", label: "Groupe", kind: "text", aliases: ["groupe", "societe mere", "maison mere", "group", "parent"] },
+      { key: "website", label: "Site web", kind: "text", aliases: ["site web", "site internet", "site", "website", "url"] },
+      { key: "keywords", label: "Mots-clés", kind: "list", aliases: ["mots cles", "mot cle", "keywords", "produits", "technologies"], hint: "Plusieurs valeurs séparées par « ; »." },
+      { key: "news_monitored", label: "Veille actualité", kind: "yesno", aliases: ["veille actualite", "surveillance actualite", "veille", "surveiller", "news"], hint: "oui / non" },
     ],
   },
   {

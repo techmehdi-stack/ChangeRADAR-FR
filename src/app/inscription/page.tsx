@@ -14,7 +14,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Searc
       <Flash error={error} ok={ok} />
       <p className="mb-4 text-sm text-zinc-600">Toutes les fonctions, sans carte bancaire ni engagement. Rien n&apos;est prélevé à la fin de l&apos;essai.</p>
       <form action={signUp} className="space-y-4">
-        <Field label="Adresse e-mail professionnelle"><Input type="email" name="email" autoComplete="email" required /></Field>
+        <Field label="Adresse e-mail professionnelle" hint="Les adresses personnelles (Gmail, Hotmail, Orange, Free…) ne sont pas acceptées."><Input type="email" name="email" autoComplete="email" required /></Field>
         <Field label="Mot de passe" hint={PASSWORD_RULES}><Input type="password" name="password" minLength={12} maxLength={128} autoComplete="new-password" required /></Field>
         <label className="flex items-start gap-2 text-xs text-zinc-600">
           <input type="checkbox" name="accept_terms" required className="mt-0.5" />

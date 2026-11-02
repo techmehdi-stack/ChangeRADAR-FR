@@ -11,6 +11,16 @@ import { fetchAutoProfile, finalSources, type AutoProfile } from "@/lib/company/
 import { parseIdcc } from "@/lib/scoring/profile";
 import { analyzeRecentForOrg } from "@/lib/scoring/store";
 import { checkWatchedCompanies } from "@/lib/watch/run";
+import { isAllowedSignupEmail, PRO_EMAIL_MESSAGE } from "@/lib/security/pro-email";
+
+/**
+ * Adresse professionnelle exigée aussi à la création de l'espace : un compte créé en contournant le formulaire
+ * d'inscription (appel direct au service d'authentification) ne peut pas aller plus loin.
+ */
+async function assertProEmail(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data } = await supabase.auth.getUser();
+  if (!data.user?.email || !isAllowedSignupEmail(data.user.email)) back("/onboarding", "erreur", PRO_EMAIL_MESSAGE);
+}
 
 const Site = z.object({ name: z.string().trim().max(160), city: z.string().trim().max(120), country: z.string().regex(/^[A-Z]{2}$/) });
 
@@ -45,6 +55,7 @@ export async function completeOnboarding(formData: FormData) {
   const d = parsed.data;
 
   const supabase = await createClient();
+  await assertProEmail(supabase);
   const { data: orgId, error } = await supabase.rpc("create_organization", {
     p_name: d.name,
     p_industry: d.industry ?? "",
@@ -119,6 +130,7 @@ export async function completeAutoOnboarding(formData: FormData) {
   const sources = finalSources(auto!, { ...d, idcc });
 
   const supabase = await createClient();
+  await assertProEmail(supabase);
   const { data: orgId, error } = await supabase.rpc("create_organization", {
     p_name: d.name, p_industry: d.industry ?? "", p_functions: [], p_country: "FR", p_employee_count: d.employee_count ?? "", p_job_function: d.job_function,
   });

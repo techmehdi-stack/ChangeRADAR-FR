@@ -1,0 +1,34 @@
+/**
+ * Inscription réservée aux adresses e-mail professionnelles : les messageries grand public et jetables sont refusées.
+ * Exception : les adresses du fondateur (et leurs alias « +… », utilisés pour préparer les démonstrations), plus
+ * celles listées dans SIGNUP_EMAIL_EXCEPTIONS (séparées par des virgules).
+ */
+const PERSONAL_DOMAINS = new Set([
+  // Messageries grand public internationales
+  "gmail.com", "googlemail.com", "yahoo.com", "yahoo.fr", "ymail.com", "rocketmail.com", "hotmail.com", "hotmail.fr", "outlook.com", "outlook.fr",
+  "live.com", "live.fr", "msn.com", "icloud.com", "me.com", "mac.com", "aol.com", "aol.fr", "gmx.com", "gmx.fr", "gmx.de", "gmx.net", "web.de",
+  "proton.me", "protonmail.com", "pm.me", "tutanota.com", "tuta.io", "yandex.com", "yandex.ru", "mail.ru", "mail.com", "zohomail.com",
+  // Fournisseurs d'accès français
+  "orange.fr", "wanadoo.fr", "free.fr", "sfr.fr", "neuf.fr", "club-internet.fr", "laposte.net", "bbox.fr", "numericable.fr", "aliceadsl.fr", "cegetel.net",
+  // Adresses jetables
+  "yopmail.com", "yopmail.fr", "mailinator.com", "guerrillamail.com", "10minutemail.com", "temp-mail.org", "trashmail.com", "jetable.org", "dispostable.com",
+]);
+
+const OWNER_EMAILS = ["tech.mehdi@gmail.com"];
+
+/** Adresse sans alias « +… » : tech.mehdi+axereal@gmail.com → tech.mehdi@gmail.com. */
+const baseAddress = (email: string) => {
+  const [local, domain] = email.trim().toLowerCase().split("@");
+  return `${local.split("+")[0]}@${domain}`;
+};
+
+export function isAllowedSignupEmail(email: string, exceptions = process.env.SIGNUP_EMAIL_EXCEPTIONS ?? ""): boolean {
+  const e = email.trim().toLowerCase();
+  const domain = e.split("@")[1] ?? "";
+  if (!domain) return false;
+  const allowed = new Set([...OWNER_EMAILS, ...exceptions.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean)]);
+  if (allowed.has(e) || allowed.has(baseAddress(e))) return true;
+  return !PERSONAL_DOMAINS.has(domain);
+}
+
+export const PRO_EMAIL_MESSAGE = "Merci d'utiliser votre adresse e-mail professionnelle : les adresses personnelles (Gmail, Hotmail, Orange, Free…) ne sont pas acceptées.";

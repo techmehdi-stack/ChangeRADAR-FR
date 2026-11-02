@@ -34,6 +34,10 @@ const COMMON = new Set([
 
 const tokens = (s: string) => fold(s).trim().split(" ").filter(Boolean);
 
+/** Vocabulaire sportif : un club peut porter le nom d'une entreprise (« Airbus UK », « Red Star »…). */
+// Mots sans double sens économique (« but », « beat », « goal » écartés : « beats estimates », « climate goal »).
+const SPORT = / (victory|victoire|defeat|defaite|league|ligue 1|championnat|championship|coupe de france|football|rugby|basket|win over|top six|fc|stadium|stade|derby) /;
+
 /** Nom trop courant pour être reconnu seul dans un titre (fonction pure, testée). */
 export function isAmbiguous(name: string): boolean {
   const t = tokens(name);
@@ -81,10 +85,13 @@ export function matchTitle(title: string, index: NameIndex): NameMatch[] {
       let confidence = e.via === "nom" ? 85 : e.via === "marque" ? 75 : 55;
       if (e.ambiguous) confidence = 60;
       if (contextHit) confidence = Math.min(95, confidence + 10);
-      const status: NameMatch["status"] = e.via === "groupe" || e.ambiguous ? "a_verifier" : "confirme";
+      // Contexte sportif (constaté : « Airbus make sure of victory over top-six side », un club de football) : le
+      // rapprochement est conservé mais passe « à vérifier ».
+      const sport = SPORT.test(folded);
+      const status: NameMatch["status"] = e.via === "groupe" || e.ambiguous || sport ? "a_verifier" : "confirme";
       const reason = e.via === "groupe"
         ? `Le titre cite le groupe « ${e.display} » auquel appartient le fournisseur : l'information peut concerner une autre entité du groupe.`
-        : `Le titre cite « ${e.display} »${e.via === "marque" ? " (marque ou filiale déclarée)" : ""}${contextHit ? `, avec le mot de contexte « ${contextHit} »` : ""}.`;
+        : `Le titre cite « ${e.display} »${e.via === "marque" ? " (marque ou filiale déclarée)" : ""}${contextHit ? `, avec le mot de contexte « ${contextHit} »` : ""}${sport ? " ; contexte sportif : il peut s'agir d'un club homonyme" : ""}.`;
       const m: NameMatch = { supplierId: e.supplier.id, organizationId: e.supplier.organization_id, matchedName: e.display, via: e.via, confidence, status, reason };
       const prev = best.get(e.supplier.id);
       if (!prev || prev.confidence < m.confidence) best.set(e.supplier.id, m);

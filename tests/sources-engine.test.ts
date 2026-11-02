@@ -78,3 +78,10 @@ describe("moteur de recherche par nom de fournisseur", () => {
       .toEqual([{ title: "ABC Plastics ferme une usine", url: "https://media.test/ABC%20Plastics%20ferme%20une%20usineFrench", published_at: "2026-11-01T08:15:00Z", domain: "media.test", language: "French" }]);
   });
 });
+
+describe("noms composés", () => {
+  it("« Compagnie de Saint-Gobain » est cherché en entier", () => {
+    const [e] = searchEntities([{ name: "Compagnie de Saint-Gobain", aliases: [], group_name: null, criticality: "moyenne", strategic_status: "standard" }]);
+    expect(e.name).toBe("Compagnie de Saint-Gobain");
+  });
+});

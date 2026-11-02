@@ -31,7 +31,12 @@ export function searchEntities(suppliers: SearchSupplier[]): SearchEntity[] {
       if (!key || isAmbiguous(key)) continue;
       // Forme cherchée : les mots du nom normalisé (sans forme juridique), dans leur graphie d'origine.
       const words = new Set(key.split(" "));
-      const display = raw.replace(/\([^)]*\)/g, " ").split(/\s+/).filter((w) => words.has(fold(w).trim())).join(" ");
+      // Mot composé (« Saint-Gobain ») : conservé si tous ses morceaux font partie du nom (constaté le 02/11/2026 :
+      // « Compagnie de Saint-Gobain » était cherché comme « Compagnie de »).
+      const display = raw.replace(/\([^)]*\)/g, " ").split(/\s+/).filter((w) => {
+        const parts = fold(w).trim().split(" ").filter(Boolean);
+        return parts.length > 0 && parts.every((p) => words.has(p));
+      }).join(" ");
       const prev = byKey.get(key);
       if (!prev || every < prev.intervalDays) byKey.set(key, { key, name: display || key, intervalDays: Math.min(every, prev?.intervalDays ?? every) });
     }

@@ -31,7 +31,9 @@ const PROVIDERS: Provider[] = [
     id: "newsdata",
     available: () => newsDataConfigured() && sourceAllowed("newsdata").allowed,
     maxChars: 100,
-    maxNames: 8,
+    // Les articles d'une requête sont partagés entre ses noms (offre gratuite : 10 par requête ; constaté le 02/11/2026,
+    // Airbus les prenait presque tous) : nombre de noms par requête selon la taille de page.
+    maxNames: Math.max(2, Math.floor(Number(process.env.NEWSDATA_PAGE_SIZE || 10) / 4)),
     budget: Number(process.env.NEWS_SEARCH_NEWSDATA_BUDGET ?? 20),
     gapMs: 1_500,
     query: (names) => names.map((n) => `"${n}"`).join(" OR "),

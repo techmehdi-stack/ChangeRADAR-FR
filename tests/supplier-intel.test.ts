@@ -150,3 +150,18 @@ describe("connecteur RSS", () => {
     ]);
   });
 });
+
+describe("corrections issues de la démonstration réelle (02/11/2026)", () => {
+  it("résultats : hausse positive, baisse négative ; alliance = partenariat", () => {
+    expect(analyzeTitle("Sanofi dépasse les prévisions du T3 2026 et relève ses objectifs")).toMatchObject({ type: "resultats_hausse", polarity: "positif" });
+    expect(analyzeTitle("Regeneron Q3 2026: record results")).toMatchObject({ polarity: "positif" });
+    expect(analyzeTitle("XYZ abaisse ses objectifs annuels")).toMatchObject({ type: "resultats_baisse", polarity: "negatif" });
+    expect(analyzeTitle("XYZ signs $8B alliance with ABC")).toMatchObject({ domain: "clients_contrats" });
+  });
+
+  it("homonyme sportif : conservé mais « à vérifier » ; pas de faux sens sur « but »", () => {
+    const idx = buildIndex([sup("x", "Airbus SE")]);
+    expect(matchTitle("Airbus make sure of victory over top-six side", idx)[0]).toMatchObject({ status: "a_verifier" });
+    expect(matchTitle("JetBlue's Airbus A321LR Has 24 Mint Suites, But Only Sells 23", idx)[0]).toMatchObject({ status: "confirme" });
+  });
+});

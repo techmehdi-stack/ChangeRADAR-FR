@@ -85,3 +85,21 @@ describe("noms composés", () => {
     expect(e.name).toBe("Compagnie de Saint-Gobain");
   });
 });
+
+describe("communiqués des sociétés cotées (info-financière)", () => {
+  it("nom officiel en tête du titre, dates invalides et doublons écartés", async () => {
+    const { parseDisclosures } = await import("@/lib/supplier-intel/info-financiere");
+    const now = new Date("2026-11-03T00:00:00Z");
+    const rec = (nom: string, titre: string, date: string, url: string) => ({ identificationsociete_iso_nom_soc: nom, informationdeposee_inf_tit_inf: titre, informationdeposee_inf_dat_emt: date, url_de_recuperation: url, sous_type_d_information: "Informations privilégiées" });
+    expect(parseDisclosures([
+      rec("GUERBET", "GUERBET : Point d'étape sur les discussions avec les partenaires financiers.", "2026-11-02T08:00:00+00:00", "https://fr.ftp.opendatasoft.com/a.pdf"),
+      rec("KKO INTERNATIONAL SA", "RESULTATS SEMESTRIELS 2026", "2026-11-02T09:00:00+00:00", "https://fr.ftp.opendatasoft.com/b.pdf"),
+      rec("BNP PARIBAS ARBITRAGE ISSUANCE BV", "Final terms", "5015-02-04T17:40:00+00:00", "https://fr.ftp.opendatasoft.com/c.pdf"),
+      rec("GUERBET", "doublon", "2026-11-02T08:00:00+00:00", "https://fr.ftp.opendatasoft.com/a.pdf"),
+    ], now).map((a) => a.title)).toEqual(["GUERBET : Point d'étape sur les discussions avec les partenaires financiers.", "KKO INTERNATIONAL SA : RESULTATS SEMESTRIELS 2026"]);
+  });
+
+  it("source déclarée compatible SaaS B2B", () => {
+    expect(SOURCE_BY_ID.info_financiere).toMatchObject({ commercialUse: "autorise", retention: "titre_lien" });
+  });
+});

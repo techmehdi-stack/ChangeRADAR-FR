@@ -2,6 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fold } from "@/lib/impact/text";
 import { fetchFeed } from "./rss";
+import { fetchDisclosures } from "./info-financiere";
+import { sourceAllowed } from "@/lib/sources/registry";
 import { buildIndex, matchTitle, type MatchableSupplier } from "./match";
 import { analyzeNews } from "./analyze";
 import { analyzeTitle } from "./rules";
@@ -64,6 +66,14 @@ export async function collectNewsArticles(db: SupabaseClient) {
     } catch (e) {
       errors.push(`${f.id} : ${(e as Error).message}`);
       await db.from("news_feeds").update({ last_fetched_at: new Date().toISOString(), last_status: "error", last_error: (e as Error).message.slice(0, 300) }).eq("id", f.id);
+    }
+  }
+  // Communiqués officiels des sociétés cotées (info-financiere.gouv.fr, Licence Ouverte) : 14 derniers jours.
+  if (sourceAllowed("info_financiere").allowed) {
+    try {
+      for (const d of await fetchDisclosures(14)) rows.push({ ...d, source_kind: "officiel" });
+    } catch (e) {
+      errors.push((e as Error).message);
     }
   }
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();

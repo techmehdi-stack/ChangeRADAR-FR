@@ -176,3 +176,12 @@ describe("noms communs précédés d'un article", () => {
     expect(matchTitle("Le Cercle lance une nouvelle gamme d'emballage recyclable", idx)[0]).toMatchObject({ status: "a_verifier" });
   });
 });
+
+describe("communiqués officiels : qualification", () => {
+  it("croissance et performance positives ; « reprise » n'est pas un rachat", () => {
+    expect(analyzeTitle("SANOFI : T3 2026 : croissance à deux chiffres du chiffre d'affaires")).toMatchObject({ polarity: "positif" });
+    expect(analyzeTitle("DANONE : Solide performance au troisième trimestre")).toMatchObject({ polarity: "positif" });
+    expect(analyzeTitle("SAINT-GOBAIN accélère sa croissance en Égypte avec l'ouverture d'une usine")).toMatchObject({ domain: "investissements", polarity: "positif" });
+    expect(analyzeTitle("Michelin : reprise de l'activité en Europe au troisième trimestre").domain).not.toBe("fusions_acquisitions");
+  });
+});

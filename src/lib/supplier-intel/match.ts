@@ -44,8 +44,13 @@ export function isAmbiguous(name: string): boolean {
   if (!t.length) return true;
   const distinctive = t.filter((w) => !COMMON.has(w) && !/^\d+$/.test(w));
   if (!distinctive.length) return true;
+  // Article + un seul mot (« Le Cercle », « La Forge », « Les Ateliers ») : nom commun, trop d'homonymes
+  // (constaté le 02/11/2026 : « Le Cercle » rapproché du Cercle de Bruges, club de football, et d'un bar à vin).
+  if (distinctive.length === 1 && t.length > 1 && t.every((w) => w === distinctive[0] || ARTICLES.has(w))) return true;
   return t.length === 1 && (t[0].length <= 4 || COMMON.has(t[0]));
 }
+
+const ARTICLES = new Set(["le", "la", "les", "l", "un", "une", "the", "de", "du", "des"]);
 
 type Entry = { words: string[]; supplier: MatchableSupplier; display: string; via: NameMatch["via"]; ambiguous: boolean; context: string[] };
 

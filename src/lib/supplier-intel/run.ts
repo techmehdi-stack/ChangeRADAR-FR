@@ -5,7 +5,7 @@ import { fetchFeed } from "./rss";
 import { buildIndex, matchTitle, type MatchableSupplier } from "./match";
 import { analyzeNews } from "./analyze";
 import { analyzeTitle } from "./rules";
-import { supplierRisk } from "./score";
+import { importanceOf, supplierRisk } from "./score";
 import { searchSupplierNews } from "./providers";
 import { analyzePendingWithAi } from "./ai";
 import type { Exposure } from "./score";
@@ -172,6 +172,58 @@ export async function matchSupplierNews(db: SupabaseClient, opts: { sinceDays?: 
   return { suppliers: suppliers.length, articles, matches: rows.length };
 }
 
+const SEVERITY_OF = { critique: "critique", eleve: "important", modere: "info", faible: "info" } as const;
+const POLARITY_LABEL: Record<string, string> = { positif: "positif", neutre: "neutre", negatif: "négatif", incertain: "effet incertain" };
+
+/**
+ * Concurrents, clients et partenaires suivis : rapprochement des articles des `sinceDays` derniers jours avec leur nom,
+ * qualification à 360° (domaine, sens, importance) et enregistrement dans leurs signaux. L'impact « pour vous » n'est
+ * pas calculé (pas d'exposition d'achat) : seule l'importance de l'événement est notée.
+ */
+export async function matchWatchedCompanyNews(db: SupabaseClient, opts: { sinceDays?: number; companyIds?: string[] } = {}) {
+  let q = db.from("watched_companies").select("id, organization_id, name").limit(20000);
+  if (opts.companyIds?.length) q = q.in("id", opts.companyIds);
+  const { data: companies } = await q;
+  if (!companies?.length) return { companies: 0, matches: 0 };
+  const index = buildIndex(companies.map((c) => ({ id: c.id as string, organization_id: c.organization_id as string, name: c.name as string, aliases: [], keywords: [], group_name: null, sector: null, purchase_category: null })));
+  const { data: feeds } = await db.from("news_feeds").select("name, reliability");
+  const feedReliability = new Map((feeds ?? []).map((x) => [x.name, x.reliability as number]));
+  const since = new Date(Date.now() - (opts.sinceDays ?? 7) * 86_400_000).toISOString();
+  const rows: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db.from("news_articles").select("id, title, url, source_kind, source_name, published_at").gte("published_at", since).order("id").range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    for (const a of (data ?? []) as ArticleRow[]) {
+      for (const m of matchTitle(a.title, index)) {
+        const ev = analyzeTitle(a.title);
+        const reliability = a.source_kind === "rss" ? (feedReliability.get(a.source_name) ?? 70) : (RELIABILITY[a.source_kind] ?? 60);
+        const imp = importanceOf({ severity: ev.severity, reliability, ageDays: (Date.now() - new Date(a.published_at).getTime()) / 86_400_000, coverage: 1 });
+        rows.push({
+          organization_id: m.organizationId, company_id: m.supplierId, source: "presse", source_ref: a.url, kind: ev.type,
+          severity: m.status === "a_verifier" ? "info" : SEVERITY_OF[imp.level], title: a.title,
+          detail: `${ev.label} · ${POLARITY_LABEL[ev.polarity]} · ${a.source_name}${m.status === "a_verifier" ? " · rapprochement à vérifier (homonyme possible)" : ""}`,
+          event_date: a.published_at.slice(0, 10), url: a.url,
+          event_domain: ev.domain, polarity: ev.polarity, importance: imp.score, match_status: m.status,
+        });
+      }
+    }
+    if (!data || data.length < PAGE) break;
+  }
+  // Mise à jour (et non simple ajout) : un titre déjà relevé comme « citation » reçoit sa qualification.
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await db.from("company_signals").upsert(rows.slice(i, i + 500), { onConflict: "company_id,source,source_ref" });
+    if (error) throw new Error(error.message);
+  }
+  return { companies: companies.length, matches: rows.length };
+}
+
+/** Juste après l'ajout d'une entreprise suivie (concurrent, client…) : recherche par son nom, puis rapprochement des 30 derniers jours. */
+export async function searchAndMatchWatchedNow(db: SupabaseClient, companyIds: string[]) {
+  const searched = await searchSupplierNews(db, (rows) => upsertArticles(db, rows.map((r) => ({ ...r, source_kind: "presse" }))), 45_000, undefined, companyIds);
+  const matched = await matchWatchedCompanyNews(db, { companyIds, sinceDays: 30 });
+  return { searched, ...matched };
+}
+
 /** Juste après l'ajout de fournisseurs : recherche par leur nom (requêtes groupées), puis rapprochement des 30 derniers jours. */
 export async function searchAndMatchNow(db: SupabaseClient, supplierIds: string[]) {
   const searched = supplierIds.length <= 50
@@ -186,10 +238,11 @@ export async function runSupplierIntelligence(db: SupabaseClient) {
   // Recherche par nom des fournisseurs dus (requêtes groupées, budget limité), puis rapprochement des 7 derniers jours.
   const searched = await searchSupplierNews(db, (rows) => upsertArticles(db, rows.map((r) => ({ ...r, source_kind: "presse" }))));
   const matched = await matchSupplierNews(db, { sinceDays: 7 });
+  const watched = await matchWatchedCompanyNews(db, { sinceDays: 7 });
   // Puis qualification par IA des événements nouveaux, les plus importants d'abord (budget par passage).
   const ia = await analyzePendingWithAi(db);
   if (ia.analyzed) await refreshSupplierRisk(db, [...new Set(((await db.from("supplier_news").select("supplier_id").eq("analysis_method", "ia").gte("ai_attempted_at", new Date(Date.now() - 600_000).toISOString())).data ?? []).map((r) => r.supplier_id as string))]);
   // Articles de plus de 180 jours : supprimés (les rapprochements suivent par cascade).
   await db.from("news_articles").delete().lt("published_at", new Date(Date.now() - 180 * 86_400_000).toISOString());
-  return { ...collected, recherche: searched, ...matched, ia };
+  return { ...collected, recherche: searched, ...matched, entreprises_suivies: watched, ia };
 }

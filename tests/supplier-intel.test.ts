@@ -165,3 +165,14 @@ describe("corrections issues de la démonstration réelle (02/11/2026)", () => {
     expect(matchTitle("JetBlue's Airbus A321LR Has 24 Mint Suites, But Only Sells 23", idx)[0]).toMatchObject({ status: "confirme" });
   });
 });
+
+describe("noms communs précédés d'un article", () => {
+  it("« Le Cercle » est ambigu : pas retenu sans mot de contexte", () => {
+    expect(isAmbiguous("Le Cercle")).toBe(true);
+    expect(isAmbiguous("Les Ateliers")).toBe(true);
+    expect(isAmbiguous("Le Cercle Plasturgie Lyon")).toBe(false);
+    const idx = buildIndex([sup("c", "LE CERCLE", { keywords: ["emballage"] })]);
+    expect(matchTitle("Le Cercle Bruges décroche sa première victoire de la saison", idx)).toEqual([]);
+    expect(matchTitle("Le Cercle lance une nouvelle gamme d'emballage recyclable", idx)[0]).toMatchObject({ status: "a_verifier" });
+  });
+});

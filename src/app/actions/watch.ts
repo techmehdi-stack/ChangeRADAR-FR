@@ -9,6 +9,7 @@ import { back } from "@/lib/flash";
 import { allow, TOO_MANY } from "@/lib/security/rate-limit";
 import { audit } from "@/lib/security/audit";
 import { checkWatchedCompanies } from "@/lib/watch/run";
+import { searchAndMatchWatchedNow } from "@/lib/supplier-intel/run";
 
 const P = "/concurrents";
 const MAX_WATCHED = 50;
@@ -31,12 +32,15 @@ export async function addWatchedCompany(formData: FormData) {
   await audit({ organizationId: profile.organization_id, userId: user.id, email: profile.email, action: "watch.add", targetType: "watched_company", targetId: data.id, details: { siren: parsed.data.siren, role: parsed.data.role } });
   after(async () => {
     try {
-      await checkWatchedCompanies(createAdminClient(), [data.id]);
+      const db = createAdminClient();
+      await checkWatchedCompanies(db, [data.id]);
+      // Recherche d'actualité par son nom et qualification à 360°, sans attendre la tâche du matin.
+      await searchAndMatchWatchedNow(db, [data.id]);
     } catch (e) {
       console.error("[concurrents] première vérification impossible :", (e as Error).message);
     }
   });
-  back(P, "ok", `${parsed.data.name} est suivi. Les premiers signaux (BODACC des 12 derniers mois, installations classées, presse) arrivent dans quelques instants.`);
+  back(P, "ok", `${parsed.data.name} est suivi. Les premiers signaux (BODACC des 12 derniers mois, installations classées, marchés publics, actualité) arrivent d'ici une à deux minutes : rechargez la page.`);
 }
 
 export async function setWatchedRole(id: string, formData: FormData) {

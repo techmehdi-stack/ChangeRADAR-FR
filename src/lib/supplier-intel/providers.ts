@@ -69,11 +69,21 @@ const PROVIDERS: Provider[] = [
 type SupplierRow = SearchSupplier & { news_monitored: boolean };
 
 /** Recherche des noms dus, groupés, sur les fournisseurs d'actualité disponibles ; articles enregistrés dans news_articles. */
-export async function searchSupplierNews(db: SupabaseClient, saveArticles: (rows: Array<FoundArticle & { source_name: string }>) => Promise<number>, budgetMs = 150_000, only?: string[]) {
+/** Fréquence de recherche des entreprises suivies selon leur rôle : la vôtre chaque jour, clients et concurrents chaque semaine. */
+const ROLE_PRIORITY: Record<string, Pick<SearchSupplier, "criticality" | "strategic_status">> = {
+  entreprise: { criticality: "haute", strategic_status: "strategique" },
+  client: { criticality: "moyenne", strategic_status: "important" },
+  concurrent: { criticality: "moyenne", strategic_status: "important" },
+  fournisseur: { criticality: "moyenne", strategic_status: "standard" },
+  partenaire: { criticality: "faible", strategic_status: "standard" },
+};
+
+export async function searchSupplierNews(db: SupabaseClient, saveArticles: (rows: Array<FoundArticle & { source_name: string }>) => Promise<number>, budgetMs = 150_000, only?: string[], onlyWatched?: string[]) {
   const started = Date.now();
   const suppliers: SupplierRow[] = [];
-  for (let from = 0; ; from += 1000) {
-    // `only` : recherche immédiate pour des fournisseurs qui viennent d'être ajoutés (sans attendre leur échéance).
+  // `only` / `onlyWatched` : recherche immédiate pour des fournisseurs ou des entreprises suivies qui viennent d'être ajoutés.
+  const immediate = !!(only?.length || onlyWatched?.length);
+  for (let from = 0; !onlyWatched?.length || only?.length; from += 1000) {
     let q = db.from("suppliers").select("name, aliases, group_name, criticality, strategic_status, news_monitored").eq("news_monitored", true).order("id").range(from, from + 999);
     if (only?.length) q = q.in("id", only);
     const { data, error } = await q;
@@ -81,12 +91,19 @@ export async function searchSupplierNews(db: SupabaseClient, saveArticles: (rows
     suppliers.push(...((data ?? []) as SupplierRow[]));
     if (!data || data.length < 1000) break;
   }
+  // Concurrents, clients et partenaires suivis (« Concurrents et clients ») : même moteur, fréquence selon le rôle.
+  if (!only?.length || onlyWatched?.length) {
+    let q = db.from("watched_companies").select("name, role").limit(20000);
+    if (onlyWatched?.length) q = q.in("id", onlyWatched);
+    const { data } = await q;
+    for (const w of data ?? []) suppliers.push({ name: w.name as string, aliases: [], group_name: null, news_monitored: true, ...(ROLE_PRIORITY[w.role as string] ?? ROLE_PRIORITY.partenaire) });
+  }
   const entities = searchEntities(suppliers);
   if (!entities.length) return { names: 0, due: 0, searched: 0, queries: 0, articles: 0, providers: [] as string[], errors: [] as string[] };
   const { data: state } = await db.from("news_search_state").select("name_key, last_searched_at").in("name_key", entities.map((e) => e.key));
   const last = new Map((state ?? []).map((s) => [s.name_key, s.last_searched_at as string]));
   // Ajout récent : nom jamais cherché, ou cherché il y a plus d'une heure (pas de doublon si l'on rouvre la fiche).
-  const due = only?.length ? entities.filter((e) => !last.get(e.key) || Date.now() - new Date(last.get(e.key)!).getTime() > 3_600_000) : dueEntities(entities, last);
+  const due = immediate ? entities.filter((e) => !last.get(e.key) || Date.now() - new Date(last.get(e.key)!).getTime() > 3_600_000) : dueEntities(entities, last);
 
   let pending = [...due];
   let queries = 0;

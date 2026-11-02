@@ -3,11 +3,15 @@ import { addWatchedCompany, removeWatchedCompany, setWatchedRole } from "@/app/a
 import { Badge, Button, Card, Flash, Input, PageHeader, Select } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
 import { readFlash, type Search } from "@/lib/flash";
-import { formatDate } from "@/lib/labels";
+import { EFFECTIF, formatDate } from "@/lib/labels";
+import { latestAccounts } from "@/lib/suppliers/signals";
+import { DOMAIN_LABEL, POLARITY_BADGE } from "@/lib/supplier-intel/labels";
 import { searchCandidates, type CompanyCandidate } from "@/lib/company/auto-profile";
 import type { WatchSnapshot } from "@/lib/watch/signals";
 
 export const metadata = { title: "Concurrents et clients" };
+// Recherche d'actualité lancée après la réponse lors d'un ajout : jusqu'à 2 minutes.
+export const maxDuration = 120;
 
 const ROLES = { entreprise: "Votre entreprise", concurrent: "Concurrent", client: "Client", fournisseur: "Fournisseur", partenaire: "Partenaire" } as const;
 type Role = keyof typeof ROLES;
@@ -15,18 +19,24 @@ const SOURCE: Record<string, string> = { bodacc: "BODACC", sirene: "Annuaire des
 const SEV: Record<string, { label: string; color: "red" | "amber" | "gray" }> = { critique: { label: "Critique", color: "red" }, important: { label: "Important", color: "amber" }, info: { label: "Info", color: "gray" } };
 const euros = (n: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(n / 1_000_000)} M€`;
 
-type Signal = { id: string; company_id: string; source: string; severity: string; title: string; detail: string | null; event_date: string | null; url: string | null };
+type Signal = { id: string; company_id: string; source: string; severity: string; title: string; detail: string | null; event_date: string | null; url: string | null; event_domain: string | null; polarity: string | null; importance: number | null };
 type Company = { id: string; siren: string; name: string; role: Role; snapshot: WatchSnapshot | null; last_checked_at: string | null; last_error: string | null };
 
 function SignalRow({ s, company }: { s: Signal; company?: Company }) {
   const external = s.url?.startsWith("http");
   return (
     <li className="flex gap-3 py-2.5 text-sm">
-      <Badge color={SEV[s.severity]?.color ?? "gray"}>{SEV[s.severity]?.label ?? s.severity}</Badge>
+      {s.polarity ? (
+        <span className="flex shrink-0 flex-col gap-1">
+          <Badge color={(POLARITY_BADGE[s.polarity] ?? POLARITY_BADGE.neutre).color}>{(POLARITY_BADGE[s.polarity] ?? POLARITY_BADGE.neutre).label}</Badge>
+          {s.importance != null && <Badge color={SEV[s.severity]?.color ?? "gray"}>Importance {s.importance}</Badge>}
+        </span>
+      ) : <Badge color={SEV[s.severity]?.color ?? "gray"}>{SEV[s.severity]?.label ?? s.severity}</Badge>}
       <span className="min-w-0 flex-1">
         {company && <span className="mr-1 font-semibold text-navy-900">{company.name}</span>}
         {s.url ? <a href={s.url} {...(external ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})} className="text-slate-800 underline decoration-slate-300 hover:text-brand-700">{s.title}</a> : <span className="text-slate-800">{s.title}</span>}
         {s.detail && <span className="block text-xs text-ink-muted">{s.detail}</span>}
+        {s.event_domain && <span className="block text-xs font-medium text-slate-600">{DOMAIN_LABEL[s.event_domain] ?? s.event_domain}</span>}
         <span className="block text-xs text-ink-muted">{SOURCE[s.source] ?? s.source}{s.event_date ? ` · ${formatDate(s.event_date, false)}` : ""}{company ? ` · ${ROLES[company.role]}` : ""}</span>
       </span>
     </li>
@@ -41,7 +51,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Search
   const roleFilter = one(sp.role) ?? "";
   const [{ data: companies }, { data: signals }] = await Promise.all([
     supabase.from("watched_companies").select("id, siren, name, role, snapshot, last_checked_at, last_error").order("name"),
-    supabase.from("company_signals").select("id, company_id, source, severity, title, detail, event_date, url").order("event_date", { ascending: false, nullsFirst: false }).limit(400),
+    supabase.from("company_signals").select("id, company_id, source, severity, title, detail, event_date, url, event_domain, polarity, importance").order("event_date", { ascending: false, nullsFirst: false }).limit(400),
   ]);
   const list = ((companies ?? []) as Company[]).filter((c) => !roleFilter || c.role === roleFilter);
   const byId = new Map(list.map((c) => [c.id, c]));
@@ -65,8 +75,9 @@ export default async function WatchPage({ searchParams }: { searchParams: Search
       <PageHeader title="Concurrents et clients" description="Signaux publics sur votre entreprise et celles qui comptent pour vous : procédures, comptes, dirigeants, installations, presse, textes officiels." />
       <Flash error={error ?? searchError ?? undefined} ok={ok} />
       <p className="mb-4 rounded-lg bg-slate-50 px-4 py-3 text-sm text-ink-muted">
-        Données publiques uniquement (BODACC, marchés publics remportés au BOAMP, annuaire des entreprises, Géorisques, textes officiels, presse : titres et liens).
-        Pas de réseaux sociaux ni de coupures de presse. Vérification de chaque entreprise une fois par semaine.
+        Données publiques uniquement (BODACC, marchés publics remportés au BOAMP, annuaire des entreprises, Géorisques, textes officiels) et
+        actualité cherchée par le nom de chaque entreprise (titres et liens), qualifiée comme pour vos fournisseurs : domaine, sens (positif,
+        neutre, négatif), importance. Pas de réseaux sociaux ni de coupures de presse. Vérification légale chaque semaine, actualité chaque jour ou chaque semaine selon le rôle.
       </p>
 
       {isAdmin && (
@@ -117,9 +128,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Search
           <ul className="grid gap-4 lg:grid-cols-2">
             {list.map((c) => {
               const snap = c.snapshot?.company;
-              const years = Object.keys(snap?.finances ?? {}).sort();
-              const lastYear = years.at(-1);
-              const fin = lastYear ? snap!.finances[lastYear] : null;
+              const acc = latestAccounts(snap?.finances);
               const own = feed.filter((s) => s.company_id === c.id).slice(0, 5);
               return (
                 <li key={c.id}>
@@ -129,8 +138,13 @@ export default async function WatchPage({ searchParams }: { searchParams: Search
                         <h3 className="font-semibold text-navy-900">{c.name}</h3>
                         <p className="text-xs text-ink-muted">
                           SIREN {c.siren}{snap?.siege.commune ? ` · ${snap.siege.commune}` : ""}{snap?.etat === "C" ? " · cessée" : ""}
-                          {fin?.ca != null ? ` · CA ${lastYear} : ${euros(fin.ca)}` : ""}{c.snapshot?.icpe_sites.length ? ` · ${c.snapshot.icpe_sites.length} installation(s) classée(s)` : ""}
+                          {c.snapshot?.icpe_sites.length ? ` · ${c.snapshot.icpe_sites.length} installation(s) classée(s)` : ""}
                         </p>
+                        <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                          <div><dt className="inline text-ink-muted">Chiffre d&apos;affaires </dt><dd className="inline font-medium text-navy-900">{acc?.ca != null ? `${euros(acc.ca)} (${acc.year})` : "non publié"}{acc?.caChange != null && <span className={acc.caChange < 0 ? "text-red-700" : "text-emerald-700"}>{` ${acc.caChange > 0 ? "+" : ""}${Math.round(acc.caChange * 100)} %`}</span>}</dd></div>
+                          <div><dt className="inline text-ink-muted">Résultat net </dt><dd className={`inline font-medium ${acc?.resultat_net != null && acc.resultat_net < 0 ? "text-red-700" : "text-navy-900"}`}>{acc?.resultat_net != null ? euros(acc.resultat_net) : "—"}</dd></div>
+                          <div><dt className="inline text-ink-muted">Effectif </dt><dd className="inline font-medium text-navy-900">{snap?.tranche_effectif ? (EFFECTIF[snap.tranche_effectif] ?? snap.tranche_effectif) : "—"}</dd></div>
+                        </dl>
                       </div>
                       <Badge color="blue">{ROLES[c.role]}</Badge>
                     </div>

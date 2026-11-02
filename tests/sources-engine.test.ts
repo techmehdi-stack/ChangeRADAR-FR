@@ -103,3 +103,35 @@ describe("communiqués des sociétés cotées (info-financière)", () => {
     expect(SOURCE_BY_ID.info_financiere).toMatchObject({ commercialUse: "autorise", retention: "titre_lien" });
   });
 });
+
+describe("SEC EDGAR", () => {
+  it("correspondance des noms : identique ou début du nom SEC ; nom court exigé identique", async () => {
+    const { matchCiks } = await import("@/lib/supplier-intel/edgar");
+    const t = [
+      { cik_str: 1489393, ticker: "LYB", title: "LyondellBasell Industries N.V." },
+      { cik_str: 1751788, ticker: "DOW", title: "Dow Inc." },
+      { cik_str: 1306830, ticker: "CE", title: "CELANESE CORP" },
+      { cik_str: 9999, ticker: "DOWX", title: "Dow Jones Widgets Inc" },
+    ];
+    expect([...matchCiks(t, ["LyondellBasell", "Dow Inc", "Celanese Corporation"]).keys()].sort()).toEqual([1306830, 1489393, 1751788].sort());
+    expect(matchCiks(t, ["Dow"]).has(9999)).toBe(false);
+  });
+
+  it("dépôts récents traduits : 8-K par rubrique, rapports ; le reste écarté", async () => {
+    const { parseSubmissions } = await import("@/lib/supplier-intel/edgar");
+    const recent = {
+      accessionNumber: ["0001-26-000001", "0001-26-000002", "0001-26-000003", "0001-26-000004"],
+      filingDate: ["2026-11-01", "2026-10-30", "2026-10-29", "2026-08-01"],
+      form: ["8-K", "4", "10-Q", "8-K"],
+      primaryDocument: ["a.htm", "b.xml", "c.htm", "d.htm"],
+      items: ["2.05,9.01", "", "", "2.02"],
+    };
+    const out = parseSubmissions(1489393, "LyondellBasell Industries N.V.", recent, "2026-10-19T00:00:00Z");
+    expect(out.map((a) => a.title)).toEqual([
+      "LyondellBasell Industries N.V. : événement important (8-K) : coûts de sortie ou de restructuration",
+      "LyondellBasell Industries N.V. : rapport trimestriel (10-Q)",
+    ]);
+    expect(out[0].url).toBe("https://www.sec.gov/Archives/edgar/data/1489393/000126000001/a.htm");
+    expect(SOURCE_BY_ID.sec_edgar.commercialUse).toBe("autorise");
+  });
+});

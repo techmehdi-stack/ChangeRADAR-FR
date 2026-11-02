@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fold } from "@/lib/impact/text";
 import { fetchFeed } from "./rss";
 import { fetchDisclosures } from "./info-financiere";
+import { edgarConfigured, fetchEdgarFilings } from "./edgar";
 import { sourceAllowed } from "@/lib/sources/registry";
 import { buildIndex, matchTitle, type MatchableSupplier } from "./match";
 import { analyzeNews } from "./analyze";
@@ -72,6 +73,21 @@ export async function collectNewsArticles(db: SupabaseClient) {
   if (sourceAllowed("info_financiere").allowed) {
     try {
       for (const d of await fetchDisclosures(14)) rows.push({ ...d, source_kind: "officiel" });
+    } catch (e) {
+      errors.push((e as Error).message);
+    }
+  }
+  // Dépôts officiels des sociétés cotées aux États-Unis (SEC EDGAR, domaine public) portant le nom d'un fournisseur ou
+  // d'une entreprise suivie ; adresse de contact obligatoire (SEC_CONTACT_EMAIL).
+  if (edgarConfigured() && sourceAllowed("sec_edgar").allowed) {
+    try {
+      const [{ data: sup }, { data: watched }] = await Promise.all([
+        db.from("suppliers").select("name, aliases").eq("news_monitored", true).limit(20000),
+        db.from("watched_companies").select("name").limit(20000),
+      ]);
+      const names = [...(sup ?? []).flatMap((x) => [x.name as string, ...((x.aliases as string[]) ?? [])]), ...(watched ?? []).map((x) => x.name as string)];
+      const { articles } = await fetchEdgarFilings(names, 14);
+      for (const a of articles) rows.push({ ...a, source_kind: "officiel" });
     } catch (e) {
       errors.push((e as Error).message);
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildIndex, isAmbiguous, matchTitle, type MatchableSupplier } from "@/lib/supplier-intel/match";
 import { analyzeTitle } from "@/lib/supplier-intel/rules";
-import { exposureOf, levelOf, scoreNews, supplierRisk, type Exposure } from "@/lib/supplier-intel/score";
+import { exposureOf, impactOf, importanceOf, levelOf, scoreNews, supplierRisk, type Exposure } from "@/lib/supplier-intel/score";
 import { analyzeNews, potentialImpacts } from "@/lib/supplier-intel/analyze";
 import { parseRss } from "@/lib/supplier-intel/rss";
 
@@ -45,18 +45,26 @@ describe("rapprochement des noms et homonymes", () => {
 });
 
 describe("analyse par règles", () => {
-  it("événement le plus grave du titre", () => {
-    expect(analyzeTitle("ABC Plastics placé en redressement judiciaire")).toMatchObject({ type: "procedure_collective", category: "financier", severity: 95 });
-    expect(analyzeTitle("Incendie dans l'usine de XYZ")).toMatchObject({ category: "industriel" });
-    expect(analyzeTitle("XYZ hit by ransomware attack")).toMatchObject({ type: "cyberattaque" });
-    expect(analyzeTitle("Grève et retards de livraison chez XYZ").category).toBe("logistique");
-    expect(analyzeTitle("XYZ inaugure un nouveau centre de R&D")).toMatchObject({ category: "information", severity: 10 });
-    expect(analyzeTitle("XYZ présente sa gamme au salon")).toMatchObject({ type: "mention", category: "information" });
+  it("événement le plus important du titre, avec son domaine et son sens", () => {
+    expect(analyzeTitle("ABC Plastics placé en redressement judiciaire")).toMatchObject({ type: "procedure_collective", domain: "economie_finance", polarity: "negatif", severity: 95 });
+    expect(analyzeTitle("Incendie dans l'usine de XYZ")).toMatchObject({ domain: "industrie_production", polarity: "negatif" });
+    expect(analyzeTitle("XYZ hit by ransomware attack")).toMatchObject({ type: "cyberattaque", domain: "cybersecurite" });
+    expect(analyzeTitle("Grève et retards de livraison chez XYZ").domain).toBe("transport_logistique");
+    expect(analyzeTitle("XYZ rachète son concurrent allemand")).toMatchObject({ domain: "fusions_acquisitions", polarity: "incertain" });
+  });
+
+  it("360° : événements positifs, neutres et signaux faibles conservés et qualifiés", () => {
+    expect(analyzeTitle("XYZ inaugure une nouvelle usine à Lyon")).toMatchObject({ domain: "investissements", polarity: "positif" });
+    expect(analyzeTitle("XYZ remporte un contrat avec Airbus")).toMatchObject({ domain: "clients_contrats", polarity: "positif" });
+    expect(analyzeTitle("XYZ dévoile une résine biosourcée")).toMatchObject({ domain: "technologie_innovation", polarity: "positif" });
+    expect(analyzeTitle("XYZ nomme un nouveau directeur général")).toMatchObject({ domain: "strategie_gouvernance", polarity: "neutre" });
+    expect(analyzeTitle("Polémique autour des pratiques de XYZ")).toMatchObject({ domain: "reputation", polarity: "negatif" });
+    expect(analyzeTitle("XYZ présente sa gamme")).toMatchObject({ type: "mention", domain: "autre", polarity: "neutre" });
   });
 
   it("pas de faux sens sur des mots trop courants", () => {
-    expect(analyzeTitle("L'administration fiscale simplifie les démarches").category).toBe("information");
-    expect(analyzeTitle("Chimie fine : XYZ présente ses produits").category).toBe("information");
+    expect(analyzeTitle("L'administration fiscale simplifie les démarches").domain).toBe("autre");
+    expect(analyzeTitle("Chimie fine : XYZ présente ses produits").domain).toBe("autre");
   });
 });
 
@@ -101,9 +109,30 @@ describe("analyse d'un rapprochement", () => {
     expect(r.facts[0]).toContain("presse.test a publié le 01/11/2026");
     expect(r.facts[0]).toContain("« ABC Plastics placé en redressement judiciaire »");
     expect(r.hypotheses.join(" ")).toContain("à confirmer");
-    expect(r).toMatchObject({ risk_category: "financier", match_status: "confirme", analysis_method: "regles" });
+    expect(r).toMatchObject({ risk_category: "financier", event_domain: "economie_finance", polarity: "negatif", signal: "risque", match_status: "confirme", analysis_method: "regles" });
     expect(r.impacts.approvisionnement.niveau).toBe("eleve");
-    expect(potentialImpacts("information", 1)).toMatchObject({ achats: { niveau: "aucun" }, production: { niveau: "aucun" } });
+    expect(r.level).toBe("critique");
+    expect(potentialImpacts("autre", 1)).toMatchObject({ achats: { niveau: "aucun" }, production: { niveau: "aucun" } });
+    expect(potentialImpacts("investissements", 1, "neutre").achats.niveau).toBe("aucun");
+  });
+
+  it("deux indicateurs indépendants : un événement positif peut être important sans être un risque", () => {
+    const title = "ABC Plastics inaugure une nouvelle usine de 200 salariés";
+    const [m] = matchTitle(title, buildIndex([sup("a", "ABC Plastics")]));
+    const art = { title, url: "https://exemple.test/b", source_name: "presse.test", published_at: "2026-11-01T08:00:00Z", reliability: 60 };
+    const strong = analyzeNews(art, m, EXPO, new Date("2026-11-02T08:00:00Z"), 3);
+    expect(strong).toMatchObject({ polarity: "positif", signal: "opportunite" });
+    expect(strong.importance).toBeGreaterThanOrEqual(35);
+    const weak = analyzeNews(art, m, { criticality: "faible", strategic_status: "standard", spendShare: null, soleSourceProducts: 0, lead_time_days: null }, new Date("2026-11-02T08:00:00Z"), 3);
+    expect(weak.importance).toBe(strong.importance); // l'importance ne dépend pas du client
+    expect(weak.score).toBeLessThan(strong.score); // l'impact, si
+  });
+
+  it("importance : la portée (plusieurs sources) et la récence comptent", () => {
+    const base = { severity: 60, reliability: 60 };
+    expect(importanceOf({ ...base, ageDays: 0, coverage: 3 }).score).toBeGreaterThan(importanceOf({ ...base, ageDays: 0, coverage: 1 }).score);
+    expect(importanceOf({ ...base, ageDays: 25, coverage: 1 }).score).toBeLessThan(importanceOf({ ...base, ageDays: 0, coverage: 1 }).score);
+    expect(impactOf({ importance: 90, exposure: 1, reach: 1, confidence: 100, matchStatus: "a_verifier" }).score).toBe(74);
   });
 });
 

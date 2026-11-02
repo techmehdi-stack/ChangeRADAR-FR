@@ -4,9 +4,8 @@ import { Badge, Button, ButtonLink, Card, EmptyState, Flash, Input, PageHeader, 
 import { requireProfile } from "@/lib/supabase/server";
 import { readFlash, type Search } from "@/lib/flash";
 import { formatDate } from "@/lib/labels";
-import { CATEGORY_LABEL, LEVEL_BADGE } from "@/lib/supplier-intel/labels";
+import { DOMAIN_LABEL, LEVEL_BADGE, POLARITY_BADGE } from "@/lib/supplier-intel/labels";
 import type { Level } from "@/lib/supplier-intel/score";
-import type { RiskCategory } from "@/lib/supplier-intel/rules";
 
 export const metadata = { title: "Veille fournisseurs" };
 
@@ -42,7 +41,7 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
     supabase.from("suppliers").select("id", { count: "exact", head: true }).eq("news_monitored", true),
     supabase.from("suppliers").select("id", { count: "exact", head: true }),
     supabase.from("suppliers").select("id", { count: "exact", head: true }).in("risk_level", ["eleve", "critique"]),
-    supabase.from("supplier_news").select("id, supplier_id, level, score, risk_category, created_at, match_status, suppliers(name), news_articles(title, url, source_name, published_at)").neq("user_status", "ecarte").gte("created_at", since30).order("score", { ascending: false }).limit(10),
+    supabase.from("supplier_news").select("id, supplier_id, level, score, importance, event_domain, polarity, created_at, match_status, suppliers(name), news_articles(title, url, source_name, published_at)").neq("user_status", "ecarte").gte("created_at", since30).order("importance", { ascending: false }).limit(10),
     supabase.from("supplier_news").select("id", { count: "exact", head: true }).neq("user_status", "ecarte").gte("created_at", since30),
   ]);
   const list = (rows ?? []) as Row[];
@@ -71,7 +70,8 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
 
       {!!latest?.length && (
         <Card className="mb-6">
-          <h2 className="font-semibold text-navy-900">Actualités les plus importantes (30 jours)</h2>
+          <h2 className="font-semibold text-navy-900">Événements les plus importants (30 jours)</h2>
+          <p className="text-xs text-ink-muted">Positifs comme négatifs : l&apos;importance mesure l&apos;événement, l&apos;impact mesure ce qu&apos;il peut changer pour vous.</p>
           <ul className="mt-2 divide-y divide-slate-100">
             {latest.map((n) => {
               const a = n.news_articles as unknown as { title: string; url: string; source_name: string; published_at: string };
@@ -79,11 +79,11 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
               const lv = LEVEL_BADGE[n.level as Level];
               return (
                 <li key={n.id} className="flex gap-3 py-2.5 text-sm">
-                  <Badge color={lv.color}>{lv.label} · {n.score}</Badge>
+                  <span className="flex shrink-0 flex-col gap-1"><Badge color={(POLARITY_BADGE[n.polarity] ?? POLARITY_BADGE.neutre).color}>{(POLARITY_BADGE[n.polarity] ?? POLARITY_BADGE.neutre).label}</Badge><Badge color={lv.color}>Impact {n.score}</Badge></span>
                   <span className="min-w-0 flex-1">
                     <Link href={`${P}/${n.supplier_id}`} className="font-semibold text-navy-900 hover:underline">{s?.name}</Link>{" "}
                     <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="text-slate-800 underline decoration-slate-300 hover:text-brand-700">{a.title}</a>
-                    <span className="block text-xs text-ink-muted">{CATEGORY_LABEL[n.risk_category as RiskCategory]} · {a.source_name} · {formatDate(a.published_at, false)}{n.match_status === "a_verifier" ? " · rapprochement à vérifier" : ""}</span>
+                    <span className="block text-xs text-ink-muted">{DOMAIN_LABEL[n.event_domain] ?? n.event_domain} · importance {n.importance} · {a.source_name} · {formatDate(a.published_at, false)}{n.match_status === "a_verifier" ? " · rapprochement à vérifier" : ""}</span>
                   </span>
                 </li>
               );
@@ -156,7 +156,7 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
       )}
       <p className="mt-6 text-xs text-ink-muted">
         Titres et liens seulement : lisez l&apos;article d&apos;origine. Les analyses distinguent les faits publiés des hypothèses ; un impact est toujours potentiel.
-        Analyse automatique par règles : elle ne remplace pas votre appréciation.
+        Analyse par règles, complétée par l&apos;IA lorsqu&apos;elle est activée : elle ne remplace pas votre appréciation.
       </p>
     </>
   );

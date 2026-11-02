@@ -66,3 +66,31 @@ export function supplierRisk(scores: number[]): { score: number | null; level: L
   const score = Math.max(...scores);
   return { score, level: levelOf(score) };
 }
+
+/**
+ * Deux indicateurs indépendants (fonctions pures, testées) :
+ * A. Importance de l'événement, indépendante du client : gravité ou ampleur (50), portée (15), récence (15),
+ *    fiabilité de la source (20), pondérés par la gravité (une simple mention reste faible).
+ * B. Impact potentiel pour l'entreprise cliente : importance × exposition (criticité, statut, part des achats,
+ *    fournisseur unique, délai) × conséquences opérationnelles possibles du domaine × confiance du rapprochement.
+ * Un événement positif peut être très important sans constituer un risque : le sens est porté par le « signal ».
+ */
+export function importanceOf(p: { severity: number; reliability: number; ageDays: number; coverage: number }) {
+  const s = p.severity / 100;
+  const parts = {
+    gravite: 50 * s,
+    portee: 15 * Math.min(1, 0.5 + 0.25 * Math.max(0, p.coverage - 1)),
+    recence: 15 * Math.max(0, 1 - Math.max(0, p.ageDays) / 30),
+    fiabilite: 20 * (p.reliability / 100),
+  };
+  const score = Math.max(0, Math.min(100, Math.round(Object.values(parts).reduce((a, b) => a + b, 0) * (0.4 + 0.6 * s))));
+  return { score, level: levelOf(score), detail: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v * 10) / 10])) };
+}
+
+export function impactOf(p: { importance: number; exposure: number; reach: number; confidence: number; matchStatus: "confirme" | "a_verifier" }) {
+  const factors = { exposition: 0.3 + 0.7 * p.exposure, consequences: 0.3 + 0.7 * Math.min(1, p.reach), confiance: 0.7 + 0.3 * (p.confidence / 100) };
+  let score = Math.round(p.importance * factors.exposition * factors.consequences * factors.confiance);
+  if (p.matchStatus === "a_verifier") score = Math.min(score, 74);
+  score = Math.max(0, Math.min(100, score));
+  return { score, level: levelOf(score), detail: Object.fromEntries(Object.entries(factors).map(([k, v]) => [k, Math.round(v * 100) / 100])) };
+}

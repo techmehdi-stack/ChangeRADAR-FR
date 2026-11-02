@@ -4,8 +4,10 @@ import { fold } from "@/lib/impact/text";
 import { fetchFeed } from "./rss";
 import { buildIndex, matchTitle, type MatchableSupplier } from "./match";
 import { analyzeNews } from "./analyze";
+import { analyzeTitle } from "./rules";
 import { supplierRisk } from "./score";
 import { searchSupplierNews } from "./providers";
+import { analyzePendingWithAi } from "./ai";
 import type { Exposure } from "./score";
 
 /**
@@ -112,12 +114,15 @@ async function loadExposure(db: SupabaseClient, suppliers: SupplierRow[]) {
   };
 }
 
-/** Risque des fournisseurs : score le plus élevé de leurs actualités non écartées des 60 derniers jours. */
+/**
+ * Risque des fournisseurs : impact potentiel le plus élevé de leurs événements DÉFAVORABLES ou incertains non écartés
+ * des 60 derniers jours (une actualité positive peut être importante sans constituer un risque).
+ */
 export async function refreshSupplierRisk(db: SupabaseClient, supplierIds: string[]) {
   const since = new Date(Date.now() - 60 * 86_400_000).toISOString();
   for (let i = 0; i < supplierIds.length; i += 200) {
     const ids = supplierIds.slice(i, i + 200);
-    const { data } = await db.from("supplier_news").select("supplier_id, score").in("supplier_id", ids).neq("user_status", "ecarte").gte("created_at", since).limit(20000);
+    const { data } = await db.from("supplier_news").select("supplier_id, score").in("supplier_id", ids).neq("user_status", "ecarte").in("signal", ["risque", "incertain", "les_deux"]).gte("created_at", since).limit(20000);
     for (const id of ids) {
       const r = supplierRisk((data ?? []).filter((n) => n.supplier_id === id).map((n) => n.score));
       await db.from("suppliers").update({ risk_score: r.score, risk_level: r.level, risk_updated_at: new Date().toISOString() }).eq("id", id);
@@ -139,7 +144,7 @@ export async function matchSupplierNews(db: SupabaseClient, opts: { sinceDays?: 
   const feedReliability = new Map((feeds ?? []).map((f) => [f.name, f.reliability as number]));
 
   const since = new Date(Date.now() - (opts.sinceDays ?? 3) * 86_400_000).toISOString();
-  const rows: Record<string, unknown>[] = [];
+  const found: Array<{ a: ArticleRow; m: ReturnType<typeof matchTitle>[number]; reliability: number }> = [];
   let articles = 0;
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await db.from("news_articles").select("id, title, url, source_kind, source_name, published_at").gte("published_at", since).order("id").range(from, from + PAGE - 1);
@@ -147,13 +152,17 @@ export async function matchSupplierNews(db: SupabaseClient, opts: { sinceDays?: 
     for (const a of (data ?? []) as ArticleRow[]) {
       articles += 1;
       for (const m of matchTitle(a.title, index)) {
-        const s = byId.get(m.supplierId)!;
         const reliability = a.source_kind === "rss" ? (feedReliability.get(a.source_name) ?? 70) : (RELIABILITY[a.source_kind] ?? 60);
-        rows.push({ organization_id: m.organizationId, supplier_id: m.supplierId, article_id: a.id, ...analyzeNews({ ...a, reliability }, m, exposure(s)) });
+        found.push({ a, m, reliability });
       }
     }
     if (!data || data.length < PAGE) break;
   }
+  // Portée : un même type d'événement repris par plusieurs articles pour un fournisseur gagne en importance.
+  const coverage = new Map<string, number>();
+  const keyOf = (x: (typeof found)[number]) => `${x.m.supplierId}|${analyzeTitle(x.a.title).type}`;
+  found.forEach((x) => coverage.set(keyOf(x), (coverage.get(keyOf(x)) ?? 0) + 1));
+  const rows = found.map((x) => ({ organization_id: x.m.organizationId, supplier_id: x.m.supplierId, article_id: x.a.id, ...analyzeNews({ ...x.a, reliability: x.reliability }, x.m, exposure(byId.get(x.m.supplierId)!), new Date(), coverage.get(keyOf(x)) ?? 1) }));
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await db.from("supplier_news").upsert(rows.slice(i, i + 500), { onConflict: "supplier_id,article_id", ignoreDuplicates: true });
     if (error) throw new Error(error.message);
@@ -168,7 +177,10 @@ export async function runSupplierIntelligence(db: SupabaseClient) {
   // Recherche par nom des fournisseurs dus (requêtes groupées, budget limité), puis rapprochement des 7 derniers jours.
   const searched = await searchSupplierNews(db, (rows) => upsertArticles(db, rows.map((r) => ({ ...r, source_kind: "presse" }))));
   const matched = await matchSupplierNews(db, { sinceDays: 7 });
+  // Puis qualification par IA des événements nouveaux, les plus importants d'abord (budget par passage).
+  const ia = await analyzePendingWithAi(db);
+  if (ia.analyzed) await refreshSupplierRisk(db, [...new Set(((await db.from("supplier_news").select("supplier_id").eq("analysis_method", "ia").gte("ai_attempted_at", new Date(Date.now() - 600_000).toISOString())).data ?? []).map((r) => r.supplier_id as string))]);
   // Articles de plus de 180 jours : supprimés (les rapprochements suivent par cascade).
   await db.from("news_articles").delete().lt("published_at", new Date(Date.now() - 180 * 86_400_000).toISOString());
-  return { ...collected, recherche: searched, ...matched };
+  return { ...collected, recherche: searched, ...matched, ia };
 }

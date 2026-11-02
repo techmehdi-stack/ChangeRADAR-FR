@@ -1,38 +1,74 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { setNewsMonitoring, setSupplierNewsStatus, updateSupplierNames } from "@/app/actions/supplier-intel";
-import { Badge, Button, Card, Field, Flash, Input, PageHeader, Textarea } from "@/components/ui";
+import { Badge, Button, Card, Field, Flash, Input, PageHeader, Select, Textarea } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
 import { readFlash, type Search } from "@/lib/flash";
 import { CRITICALITY, formatDate, formatEuros } from "@/lib/labels";
-import { CATEGORY_LABEL, IMPACT_LABEL, LEVEL_BADGE, NEWS_STATUS } from "@/lib/supplier-intel/labels";
+import { DOMAIN_LABEL, IMPACT_LABEL, LEVEL_BADGE, NEWS_STATUS, POLARITY_BADGE, SIGNAL_LABEL } from "@/lib/supplier-intel/labels";
 import type { Level } from "@/lib/supplier-intel/score";
-import type { RiskCategory } from "@/lib/supplier-intel/rules";
 import type { Impacts } from "@/lib/supplier-intel/analyze";
+import type { AiEvent } from "@/lib/supplier-intel/ai";
 
 export const metadata = { title: "Veille fournisseur" };
 
 type News = {
-  id: string; level: Level; score: number; risk_category: RiskCategory; event_type: string; match_status: "confirme" | "a_verifier"; matched_name: string;
-  facts: string[]; hypotheses: string[]; impacts: Impacts; recommendation: string | null; user_status: keyof typeof NEWS_STATUS; created_at: string;
-  score_detail: Record<string, unknown>; news_articles: { title: string; url: string; source_name: string; published_at: string };
+  id: string; level: Level; score: number; importance: number; importance_level: Level; event_domain: string; polarity: string; signal: string; confidence: number;
+  event_type: string; match_status: "confirme" | "a_verifier"; matched_name: string; facts: string[]; hypotheses: string[]; impacts: Impacts; recommendation: string | null;
+  context: string | null; ai_analysis: AiEvent | null; ai_model: string | null; analysis_method: "regles" | "ia"; user_status: keyof typeof NEWS_STATUS; created_at: string;
+  score_detail: { importance?: Record<string, number>; impact?: Record<string, number>; motifs_exposition?: string[] };
+  news_articles: { title: string; url: string; source_name: string; published_at: string };
 };
+
+const PERIODS = [["30", "30 jours"], ["90", "3 mois"], ["180", "6 mois"]] as const;
+const STRAT = { strategique: "Stratégique", important: "Important", standard: "Standard" } as Record<string, string>;
+const monthOf = (d: string) => new Date(d).toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "Europe/Paris" });
+
+function Detail({ title, items }: { title: string; items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-4">{items.map((x) => <li key={x}>{x}</li>)}</ul>
+    </div>
+  );
+}
 
 export default async function SupplierWatchDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Search }) {
   const { id } = await params;
   const { error, ok, sp, one } = await readFlash(searchParams);
   const { supabase, profile } = await requireProfile();
   const isAdmin = profile.role === "admin";
-  const showDiscarded = one(sp.ecartees) === "1";
   const page = `/fournisseurs/veille/${id}`;
+  const f = {
+    periode: PERIODS.some(([k]) => k === one(sp.periode)) ? (one(sp.periode) as string) : "90",
+    domaine: one(sp.domaine) ?? "",
+    importance: one(sp.importance) ?? "",
+    sens: one(sp.sens) ?? "",
+    impact: one(sp.impact) ?? "",
+    source: (one(sp.source) ?? "").slice(0, 80),
+    ecartees: one(sp.ecartees) === "1",
+  };
 
   const { data: s } = await supabase.from("suppliers").select("id, name, external_reference, siren, country, sector, purchase_category, criticality, strategic_status, annual_purchase_amount, lead_time_days, aliases, keywords, group_name, website, news_monitored, monitored, risk_score, risk_level, risk_updated_at").eq("id", id).maybeSingle();
   if (!s) notFound();
-  let q = supabase.from("supplier_news").select("id, level, score, risk_category, event_type, match_status, matched_name, facts, hypotheses, impacts, recommendation, user_status, created_at, score_detail, news_articles(title, url, source_name, published_at)").eq("supplier_id", id).order("created_at", { ascending: false }).limit(100);
-  if (!showDiscarded) q = q.neq("user_status", "ecarte");
+  let q = supabase.from("supplier_news")
+    .select("id, level, score, importance, importance_level, event_domain, polarity, signal, confidence, event_type, match_status, matched_name, facts, hypotheses, impacts, recommendation, context, ai_analysis, ai_model, analysis_method, user_status, created_at, score_detail, news_articles(title, url, source_name, published_at)")
+    .eq("supplier_id", id).order("created_at", { ascending: false }).limit(300);
+  if (!f.ecartees) q = q.neq("user_status", "ecarte");
+  if (f.domaine) q = q.eq("event_domain", f.domaine);
+  if (f.importance) q = q.eq("importance_level", f.importance);
+  if (f.sens) q = q.eq("polarity", f.sens);
+  if (f.impact) q = q.eq("level", f.impact);
   const { data } = await q;
-  const news = (data ?? []) as unknown as News[];
+  const since = Date.now() - Number(f.periode) * 86_400_000;
+  const all = ((data ?? []) as unknown as News[]).filter((n) => n.news_articles && new Date(n.news_articles.published_at).getTime() >= since);
+  const sources = [...new Set(all.map((n) => n.news_articles.source_name))].sort();
+  const news = all.filter((n) => !f.source || n.news_articles.source_name === f.source).sort((a, b) => b.news_articles.published_at.localeCompare(a.news_articles.published_at));
+  const months = [...new Set(news.map((n) => monthOf(n.news_articles.published_at)))];
   const risk = s.risk_level ? LEVEL_BADGE[s.risk_level as Level] : null;
+  const counts = { positif: 0, neutre: 0, negatif: 0, incertain: 0 } as Record<string, number>;
+  news.forEach((n) => (counts[n.polarity] = (counts[n.polarity] ?? 0) + 1));
 
   return (
     <>
@@ -50,60 +86,100 @@ export default async function SupplierWatchDetail({ params, searchParams }: { pa
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <Card>
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-semibold text-navy-900">Risque actualité</h2>
-              {risk ? <Badge color={risk.color}>{risk.label} · {s.risk_score}/100</Badge> : <span className="text-sm text-ink-muted">{s.news_monitored ? "Aucune actualité rapprochée sur 60 jours" : "Veille non activée"}</span>}
+              <h2 className="font-semibold text-navy-900">Risque fournisseur</h2>
+              {risk ? <Badge color={risk.color}>{risk.label} · {s.risk_score}/100</Badge> : <span className="text-sm text-ink-muted">{s.news_monitored ? "Aucun événement défavorable sur 60 jours" : "Veille non activée"}</span>}
+              <span className="text-xs text-ink-muted">Sur la période : {counts.positif} positif(s), {counts.neutre} neutre(s), {counts.negatif} négatif(s), {counts.incertain} incertain(s)</span>
             </div>
-            <p className="mt-1 text-xs text-ink-muted">Score le plus élevé des actualités des 60 derniers jours non écartées{ s.risk_updated_at ? ` · calculé le ${formatDate(s.risk_updated_at)}` : ""}. {s.monitored && <Link className="underline" href={`/fournisseurs/${id}`}>Voir aussi la vigilance légale et financière (BODACC)</Link>}</p>
+            <p className="mt-1 text-xs text-ink-muted">Impact potentiel le plus élevé des événements défavorables ou incertains des 60 derniers jours. Les événements positifs et neutres sont présentés mais ne comptent pas dans le risque. {s.monitored && <Link className="underline" href={`/fournisseurs/${id}`}>Vigilance légale et financière (BODACC)</Link>}</p>
           </Card>
 
-          {news.length ? news.map((n) => {
-            const lv = LEVEL_BADGE[n.level];
-            const a = n.news_articles;
-            return (
-              <Card key={n.id} className={n.user_status === "ecarte" ? "opacity-60" : ""}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge color={lv.color}>{lv.label} · {n.score}</Badge>
-                  <Badge>{CATEGORY_LABEL[n.risk_category]}</Badge>
-                  {n.match_status === "a_verifier" && <Badge color="amber">Rapprochement à vérifier</Badge>}
-                  <span className="text-xs text-ink-muted">{NEWS_STATUS[n.user_status]}</span>
-                </div>
-                <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-2 block font-medium text-navy-900 underline decoration-slate-300 hover:text-brand-700">{a.title}</a>
-                <p className="text-xs text-ink-muted">{a.source_name} · {formatDate(a.published_at, false)} · titre et lien seulement : lisez l&apos;article d&apos;origine</p>
+          <form method="get" className="flex flex-wrap gap-2 rounded-lg border border-zinc-200 bg-white p-3" aria-label="Filtres de la chronologie">
+            <Select name="periode" defaultValue={f.periode} aria-label="Période">{PERIODS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+            <Select name="domaine" defaultValue={f.domaine} aria-label="Type d'événement"><option value="">Tous les domaines</option>{Object.entries(DOMAIN_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
+            <Select name="importance" defaultValue={f.importance} aria-label="Importance"><option value="">Importance : toutes</option>{Object.entries(LEVEL_BADGE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
+            <Select name="sens" defaultValue={f.sens} aria-label="Positif, neutre ou négatif"><option value="">Sens : tous</option>{Object.entries(POLARITY_BADGE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
+            <Select name="impact" defaultValue={f.impact} aria-label="Impact potentiel"><option value="">Impact : tous</option>{Object.entries(LEVEL_BADGE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
+            <Select name="source" defaultValue={f.source} aria-label="Source"><option value="">Toutes les sources</option>{sources.map((x) => <option key={x} value={x}>{x}</option>)}</Select>
+            <label className="flex items-center gap-1.5 text-sm text-zinc-700"><input type="checkbox" name="ecartees" value="1" defaultChecked={f.ecartees} /> Écartés</label>
+            <Button type="submit" variant="secondary">Filtrer</Button>
+          </form>
 
-                <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-positive-700">Faits (source)</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-700">{n.facts.map((f) => <li key={f}>{f}</li>)}</ul>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-vigilance-700">Hypothèses (non vérifiées)</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-700">{n.hypotheses.map((h) => <li key={h}>{h}</li>)}</ul>
-                  </div>
-                </div>
-                <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Impact potentiel</p>
-                  <ul className="mt-1 grid gap-1 sm:grid-cols-3">
-                    {(["achats", "production", "approvisionnement"] as const).map((k) => (
-                      <li key={k}><span className="font-medium capitalize">{k}</span> : {IMPACT_LABEL[n.impacts[k].niveau]}<span className="block text-xs text-ink-muted">{n.impacts[k].texte}</span></li>
-                    ))}
-                  </ul>
-                  {n.recommendation && <p className="mt-2"><span className="font-medium">Action suggérée : </span>{n.recommendation}</p>}
-                  <details className="mt-2 text-xs text-ink-muted">
-                    <summary className="cursor-pointer">Détail du score</summary>
-                    <p className="mt-1">Gravité {String(n.score_detail.gravite)} / 35 · fiabilité de la source {String(n.score_detail.fiabilite)} / 15 · pertinence du rapprochement {String(n.score_detail.pertinence)} / 20 · probabilité d&apos;impact {String(n.score_detail.probabilite)} / 20 · fraîcheur {String(n.score_detail.fraicheur)} / 10, pondéré par la gravité (× {String(n.score_detail.ponderation_gravite)}).</p>
-                    {Array.isArray(n.score_detail.motifs_exposition) && <p>Exposition : {(n.score_detail.motifs_exposition as string[]).join(", ")}.</p>}
-                  </details>
-                </div>
-                <form action={setSupplierNewsStatus.bind(null, id, n.id)} className="mt-3 flex flex-wrap gap-2">
-                  {n.user_status !== "confirme" && <Button type="submit" name="status" value="confirme" variant="secondary">Confirmer</Button>}
-                  {n.user_status !== "ecarte" ? <Button type="submit" name="status" value="ecarte" variant="secondary">Écarter (sans rapport)</Button> : <Button type="submit" name="status" value="nouveau" variant="secondary">Rétablir</Button>}
-                </form>
-              </Card>
-            );
-          }) : (
-            <Card><p className="text-sm text-ink-muted">{s.news_monitored ? "Aucune actualité rapprochée pour le moment. La veille vérifie chaque jour les nouveaux articles." : "Activez la veille pour retrouver ici les actualités de ce fournisseur."}</p></Card>
+          {news.length ? months.map((m) => (
+            <section key={m} aria-label={m}>
+              <h3 className="mb-2 mt-4 text-sm font-semibold capitalize text-ink-muted">{m}</h3>
+              <ol className="space-y-3 border-l-2 border-slate-200 pl-4">
+                {news.filter((n) => monthOf(n.news_articles.published_at) === m).map((n) => {
+                  const a = n.news_articles;
+                  const pol = POLARITY_BADGE[n.polarity] ?? POLARITY_BADGE.neutre;
+                  const ai = n.ai_analysis;
+                  return (
+                    <li key={n.id}>
+                      <Card className={n.user_status === "ecarte" ? "opacity-60" : ""}>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-medium text-ink-muted">{formatDate(a.published_at, false)}</span>
+                          <Badge color={pol.color}>{pol.label}</Badge>
+                          <Badge>{DOMAIN_LABEL[n.event_domain] ?? n.event_domain}</Badge>
+                          <Badge color={LEVEL_BADGE[n.importance_level].color}>Importance {LEVEL_BADGE[n.importance_level].label.toLowerCase()} · {n.importance}</Badge>
+                          <Badge color={LEVEL_BADGE[n.level].color}>Impact pour vous {LEVEL_BADGE[n.level].label.toLowerCase()} · {n.score}</Badge>
+                          {n.match_status === "a_verifier" && <Badge color="amber">Rapprochement à vérifier</Badge>}
+                        </div>
+                        <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-2 block font-medium text-navy-900 underline decoration-slate-300 hover:text-brand-700">{a.title}</a>
+                        <p className="text-xs text-ink-muted">{a.source_name} · lire l&apos;article d&apos;origine · {SIGNAL_LABEL[n.signal] ?? n.signal} · confiance {n.confidence} % · {NEWS_STATUS[n.user_status]}</p>
+
+                        <details className="mt-2 text-sm" open={n.importance_level === "eleve" || n.importance_level === "critique" || n.level === "eleve" || n.level === "critique"}>
+                          <summary className="cursor-pointer text-sm font-medium text-brand-700">{n.analysis_method === "ia" ? "Analyse IA" : "Analyse automatique par règles"}</summary>
+                          <div className="mt-2 space-y-3 text-slate-700">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-positive-700">Description factuelle (source)</p>
+                                <ul className="mt-1 list-disc space-y-0.5 pl-4">{(ai ? [ai.evenement, ...n.facts] : n.facts).map((x) => <li key={x}>{x}</li>)}</ul>
+                              </div>
+                              <div>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-vigilance-700">Impacts potentiels (non vérifiés)</p>
+                                <ul className="mt-1 list-disc space-y-0.5 pl-4">{n.hypotheses.map((h) => <li key={h}>{h}</li>)}</ul>
+                              </div>
+                            </div>
+                            {ai && (
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                {n.context && <div className="sm:col-span-2"><p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Contexte</p><p className="mt-1">{n.context}</p></div>}
+                                <Detail title="Impacts directs possibles" items={ai.impacts_directs} />
+                                <Detail title="Impacts indirects possibles" items={ai.impacts_indirects} />
+                                <Detail title="Conséquences possibles pour l'activité" items={ai.consequences_activite} />
+                                <Detail title="Pour les achats et la supply chain" items={ai.consequences_achats_supply_chain} />
+                                <Detail title="Incertitudes" items={ai.incertitudes} />
+                                <div><p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Fiabilité de l&apos;information</p><p className="mt-1">{ai.fiabilite} : {ai.fiabilite_justification}</p></div>
+                              </div>
+                            )}
+                            <div className="rounded-lg bg-slate-50 p-3">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Impact potentiel par domaine</p>
+                              <ul className="mt-1 grid gap-1 sm:grid-cols-3">
+                                {(["achats", "production", "approvisionnement"] as const).map((k) => (
+                                  <li key={k}><span className="font-medium capitalize">{k}</span> : {IMPACT_LABEL[n.impacts[k].niveau]}</li>
+                                ))}
+                              </ul>
+                              {n.recommendation && <p className="mt-2"><span className="font-medium">Action suggérée : </span>{n.recommendation}</p>}
+                              <p className="mt-2 text-xs text-ink-muted">
+                                Importance (indépendante de votre entreprise) : {Object.entries(n.score_detail.importance ?? {}).map(([k, v]) => `${k} ${v}`).join(" · ")}.
+                                {" "}Impact pour vous : importance × {Object.entries(n.score_detail.impact ?? {}).map(([k, v]) => `${k} ${v}`).join(" × ")}.
+                                {n.score_detail.motifs_exposition?.length ? ` Exposition : ${n.score_detail.motifs_exposition.join(", ")}.` : ""}
+                                {n.ai_model ? ` Modèle : ${n.ai_model}.` : ""}
+                              </p>
+                            </div>
+                          </div>
+                        </details>
+                        <form action={setSupplierNewsStatus.bind(null, id, n.id)} className="mt-3 flex flex-wrap gap-2">
+                          {n.user_status !== "confirme" && <Button type="submit" name="status" value="confirme" variant="secondary">Confirmer</Button>}
+                          {n.user_status !== "ecarte" ? <Button type="submit" name="status" value="ecarte" variant="secondary">Écarter (sans rapport)</Button> : <Button type="submit" name="status" value="nouveau" variant="secondary">Rétablir</Button>}
+                        </form>
+                      </Card>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )) : (
+            <Card><p className="text-sm text-ink-muted">{s.news_monitored ? "Aucun événement pour ces filtres. La veille vérifie chaque jour les nouveaux articles." : "Activez la veille pour retrouver ici la chronologie des événements de ce fournisseur."}</p></Card>
           )}
-          <p className="text-xs"><Link className="text-brand-700 underline" href={showDiscarded ? page : `${page}?ecartees=1`}>{showDiscarded ? "Masquer les actualités écartées" : "Afficher aussi les actualités écartées"}</Link></p>
         </div>
 
         <div className="space-y-4">
@@ -111,7 +187,7 @@ export default async function SupplierWatchDetail({ params, searchParams }: { pa
             <h2 className="font-semibold text-navy-900">Exposition</h2>
             <dl className="mt-2 space-y-1 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-ink-muted">Criticité</dt><dd>{CRITICALITY[s.criticality as keyof typeof CRITICALITY]}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-ink-muted">Statut</dt><dd>{({ strategique: "Stratégique", important: "Important", standard: "Standard" } as Record<string, string>)[s.strategic_status] ?? s.strategic_status}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-muted">Statut</dt><dd>{STRAT[s.strategic_status] ?? s.strategic_status}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-ink-muted">Achats annuels</dt><dd>{s.annual_purchase_amount != null ? formatEuros(Number(s.annual_purchase_amount)) : "—"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-ink-muted">Délai</dt><dd>{s.lead_time_days != null ? `${s.lead_time_days} jours` : "—"}</dd></div>
             </dl>

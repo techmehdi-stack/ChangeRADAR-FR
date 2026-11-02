@@ -128,8 +128,8 @@ const STORIES = [
   },
 ];
 
-/** Vidéo de présentation (90 secondes) : fichier du site, par exemple /video/changeradar-90s.mp4 dans public/. */
-const LANDING_VIDEO = process.env.NEXT_PUBLIC_LANDING_VIDEO ?? "";
+/** Vidéo de présentation (90 secondes, sous-titrée, tournée sur la démo fictive) : fichier du site, dans public/. */
+const LANDING_VIDEO = process.env.NEXT_PUBLIC_LANDING_VIDEO ?? "/video/changeradar-90s.mp4";
 
 export default function Home() {
   return (

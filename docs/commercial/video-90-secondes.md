@@ -1,5 +1,9 @@
 # Vidéo « ChangeRadar en 90 secondes » : script de tournage
 
+Une première version **muette et sous-titrée** est déjà en ligne (`public/video/changeradar-90s.mp4`) : visite
+automatique de la démonstration fictive, filmée avec Chrome. Le script ci-dessous sert à tourner une version
+**commentée en voix off**, qui la remplacera (même nom de fichier).
+
 Enregistrement d'écran de la **démonstration publique** (bouton « Voir la démo » de la page d'accueil), commenté en
 voix off. Aucune donnée réelle de client à l'écran : l'organisation de démonstration est fictive (bandeau visible).
 

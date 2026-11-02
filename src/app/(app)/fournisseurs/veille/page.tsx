@@ -8,6 +8,8 @@ import { DOMAIN_LABEL, LEVEL_BADGE, POLARITY_BADGE } from "@/lib/supplier-intel/
 import type { Level } from "@/lib/supplier-intel/score";
 
 export const metadata = { title: "Veille fournisseurs" };
+// Première recherche d'actualité lancée après la réponse (activation de la veille) : jusqu'à 2 minutes.
+export const maxDuration = 120;
 
 const PAGE = 50;
 const P = "/fournisseurs/veille";

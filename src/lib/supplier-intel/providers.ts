@@ -69,11 +69,14 @@ const PROVIDERS: Provider[] = [
 type SupplierRow = SearchSupplier & { news_monitored: boolean };
 
 /** Recherche des noms dus, groupés, sur les fournisseurs d'actualité disponibles ; articles enregistrés dans news_articles. */
-export async function searchSupplierNews(db: SupabaseClient, saveArticles: (rows: Array<FoundArticle & { source_name: string }>) => Promise<number>, budgetMs = 150_000) {
+export async function searchSupplierNews(db: SupabaseClient, saveArticles: (rows: Array<FoundArticle & { source_name: string }>) => Promise<number>, budgetMs = 150_000, only?: string[]) {
   const started = Date.now();
   const suppliers: SupplierRow[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from("suppliers").select("name, aliases, group_name, criticality, strategic_status, news_monitored").eq("news_monitored", true).order("id").range(from, from + 999);
+    // `only` : recherche immédiate pour des fournisseurs qui viennent d'être ajoutés (sans attendre leur échéance).
+    let q = db.from("suppliers").select("name, aliases, group_name, criticality, strategic_status, news_monitored").eq("news_monitored", true).order("id").range(from, from + 999);
+    if (only?.length) q = q.in("id", only);
+    const { data, error } = await q;
     if (error) throw new Error(error.message);
     suppliers.push(...((data ?? []) as SupplierRow[]));
     if (!data || data.length < 1000) break;
@@ -81,7 +84,9 @@ export async function searchSupplierNews(db: SupabaseClient, saveArticles: (rows
   const entities = searchEntities(suppliers);
   if (!entities.length) return { names: 0, due: 0, searched: 0, queries: 0, articles: 0, providers: [] as string[], errors: [] as string[] };
   const { data: state } = await db.from("news_search_state").select("name_key, last_searched_at").in("name_key", entities.map((e) => e.key));
-  const due = dueEntities(entities, new Map((state ?? []).map((s) => [s.name_key, s.last_searched_at as string])));
+  const last = new Map((state ?? []).map((s) => [s.name_key, s.last_searched_at as string]));
+  // Ajout récent : nom jamais cherché, ou cherché il y a plus d'une heure (pas de doublon si l'on rouvre la fiche).
+  const due = only?.length ? entities.filter((e) => !last.get(e.key) || Date.now() - new Date(last.get(e.key)!).getTime() > 3_600_000) : dueEntities(entities, last);
 
   let pending = [...due];
   let queries = 0;

@@ -9,6 +9,8 @@ import type { CompanySearchResult } from "@/lib/suppliers/types";
 import { allow, TOO_MANY } from "@/lib/security/rate-limit";
 
 export const metadata = { title: "Ajouter un fournisseur à la veille" };
+// Première recherche d'actualité lancée après la réponse (activation de la veille) : jusqu'à 2 minutes.
+export const maxDuration = 120;
 
 function Options({ q }: { q: string }) {
   return (

@@ -172,6 +172,15 @@ export async function matchSupplierNews(db: SupabaseClient, opts: { sinceDays?: 
   return { suppliers: suppliers.length, articles, matches: rows.length };
 }
 
+/** Juste après l'ajout de fournisseurs : recherche par leur nom (requêtes groupées), puis rapprochement des 30 derniers jours. */
+export async function searchAndMatchNow(db: SupabaseClient, supplierIds: string[]) {
+  const searched = supplierIds.length <= 50
+    ? await searchSupplierNews(db, (rows) => upsertArticles(db, rows.map((r) => ({ ...r, source_kind: "presse" }))), 45_000, supplierIds)
+    : null; // import massif : les recherches suivent l'échéancier quotidien, par ordre d'importance
+  const matched = await matchSupplierNews(db, { supplierIds, sinceDays: 30 });
+  return { searched, ...matched };
+}
+
 export async function runSupplierIntelligence(db: SupabaseClient) {
   const collected = await collectNewsArticles(db);
   // Recherche par nom des fournisseurs dus (requêtes groupées, budget limité), puis rapprochement des 7 derniers jours.

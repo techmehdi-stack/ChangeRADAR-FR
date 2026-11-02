@@ -11,6 +11,8 @@ import type { Impacts } from "@/lib/supplier-intel/analyze";
 import type { AiEvent } from "@/lib/supplier-intel/ai";
 
 export const metadata = { title: "Veille fournisseur" };
+// Première recherche d'actualité lancée après la réponse (activation de la veille) : jusqu'à 2 minutes.
+export const maxDuration = 120;
 
 type News = {
   id: string; level: Level; score: number; importance: number; importance_level: Level; event_domain: string; polarity: string; signal: string; confidence: number;
@@ -93,15 +95,17 @@ export default async function SupplierWatchDetail({ params, searchParams }: { pa
             <p className="mt-1 text-xs text-ink-muted">Impact potentiel le plus élevé des événements défavorables ou incertains des 60 derniers jours. Les événements positifs et neutres sont présentés mais ne comptent pas dans le risque. {s.monitored && <Link className="underline" href={`/fournisseurs/${id}`}>Vigilance légale et financière (BODACC)</Link>}</p>
           </Card>
 
-          <form method="get" className="flex flex-wrap gap-2 rounded-lg border border-zinc-200 bg-white p-3" aria-label="Filtres de la chronologie">
+          <form method="get" className="grid gap-2 rounded-lg border border-zinc-200 bg-white p-3 sm:grid-cols-3" aria-label="Filtres de la chronologie">
             <Select name="periode" defaultValue={f.periode} aria-label="Période">{PERIODS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
             <Select name="domaine" defaultValue={f.domaine} aria-label="Type d'événement"><option value="">Tous les domaines</option>{Object.entries(DOMAIN_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
             <Select name="importance" defaultValue={f.importance} aria-label="Importance"><option value="">Importance : toutes</option>{Object.entries(LEVEL_BADGE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
             <Select name="sens" defaultValue={f.sens} aria-label="Positif, neutre ou négatif"><option value="">Sens : tous</option>{Object.entries(POLARITY_BADGE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
             <Select name="impact" defaultValue={f.impact} aria-label="Impact potentiel"><option value="">Impact : tous</option>{Object.entries(LEVEL_BADGE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
             <Select name="source" defaultValue={f.source} aria-label="Source"><option value="">Toutes les sources</option>{sources.map((x) => <option key={x} value={x}>{x}</option>)}</Select>
-            <label className="flex items-center gap-1.5 text-sm text-zinc-700"><input type="checkbox" name="ecartees" value="1" defaultChecked={f.ecartees} /> Écartés</label>
-            <Button type="submit" variant="secondary">Filtrer</Button>
+            <div className="flex items-center justify-between gap-2 sm:col-span-3">
+              <label className="flex items-center gap-1.5 text-sm text-zinc-700"><input type="checkbox" name="ecartees" value="1" defaultChecked={f.ecartees} /> Afficher les événements écartés</label>
+              <Button type="submit" variant="secondary">Filtrer</Button>
+            </div>
           </form>
 
           {news.length ? months.map((m) => (
@@ -178,7 +182,7 @@ export default async function SupplierWatchDetail({ params, searchParams }: { pa
               </ol>
             </section>
           )) : (
-            <Card><p className="text-sm text-ink-muted">{s.news_monitored ? "Aucun événement pour ces filtres. La veille vérifie chaque jour les nouveaux articles." : "Activez la veille pour retrouver ici la chronologie des événements de ce fournisseur."}</p></Card>
+            <Card><p className="text-sm text-ink-muted">{s.news_monitored ? "Aucun événement pour ces filtres. Après l'activation, la première recherche prend une à deux minutes ; ensuite, la veille cherche chaque matin. L'offre d'actualité actuelle ne remonte que les articles des derniers jours : la chronologie s'enrichit au fil du temps." : "Activez la veille pour retrouver ici la chronologie des événements de ce fournisseur."}</p></Card>
           )}
         </div>
 

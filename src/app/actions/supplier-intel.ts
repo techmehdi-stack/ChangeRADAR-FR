@@ -8,17 +8,16 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { back } from "@/lib/flash";
 import { allow, TOO_MANY } from "@/lib/security/rate-limit";
 import { audit } from "@/lib/security/audit";
-import { matchSupplierNews, refreshSupplierRisk } from "@/lib/supplier-intel/run";
+import { refreshSupplierRisk, searchAndMatchNow } from "@/lib/supplier-intel/run";
 
 const LIST = "/fournisseurs/veille";
 const uuid = z.string().uuid();
-/** Actualités des 30 derniers jours rapprochées juste après l'activation, sans attendre la tâche planifiée. */
-const BACKFILL_DAYS = 30;
+/** Juste après l'activation : recherche par nom et rapprochement des 30 derniers jours, sans attendre la tâche planifiée. */
 
 const backfill = (supplierIds: string[]) =>
   after(async () => {
     try {
-      await matchSupplierNews(createAdminClient(), { supplierIds, sinceDays: BACKFILL_DAYS });
+      await searchAndMatchNow(createAdminClient(), supplierIds);
     } catch (e) {
       console.error("[veille fournisseurs] rapprochement initial impossible :", (e as Error).message);
     }
@@ -32,7 +31,7 @@ export async function setNewsMonitoring(id: string, on: boolean, back_to: string
   await audit({ organizationId: profile.organization_id, userId: profile.id, email: profile.email, action: on ? "supplier_news.on" : "supplier_news.off", targetType: "supplier", targetId: id });
   if (on) backfill([id]);
   revalidatePath(LIST);
-  back(back_to, "ok", on ? "Veille activée : les actualités des 30 derniers jours apparaissent dans quelques instants." : "Veille désactivée.");
+  back(back_to, "ok", on ? "Veille activée : première recherche d'actualité en cours, résultats dans une à deux minutes (rechargez la page)." : "Veille désactivée.");
 }
 
 /** Activation groupée : tous, stratégiques et importants, ou criticité haute ; ou désactivation de tous. */
@@ -93,7 +92,7 @@ export async function addSupplierToWatch(formData: FormData) {
   }
   await audit({ organizationId: profile.organization_id, userId: profile.id, email: profile.email, action: "supplier_news.add", targetType: "supplier", targetId: id, details: { name: d.name, siren: d.siren } });
   backfill([id!]);
-  back(`${LIST}/${id}`, "ok", existing ? "Ce fournisseur était déjà dans votre référentiel : sa veille est activée." : "Fournisseur ajouté et veille activée : les actualités des 30 derniers jours arrivent dans quelques instants.");
+  back(`${LIST}/${id}`, "ok", existing ? "Ce fournisseur était déjà dans votre référentiel : sa veille est activée." : "Fournisseur ajouté et veille activée : première recherche d'actualité en cours, résultats dans une à deux minutes (rechargez la page). Ensuite, recherche automatique chaque matin.");
 }
 
 const listField = z.string().max(2000).transform((v) => [...new Set(v.split(/[;\n]+/).map((x) => x.trim().slice(0, 80)).filter(Boolean))].slice(0, 20));

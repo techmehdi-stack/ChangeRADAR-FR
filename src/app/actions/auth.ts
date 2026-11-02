@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { assertWritable, createClient } from "@/lib/supabase/server";
 import { back } from "@/lib/flash";
 import { safeRedirectPath } from "@/lib/security/redirect";
 import { allow, allowByIp, TOO_MANY } from "@/lib/security/rate-limit";
@@ -73,6 +73,7 @@ export async function signOut() {
 
 /** Déconnecte toutes les sessions de l'utilisateur (en cas de doute sur un appareil perdu ou volé). */
 export async function signOutEverywhere() {
+  await assertWritable();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (user) await audit({ organizationId: null, userId: user.id, email: user.email, action: "auth.logout_all" });
@@ -95,6 +96,7 @@ export async function updatePassword(formData: FormData) {
   const pwd = passwordSchema.safeParse(formData.get("password"));
   if (!pwd.success) back("/nouveau-mot-de-passe", "erreur", pwd.error.issues[0].message);
   if (formData.get("password") !== formData.get("confirm")) back("/nouveau-mot-de-passe", "erreur", "Les deux mots de passe ne correspondent pas.");
+  await assertWritable();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/connexion");

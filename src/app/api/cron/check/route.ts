@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isCronAuthorized } from "@/lib/security/cron-auth";
 import { TASKS } from "@/lib/pipeline/tasks";
+import { recordTaskRun } from "@/lib/freshness-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -16,10 +17,13 @@ export async function GET(request: Request) {
   // Le résumé hebdomadaire part au premier passage du lundi (une fois par semaine ISO, voir lib/digest).
   const names = ["maintenance", "sources", "fournisseurs", "radar", "retards", ...(new Date().getUTCDay() === 1 ? (["resume"] as const) : [])] as const;
   for (const name of names) {
+    const started = Date.now();
     try {
       out[name] = await TASKS[name].run();
+      await recordTaskRun(name, true, Date.now() - started);
     } catch (e) {
       failed = true;
+      await recordTaskRun(name, false, Date.now() - started);
       console.error(`[cron ${name}]`, e);
       out[name] = { error: (e as Error).message };
     }

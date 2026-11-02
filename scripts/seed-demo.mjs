@@ -8,13 +8,20 @@
 // Profils : `npm run seed:demo` (métallurgie) ou `npm run seed:demo:plasturgie`. Les deux coexistent (comptes distincts).
 // Local par défaut. Sur un environnement distant (préproduction), exiger DEMO_ALLOW_REMOTE=1 et un
 // DEMO_PASSWORD d'au moins 12 caractères.
+//
+// Démonstration PUBLIQUE (bouton « Voir la démo » de la page d'accueil, production comprise) : DEMO_PUBLIC=1,
+// DEMO_EMAIL et DEMO_PASSWORD (12 caractères minimum). Le compte est en lecture seule (aucune modification possible,
+// ni dans l'application ni en base), membre et non administrateur, sans aucun e-mail. Reporter ensuite les mêmes
+// valeurs dans DEMO_PUBLIC_EMAIL et DEMO_PUBLIC_PASSWORD (Vercel). Relancer le script remet la démo à zéro.
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) throw new Error("Renseignez NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY dans .env.local");
 const local = /127\.0\.0\.1|localhost/.test(url);
-if (!local && process.env.DEMO_ALLOW_REMOTE !== "1") throw new Error("Supabase distant : ajoutez DEMO_ALLOW_REMOTE=1 (jamais en production).");
+const publicDemo = process.env.DEMO_PUBLIC === "1";
+if (publicDemo && !process.env.DEMO_EMAIL) throw new Error("Démonstration publique : DEMO_EMAIL est obligatoire.");
+if (!local && process.env.DEMO_ALLOW_REMOTE !== "1" && !publicDemo) throw new Error("Supabase distant : ajoutez DEMO_ALLOW_REMOTE=1 (jamais en production) ou DEMO_PUBLIC=1 (démonstration publique en lecture seule).");
 if (!local && (process.env.DEMO_PASSWORD ?? "").length < 12) throw new Error("Supabase distant : DEMO_PASSWORD (12 caractères minimum) est obligatoire.");
 
 // Achats, articles et stocks : [référence, désignation, catégorie, origine, fournisseur, prix, unité, criticité, site, disponible, sécurité, conso/mois, délai]
@@ -120,7 +127,13 @@ if (oldProfile) {
 }
 // Démonstration : abonnement actif (pas de fin d'essai pendant une présentation).
 const O = must(await db.from("organizations").insert({ ...P.org, country: "FR", is_demo: true, subscription_status: "actif", trial_ends_at: null }).select("id").single(), "organisation").id;
-must(await db.from("profiles").insert({ id: user.id, organization_id: O, email: EMAIL, role: "admin", ...P.user }), "profil");
+must(await db.from("profiles").insert({
+  id: user.id, organization_id: O, email: EMAIL, ...P.user,
+  // Démonstration publique : lecture seule, aucun e-mail (adresse partagée, souvent fictive).
+  ...(publicDemo
+    ? { role: "member", read_only: true, notification_preferences: { email_alerts: false, weekly_digest: false, immediate_alerts: false, min_severity: "critique" } }
+    : { role: "admin" }),
+}), "profil");
 
 // 3. Sites
 const sites = must(await db.from("industrial_sites").insert(P.sites.map(([name, city, activity], i) => ({

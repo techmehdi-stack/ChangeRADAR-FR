@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Logo } from "@/components/logo";
+import { demoConfigured } from "@/lib/public-demo";
 import { HeroVisual } from "@/components/landing/hero-visual";
 import { LogisticsScene } from "@/components/landing/illustrations";
 import {
@@ -99,6 +100,37 @@ const MARKET_CARDS = [
   { title: "Obligations selon votre taille", icon: <IconScale />, chip: "bg-emerald-50 text-emerald-700", text: "Les obligations qui s'appliquent à partir de 11, 50 ou 250 salariés et selon votre activité, chacune avec son texte de référence.", source: "Code du travail, code de l'environnement, Légifrance" },
 ];
 
+/**
+ * Trois exemples concrets, signalés comme illustratifs : entreprises fictives, mais textes et mécanismes réels (le
+ * règlement sur les câbles en acier est un vrai texte d'octobre 2026, les prix viennent des indices officiels).
+ */
+const STORIES = [
+  {
+    who: "PME de mécanique, 80 salariés",
+    title: "Anticiper une mesure antidumping sur l'acier",
+    before: "Un fournisseur turc livre 40 % de ses câbles en acier.",
+    signal: "29 octobre 2026 : l'Union européenne soumet à enregistrement les importations de câbles en acier d'Inde, de Thaïlande et de Turquie, première étape avant des droits antidumping.",
+    after: "Le texte remonte en tête du tableau de bord, rattaché au fournisseur et à la famille d'achat. L'acheteur sécurise trois mois de stock et consulte un second fournisseur avant toute hausse.",
+  },
+  {
+    who: "Plasturgiste, 150 salariés",
+    title: "Renégocier au bon moment",
+    before: "Le PVC représente près de la moitié de ses achats de matières.",
+    signal: "L'indice officiel du prix du PVC baisse nettement sur trois mois, alors que le contrat fournisseur est indexé sur un trimestre plus ancien.",
+    after: "La variation apparaît sur la page des prix et dans le résumé du lundi. La direction des achats ouvre la renégociation avec un chiffre officiel à l'appui.",
+  },
+  {
+    who: "Fabricant d'équipements, 220 salariés",
+    title: "Réagir le jour même à un incident fournisseur",
+    before: "Un fournisseur de pièces forgées est critique : pas de second fournisseur qualifié.",
+    signal: "La presse annonce un arrêt de production sur un site du groupe, puis une procédure collective est publiée au BODACC pour une filiale.",
+    after: "Alerte immédiate par e-mail, score de risque relevé, action « vérifier les livraisons des 6 prochaines semaines » assignée à l'acheteur, avec échéance.",
+  },
+];
+
+/** Vidéo de présentation (90 secondes) : fichier du site, par exemple /video/changeradar-90s.mp4 dans public/. */
+const LANDING_VIDEO = process.env.NEXT_PUBLIC_LANDING_VIDEO ?? "";
+
 export default function Home() {
   return (
     <div className="min-h-screen bg-white text-zinc-900">
@@ -112,6 +144,7 @@ export default function Home() {
               <a href="#themes" className="hover:text-white">Réglementation</a>
               <a href="#fournisseurs" className="hover:text-white">Fournisseurs</a>
               <a href="#marches" className="hover:text-white">Matières et marchés</a>
+              <a href="#exemples" className="hover:text-white">Exemples</a>
               <a href="#tarifs" className="hover:text-white">Tarifs</a>
               <a href="#faq" className="hover:text-white">FAQ</a>
             </nav>
@@ -139,11 +172,19 @@ export default function Home() {
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500">
                 Essai gratuit 30 jours <IconArrow width={16} height={16} />
               </Link>
-              <Link href={DEMO} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-                <IconPlay width={17} height={17} /> Demander une démonstration
-              </Link>
+              {demoConfigured() ? (
+                <form action="/demo" method="post">
+                  <button type="submit" className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+                    <IconPlay width={17} height={17} /> Voir la démo, sans inscription
+                  </button>
+                </form>
+              ) : (
+                <Link href={DEMO} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+                  <IconPlay width={17} height={17} /> Demander une démonstration
+                </Link>
+              )}
             </div>
-            <p className="mt-4 text-sm text-white/55">30 jours gratuits · Sans carte bancaire · Sans engagement</p>
+            <p className="mt-4 text-sm text-white/55">30 jours gratuits · Sans carte bancaire · Sans engagement{demoConfigured() ? " · Démo en un clic, données fictives" : ""}</p>
 
             <dl className="mt-10 grid max-w-xl grid-cols-1 gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
               {[
@@ -368,6 +409,42 @@ export default function Home() {
                 </ul>
               </article>
             ))}
+          </div>
+        </section>
+
+        {/* ================= Exemples concrets (et vidéo) ================= */}
+        <section id="exemples" className="scroll-mt-20 bg-[#f4f7fc] py-20 lg:py-28">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <SectionTitle eyebrow="Exemples concrets" title="Ce que ChangeRadar change, en trois situations" />
+            <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-ink-muted">
+              Exemples illustratifs : les entreprises sont fictives ; les textes, les indices de prix et les sources sont ceux que ChangeRadar suit réellement.
+            </p>
+            {/^\/[A-Za-z0-9/_.-]+\.(mp4|webm)$/.test(LANDING_VIDEO) && (
+              <figure className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-navy-950 shadow-sm">
+                <video src={LANDING_VIDEO} controls preload="metadata" className="aspect-video w-full" aria-label="ChangeRadar en 90 secondes" />
+                <figcaption className="bg-white px-4 py-2 text-center text-xs text-ink-muted">ChangeRadar en 90 secondes</figcaption>
+              </figure>
+            )}
+            <div className="mt-10 grid gap-5 lg:grid-cols-3">
+              {STORIES.map((s) => (
+                <article key={s.title} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">{s.who} <span className="font-normal normal-case text-ink-muted">· exemple fictif</span></p>
+                  <h3 className="mt-2 text-lg font-semibold text-navy-900">{s.title}</h3>
+                  <dl className="mt-4 space-y-3 text-sm">
+                    <div><dt className="font-medium text-navy-900">La situation</dt><dd className="text-ink-muted">{s.before}</dd></div>
+                    <div><dt className="font-medium text-navy-900">Le signal</dt><dd className="text-ink-muted">{s.signal}</dd></div>
+                    <div><dt className="font-medium text-navy-900">Avec ChangeRadar</dt><dd className="text-ink-muted">{s.after}</dd></div>
+                  </dl>
+                </article>
+              ))}
+            </div>
+            {demoConfigured() && (
+              <form action="/demo" method="post" className="mt-10 text-center">
+                <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">
+                  <IconPlay width={17} height={17} /> Voir ces écrans dans la démo, sans inscription
+                </button>
+              </form>
+            )}
           </div>
         </section>
 

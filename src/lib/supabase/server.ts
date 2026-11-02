@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
 import { hardenCookie } from "@/lib/security/cookies";
@@ -29,7 +29,9 @@ export type Profile = {
   full_name: string | null;
   job_function: string | null;
   role: "admin" | "member";
-  notification_preferences: { email_alerts: boolean; weekly_digest?: boolean; min_severity: "info" | "important" | "critique" };
+  /** Compte de démonstration publique : consultation seulement. */
+  read_only?: boolean;
+  notification_preferences: { email_alerts: boolean; weekly_digest?: boolean; immediate_alerts?: boolean; min_severity: "info" | "important" | "critique" };
 };
 
 /**
@@ -44,6 +46,7 @@ export async function requireProfile(options: { allowInactive?: boolean } = {}) 
   if (!user) redirect("/connexion");
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>();
   if (!profile) redirect("/onboarding");
+  if (profile.read_only) await blockReadOnlyAction();
   const { data: org } = await supabase.from("organizations").select("subscription_status, trial_ends_at").eq("id", profile.organization_id).single();
   const subscription = subscriptionState(org?.subscription_status, org?.trial_ends_at);
   if (!subscription.active && !options.allowInactive) redirect("/abonnement");
@@ -54,4 +57,33 @@ export async function requireAdmin(options: { allowInactive?: boolean } = {}) {
   const ctx = await requireProfile(options);
   if (ctx.profile.role !== "admin") redirect("/tableau-de-bord?erreur=admin");
   return ctx;
+}
+
+export const READ_ONLY_MESSAGE = "Démonstration en lecture seule : créez votre compte d'essai gratuit pour ajouter vos fournisseurs et vos données.";
+
+/**
+ * Démonstration publique : toute action (formulaire, bouton) est refusée avec un message clair et un retour sur la
+ * page d'origine ; la consultation reste libre. Les requêtes d'action portent l'en-tête « next-action ».
+ * La base refuse aussi toute écriture de ce compte (politiques restrictives), même hors de l'application.
+ */
+async function blockReadOnlyAction(): Promise<void> {
+  const h = await headers();
+  // Action envoyée par le navigateur (en-tête « next-action ») ou formulaire classique avant le chargement du JavaScript
+  // (POST encodé, identifiant de l'action dans le corps) ; l'affichage d'une page ne porte jamais ni l'un ni l'autre.
+  if (!h.get("next-action") && !/multipart\/form-data|x-www-form-urlencoded/.test(h.get("content-type") ?? "")) return;
+  let path = "/tableau-de-bord";
+  try {
+    const ref = h.get("referer");
+    if (ref) path = new URL(ref).pathname;
+  } catch {}
+  redirect(`${path}?erreur=${encodeURIComponent(READ_ONLY_MESSAGE)}`);
+}
+
+/** Pour les actions qui n'appellent pas requireProfile (mot de passe, déconnexion de tous les appareils, onboarding). */
+export async function assertWritable() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  const { data } = await supabase.from("profiles").select("read_only").eq("id", user.id).maybeSingle();
+  if (data?.read_only) await blockReadOnlyAction();
 }

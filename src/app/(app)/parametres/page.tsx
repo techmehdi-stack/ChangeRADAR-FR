@@ -62,6 +62,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
               <input type="checkbox" name="weekly_digest" defaultChecked={prefs.weekly_digest !== false} className="mt-1" />
               <span>Recevoir le résumé du lundi<span className="block text-xs text-zinc-500">Un seul e-mail par semaine : ce qui est à traiter, puis à surveiller. Aucun envoi s&apos;il n&apos;y a rien de nouveau.</span></span>
             </label>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="immediate_alerts" defaultChecked={prefs.immediate_alerts !== false} className="mt-1" />
+              <span>Recevoir les alertes immédiates<span className="block text-xs text-zinc-500">Le jour même, pour les seuls événements d&apos;importance critique : incident ou difficulté chez un fournisseur, concurrent ou client, texte officiel qui vous concerne directement.</span></span>
+            </label>
             <Button type="submit">Enregistrer</Button>
           </form>
           <div className="mt-6 space-y-3 border-t border-zinc-100 pt-4">

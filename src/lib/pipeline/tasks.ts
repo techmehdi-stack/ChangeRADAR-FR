@@ -13,6 +13,16 @@ import { collectPress } from "@/lib/press/store";
 import { collectPatents } from "@/lib/patents/store";
 import { checkWatchedCompanies } from "@/lib/watch/run";
 import { runSupplierIntelligence } from "@/lib/supplier-intel/run";
+import { runImmediateAlerts } from "@/lib/immediate-alerts";
+
+/** Alertes immédiates après une collecte ; une erreur d'envoi n'échoue pas la collecte. */
+async function alertsAfter<T extends object>(result: T): Promise<T & { alertes: unknown }> {
+  try {
+    return { ...result, alertes: await runImmediateAlerts(createAdminClient()) };
+  } catch (e) {
+    return { ...result, alertes: { error: (e as Error).message } };
+  }
+}
 
 /**
  * Tâches planifiées, appelables séparément (workflows n8n) ou ensemble (`/api/cron/check`).
@@ -30,7 +40,7 @@ export const TASKS = {
       } catch (e) {
         prices = { error: (e as Error).message };
       }
-      return { collections, prices };
+      return alertsAfter({ collections, prices });
     },
   },
   sources: { label: "Vérification des sources suivies (détection de changements, alertes)", run: async () => { const r = await runDueChecks(); return { checked: r.length, results: r }; } },
@@ -45,7 +55,7 @@ export const TASKS = {
       } catch (e) {
         watched = { error: (e as Error).message };
       }
-      return { checked: r.length, results: r, watched };
+      return alertsAfter({ checked: r.length, results: r, watched });
     },
   },
   retards: { label: "Notifications des actions en retard", run: () => notifyOverdueActions(createAdminClient()) },
@@ -74,7 +84,7 @@ export const TASKS = {
   presse: { label: "Presse et communiqués (GDELT, Commission européenne, EIA)", run: () => collectPress(createAdminClient()) },
   // Une fois par semaine (Office européen des brevets : compte gratuit, quota de 4 Go par semaine).
   // Après la presse : rapprochement des nouveaux articles avec les fournisseurs surveillés (aucun appel externe par fournisseur).
-  veille: { label: "Veille fournisseurs : actualités rapprochées du référentiel, analyse et score de risque", run: () => runSupplierIntelligence(createAdminClient()) },
+  veille: { label: "Veille fournisseurs : actualités rapprochées du référentiel, analyse et score de risque", run: async () => alertsAfter(await runSupplierIntelligence(createAdminClient())) },
   brevets: { label: "Brevets récents sur les matières (Office européen des brevets)", run: () => collectPatents(createAdminClient()) },
 } as const;
 

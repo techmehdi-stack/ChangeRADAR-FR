@@ -7,6 +7,7 @@ import {
 } from "@/components/landing/icons";
 import { requireProfile } from "@/lib/supabase/server";
 import { isAssistantConnected } from "@/lib/assistant/engine";
+import { Freshness } from "@/components/freshness";
 
 function initials(name: string | null, email: string) {
   const src = (name ?? "").trim() || email.split("@")[0];
@@ -17,12 +18,13 @@ function initials(name: string | null, email: string) {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Le cadre reste affiché après l'essai (page Abonnement) ; chaque page applique elle-même le blocage.
   const { supabase, profile, subscription } = await requireProfile({ allowInactive: true });
-  const [{ data: org }, { count: newAlerts }, { count: openActions }, { count: watched }, { count: unread }] = await Promise.all([
+  const [{ data: org }, { count: newAlerts }, { count: openActions }, { count: watched }, { count: unread }, { data: taskRuns }] = await Promise.all([
     supabase.from("organizations").select("name, is_demo").single(),
     supabase.from("alerts").select("id", { count: "exact", head: true }).eq("status", "nouveau"),
     supabase.from("action_plans").select("id", { count: "exact", head: true }).in("status", ["a_traiter", "en_cours", "en_attente"]),
     supabase.from("suppliers").select("id", { count: "exact", head: true }).eq("vigilance", "alerte").eq("monitored", true),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    supabase.from("task_runs").select("task, finished_at, ok"),
   ]);
   const i = { width: 18, height: 18 };
 
@@ -134,9 +136,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div role="note" className="border-b border-vigilance-100 bg-vigilance-50 px-4 py-2 text-center text-sm text-vigilance-700 sm:px-6">
             <strong>Organisation de démonstration.</strong> Fournisseurs, articles, stocks, achats et actions sont <strong>fictifs</strong>.
             Les événements du Radar sont de vrais textes officiels (Journal officiel, EUR-Lex, conventions collectives, BOFiP).
+            {profile.read_only && (
+              <form action="/demo" method="post" className="mt-1.5 flex flex-wrap items-center justify-center gap-2">
+                <span>Démonstration en <strong>lecture seule</strong> : naviguez librement.</span>
+                <input type="hidden" name="action" value="quitter" />
+                <button type="submit" className="rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white hover:bg-brand-500">Créer mon compte d&apos;essai gratuit</button>
+              </form>
+            )}
           </div>
         )}
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><Freshness runs={taskRuns ?? []} />{children}</main>
         <footer className="mx-auto max-w-7xl px-4 pb-8 text-xs text-zinc-500 sm:px-6">
           Synthèses informatives, à vérifier dans les textes officiels ; ChangeRadar ne constitue pas un conseil juridique.
           {" · "}<Link href="/mentions-legales" className="hover:underline">Mentions légales</Link>

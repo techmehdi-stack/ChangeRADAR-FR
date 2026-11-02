@@ -4,7 +4,7 @@ import { Logo } from "@/components/logo";
 import { HeroVisual } from "@/components/landing/hero-visual";
 import { LogisticsScene } from "@/components/landing/illustrations";
 import {
-  IconArrow, IconCheck, IconClock, IconDoc, IconNetwork, IconEuro, IconLeaf, IconPlay, IconRadio, IconScale, IconShield, IconTruck, IconUsers, IconX,
+  IconArrow, IconBuilding, IconChart, IconCheck, IconClock, IconDoc, IconNetwork, IconEuro, IconLeaf, IconPlay, IconRadio, IconScale, IconShield, IconTruck, IconUsers, IconX,
 } from "@/components/landing/icons";
 
 export const metadata: Metadata = {
@@ -83,6 +83,14 @@ const USE_CASES = [
   { who: "Achats et exploitation", situation: "Le prix d'une matière ou une mesure antidumping vous touche", steps: ["Prix de vos matières et événements qui peuvent les faire bouger", "Actualité de vos fournisseurs, avec un score de risque et l'impact potentiel", "Vigilance financière des fournisseurs (BODACC)"] },
 ];
 
+/** Vue d'ensemble de la page : les quatre angles de la veille. */
+const PILLARS = [
+  { title: "Réglementation", href: "#themes", icon: <IconScale />, chip: "bg-brand-50 text-brand-700", text: "Journal officiel, conventions collectives, textes européens : seulement ce qui s'applique à vous, expliqué." },
+  { title: "Fournisseurs", href: "#fournisseurs", icon: <IconBuilding />, chip: "bg-emerald-50 text-emerald-700", text: "Tout événement public sur vos fournisseurs : risques, opportunités et signaux faibles, notés selon votre exposition." },
+  { title: "Matières et marchés", href: "#marches", icon: <IconChart />, chip: "bg-amber-50 text-amber-700", text: "Prix officiels de plus de 70 matières, événements qui les font bouger, brevets récents." },
+  { title: "Concurrents et presse", href: "#marches", icon: <IconRadio />, chip: "bg-sky-50 text-sky-700", text: "Concurrents et clients, marchés publics remportés, presse de votre secteur et géopolitique." },
+];
+
 /** Au-delà de la réglementation : les modules qui distinguent ChangeRadar (veille marché, concurrents, obligations). */
 const MARKET_CARDS = [
   { title: "Prix des matières premières", icon: <IconEuro />, chip: "bg-amber-50 text-amber-700", text: "Métaux, plastiques, énergie, papier, bois, céréales : plus de 70 indices officiels, avec les variations sur 3 et 12 mois et les événements qui peuvent les faire bouger (droits de douane, sanctions, mer Noire, OPEP). Avec les brevets récents sur vos matières, pour suivre l'innovation.", source: "INSEE, Commission européenne, office statistique allemand, Office européen des brevets" },
@@ -100,20 +108,17 @@ export default function Home() {
         <header className="sticky top-0 z-30 border-b border-white/5 bg-navy-900/90 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <Link href="/" aria-label="ChangeRadar, accueil"><Logo tone="light" /></Link>
-            <nav aria-label="Navigation de la page" className="hidden items-center gap-8 text-sm text-white/75 md:flex">
-              <a href="#themes" className="hover:text-white">Thèmes</a>
-              <a href="#profil" className="hover:text-white">Votre profil</a>
-              <a href="#fournisseurs" className="hover:text-white">Veille fournisseurs</a>
+            <nav aria-label="Navigation de la page" className="hidden items-center gap-7 whitespace-nowrap text-sm text-white/75 lg:flex">
+              <a href="#themes" className="hover:text-white">Réglementation</a>
+              <a href="#fournisseurs" className="hover:text-white">Fournisseurs</a>
               <a href="#marches" className="hover:text-white">Matières et marchés</a>
-              <a href="#demarrage" className="hover:text-white">Mise en route</a>
-              <a href="#cas-usage" className="hover:text-white">Cas d&apos;usage</a>
               <a href="#tarifs" className="hover:text-white">Tarifs</a>
               <a href="#faq" className="hover:text-white">FAQ</a>
             </nav>
             <div className="flex items-center gap-2">
-              <Link href="/connexion" className="hidden rounded-lg px-3 py-2 text-sm font-medium text-white/85 hover:text-white lg:inline-flex">Se connecter</Link>
-              <Link href={DEMO} className="hidden rounded-lg border border-white/25 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Demander une démo</Link>
-              <Link href={SIGNUP} className="inline-flex rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">Essai gratuit</Link>
+              <Link href="/connexion" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-white/85 hover:text-white xl:inline-flex">Se connecter</Link>
+              <Link href={DEMO} className="hidden whitespace-nowrap rounded-lg border border-white/25 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Demander une démo</Link>
+              <Link href={SIGNUP} className="inline-flex whitespace-nowrap rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">Essai gratuit</Link>
             </div>
           </div>
         </header>
@@ -121,7 +126,7 @@ export default function Home() {
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-14">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-brand-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Veille réglementaire et marché · industrie, transport, BTP
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Réglementation · fournisseurs · matières · presse — industrie, transport, BTP
             </p>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.3rem]">
               Anticipez les changements qui impactent votre <span className="text-brand-400">entreprise</span>
@@ -143,7 +148,7 @@ export default function Home() {
             <dl className="mt-10 grid max-w-xl grid-cols-1 gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
               {[
                 [<IconRadio key="i" width={22} height={22} />, "Chaque jour", "textes officiels, prix des matières et presse mis à jour"],
-                [<IconShield key="i" width={22} height={22} />, "6 thèmes", "travail, fiscalité, environnement, transport, achats, juridique"],
+                [<IconShield key="i" width={22} height={22} />, "360°", "réglementation, fournisseurs, matières premières, presse et concurrents"],
                 [<IconClock key="i" width={22} height={22} />, "30 jours", "d'essai gratuit, sans carte bancaire"],
               ].map(([icon, v, l], i) => (
                 <div key={i} className="flex items-start gap-3">
@@ -163,18 +168,38 @@ export default function Home() {
           <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
             <p id="sources-title" className="text-center text-sm text-zinc-500">Des sources officielles, collectées et triées chaque jour</p>
             <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-center sm:grid-cols-4 lg:grid-cols-8">
-              {["Journal officiel", "EUR-Lex", "BOFiP", "BODACC", "Sirene", "Géorisques", "BOAMP", "INSEE"].map((n) => (
+              {["Journal officiel", "EUR-Lex", "BODACC", "Sirene", "BOAMP", "INSEE", "Office européen des brevets", "Presse sous licence"].map((n) => (
                 <li key={n} className="text-[15px] font-semibold text-zinc-400">{n}</li>
               ))}
             </ul>
-            <p className="mt-5 text-center text-xs text-zinc-400">ChangeRadar n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs.</p>
+            <p className="mt-5 text-center text-xs text-zinc-400">ChangeRadar n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs. <Link href="/sources-donnees" className="underline hover:text-zinc-600">Toutes les sources et leurs licences</Link></p>
+          </div>
+        </section>
+
+        {/* ================= Vue d'ensemble : 4 piliers ================= */}
+        <section aria-labelledby="piliers-title" className="bg-[#f4f7fc] py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <h2 id="piliers-title" className="text-center text-2xl font-semibold tracking-tight text-navy-900 sm:text-3xl">Une seule veille, quatre angles</h2>
+            <p className="mx-auto mt-3 max-w-2xl text-center text-zinc-600">Tout ce qui peut changer vos obligations, vos coûts et vos approvisionnements, rapproché de votre entreprise.</p>
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PILLARS.map((p) => (
+                <li key={p.title}>
+                  <a href={p.href} className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-brand-300 hover:shadow-md">
+                    <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${p.chip}`}>{p.icon}</span>
+                    <span className="mt-3 font-semibold text-navy-900">{p.title}</span>
+                    <span className="mt-1 flex-1 text-sm leading-6 text-ink-muted">{p.text}</span>
+                    <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-700">En savoir plus <IconArrow width={14} height={14} /></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
         {/* ================= Six thèmes ================= */}
         <section id="themes" className="scroll-mt-20 bg-white py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <SectionTitle eyebrow="Six thèmes de veille" title="Toute la réglementation qui touche une PME industrielle" intro="Vous choisissez les thèmes suivis. Chaque texte publié est classé automatiquement, preuve à l'appui." />
+            <SectionTitle eyebrow="Réglementation · six thèmes" title="Toute la réglementation qui touche une PME industrielle" intro="Vous choisissez les thèmes suivis. Chaque texte publié est classé automatiquement, preuve à l'appui." />
             <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {THEME_CARDS.map((t) => (
                 <li key={t.title} className="rounded-2xl border border-slate-200 bg-white p-6">

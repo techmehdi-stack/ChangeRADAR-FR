@@ -74,7 +74,7 @@ export default async function SupplierWatchDetail({ params, searchParams }: { pa
 
   return (
     <>
-      <p className="mb-2 text-sm"><Link className="text-brand-700" href="/fournisseurs/veille">← Veille fournisseurs</Link></p>
+      <p className="mb-2 text-sm"><Link className="text-brand-700" href="/fournisseurs/veille">← Actualité des fournisseurs</Link></p>
       <PageHeader
         title={s.name}
         description={[s.external_reference, s.siren ? `SIREN ${s.siren}` : null, s.purchase_category, s.country].filter(Boolean).join(" · ")}

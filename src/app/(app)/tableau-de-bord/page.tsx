@@ -10,8 +10,9 @@ import { ACTION_STATUS, isOverdue } from "@/lib/impact/labels";
 import { GettingStarted } from "@/components/getting-started";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { deadlineLabel, loadPriorities, type Priorities, type PriorityItem } from "@/lib/priorities";
+import { BRIEFING_KIND, loadBriefing, type BriefingItem } from "@/lib/briefing";
 
-export const metadata = { title: "Tableau de bord" };
+export const metadata = { title: "Mon briefing" };
 
 function Kpi({ icon, tone, label, value, hint, href }: { icon: ReactNode; tone: string; label: string; value: number; hint?: string; href: string }) {
   return (
@@ -51,7 +52,7 @@ function PrioritiesPanel({ p, discarded, analysed, pending }: { p: Priorities; d
     <section aria-labelledby="a-traiter" className="mb-6 grid gap-6 lg:grid-cols-3">
       <Card className="lg:col-span-2">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="a-traiter" className="font-semibold text-navy-900">À traiter maintenant</h2>
+          <h2 id="a-traiter" className="font-semibold text-navy-900">Réglementation : à traiter maintenant</h2>
           <Link href="/radar" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:underline">Tout le Radar <IconArrow width={14} height={14} /></Link>
         </div>
         <p className="text-xs text-ink-muted">Textes élevés ou critiques qui vous concernent directement, du plus urgent au moins urgent.</p>
@@ -75,6 +76,40 @@ function PrioritiesPanel({ p, discarded, analysed, pending }: { p: Priorities; d
   );
 }
 
+function BriefingCard({ items, considered }: { items: BriefingItem[]; considered: number }) {
+  return (
+    <Card className="mb-6">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold text-navy-900">L&apos;essentiel de la semaine</h2>
+        <span className="text-xs text-ink-muted">Réglementation, fournisseurs, concurrents et clients, prix des matières</span>
+      </div>
+      {items.length ? (
+        <ol className="mt-2 divide-y divide-slate-100">
+          {items.map((i) => (
+            <li key={`${i.kind}-${i.href}-${i.title}`}>
+              <Link href={i.href} className="-mx-2 flex gap-3 rounded-lg px-2 py-3 hover:bg-slate-50">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white ${i.score >= 75 ? "bg-risk-500" : i.score >= 60 ? "bg-vigilance-500" : "bg-brand-600"}`} title={`Importance ${i.score}/100`}>{i.score}</span>
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="mb-0.5 flex flex-wrap items-center gap-2">
+                    <Badge color={BRIEFING_KIND[i.kind].color}>{BRIEFING_KIND[i.kind].label}</Badge>
+                    {i.date && <span className="text-xs text-ink-muted">{formatDate(i.date, false)}</span>}
+                  </span>
+                  <span className="line-clamp-2 font-medium text-navy-900">{i.title}</span>
+                  {i.detail && <span className="mt-0.5 line-clamp-1 block text-xs text-ink-muted">{i.detail}</span>}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-3 rounded-lg bg-positive-50 px-3 py-3 text-sm text-positive-700">
+          Rien d&apos;important cette semaine{considered ? ` parmi ${considered} élément${considered > 1 ? "s" : ""} examiné${considered > 1 ? "s" : ""}` : ""}. Suivez vos fournisseurs, concurrents et matières pour enrichir ce briefing.
+        </p>
+      )}
+    </Card>
+  );
+}
+
 export default async function DashboardPage({ searchParams }: { searchParams: Search }) {
   const { error, ok } = await readFlash(searchParams);
   const { supabase, profile } = await requireProfile();
@@ -92,6 +127,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   const { data: orgRow } = await supabase.from("organizations").select("siren, public_profile").single();
   // Espace créé depuis le nom de l'entreprise : analyse initiale lancée en arrière-plan, pas encore terminée.
   const pending = (analysed.count ?? 0) === 0 || (!!orgRow?.siren && !orgRow.public_profile?.initial_analysis_at);
+  const briefing = await loadBriefing(supabase, priorities);
   const exposedSuppliers = new Set((exposedRows.data ?? []).map((r) => r.entity_id)).size;
 
   const [activeSources, newAlerts, toReview, alerts, runs, suppliers, actions, nodes, recentAlertDates] = await Promise.all([
@@ -119,10 +155,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
       <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-navy-900 sm:text-3xl">Bonjour{firstName ? ` ${firstName}` : ""}</h1>
-          <p className="mt-1 text-sm text-zinc-600">D&apos;abord ce qui demande votre attention, puis le reste de votre veille.</p>
+          <p className="mt-1 text-sm text-zinc-600">Votre briefing : l&apos;essentiel de la semaine, tous modules confondus, puis le détail de votre veille.</p>
         </div>
         <ButtonLink href="/reporting" variant="secondary">Rapport du mois</ButtonLink>
       </div>
+
+      <BriefingCard items={briefing.items} considered={briefing.considered} />
 
       {pending && (
         <Card className="mb-6">

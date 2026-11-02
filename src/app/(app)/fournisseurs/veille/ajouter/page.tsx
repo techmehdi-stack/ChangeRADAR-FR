@@ -47,7 +47,7 @@ export default async function AddToWatchPage({ searchParams }: { searchParams: S
 
   return (
     <>
-      <p className="mb-2 text-sm"><Link className="text-brand-700" href="/fournisseurs/veille">← Veille fournisseurs</Link></p>
+      <p className="mb-2 text-sm"><Link className="text-brand-700" href="/fournisseurs/veille">← Actualité des fournisseurs</Link></p>
       <PageHeader title="Ajouter un fournisseur à la veille" description="Tapez le nom du fournisseur et suivez-le en un clic, toutes entités confondues. Rattacher une entité française (SIREN) reste possible pour ses comptes et le BODACC. Pour des centaines de fournisseurs, préférez l'import Excel ou CSV." />
       <Flash error={error ?? searchError ?? undefined} ok={ok} />
 

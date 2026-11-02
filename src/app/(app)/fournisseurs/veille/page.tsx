@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/labels";
 import { DOMAIN_LABEL, LEVEL_BADGE, POLARITY_BADGE } from "@/lib/supplier-intel/labels";
 import type { Level } from "@/lib/supplier-intel/score";
 
-export const metadata = { title: "Veille fournisseurs" };
+export const metadata = { title: "Actualité des fournisseurs" };
 // Première recherche d'actualité lancée après la réponse (activation de la veille) : jusqu'à 2 minutes.
 export const maxDuration = 120;
 
@@ -53,7 +53,7 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
   return (
     <>
       <PageHeader
-        title="Veille fournisseurs"
+        title="Actualité des fournisseurs"
         description="Actualités qui peuvent affecter vos fournisseurs, rapprochées automatiquement de votre référentiel, avec le risque et l'impact potentiel pour vos achats."
         actions={isAdmin && <ButtonLink href="/fournisseurs/veille/ajouter">Ajouter un fournisseur</ButtonLink>}
       />

@@ -164,3 +164,22 @@ describe("ajout d'un fournisseur : entités de l'annuaire", () => {
     expect(ranked.map((x) => x.siren)).toEqual(["4", "6", "1", "5", "3", "2"]);
   });
 });
+
+describe("stratégie bouche-trou : GDELT en complément de NewsData.io", async () => {
+  const { complementNames, gdeltDays, namesWithoutHits } = await import("@/lib/supplier-intel/search");
+  const e = (key: string) => ({ key, name: key, intervalDays: 1 });
+  const due = [e("vallourec"), e("legrand"), e("safran")];
+  it("juste après un ajout : tous les noms, sur 30 jours (historique)", () => {
+    expect(complementNames(due, [], new Set(), true).map((x) => x.key)).toEqual(["vallourec", "legrand", "safran"]);
+    expect(gdeltDays(true)).toBe(30);
+  });
+  it("la nuit : seulement les noms non cherchés ou sans résultat, sur 7 jours, sans doublon", () => {
+    expect(complementNames(due, [e("safran")], new Set(["legrand", "safran"]), false).map((x) => x.key)).toEqual(["legrand", "safran"]);
+    expect(complementNames(due, [], new Set(), false)).toEqual([]);
+    expect(gdeltDays(false)).toBe(7);
+  });
+  it("une requête groupée peut ne rien ramener sur l'un des noms", () => {
+    const titles = ["Un plan de sauvegarde de l'emploi engagé chez Vallourec à Aulnoye-Aymeries", "Vallourec : résultats du trimestre"];
+    expect(namesWithoutHits(["vallourec", "legrand"], titles)).toEqual(["legrand"]);
+  });
+});

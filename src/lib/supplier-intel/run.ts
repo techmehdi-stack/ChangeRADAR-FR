@@ -243,11 +243,28 @@ export async function matchWatchedCompanyNews(db: SupabaseClient, opts: { sinceD
   return { companies: companies.length, matches: rows.length };
 }
 
+/**
+ * Dépôts officiels SEC des 14 derniers jours pour des noms qui viennent d'être ajoutés, sans attendre la collecte de
+ * nuit (la fiche se remplit dès l'ajout). Les communiqués AMF, eux, sont collectés pour toutes les sociétés cotées.
+ */
+async function officialFilingsNow(db: SupabaseClient, names: string[]) {
+  if (!names.length || !edgarConfigured() || !sourceAllowed("sec_edgar").allowed) return 0;
+  try {
+    const { articles } = await fetchEdgarFilings(names, 14, 10);
+    return await upsertArticles(db, articles.map((a) => ({ ...a, source_kind: "officiel" })));
+  } catch (e) {
+    console.error("[veille] SEC EDGAR à l'ajout :", (e as Error).message);
+    return 0;
+  }
+}
+
 /** Juste après l'ajout d'une entreprise suivie (concurrent, client…) : recherche par son nom, puis rapprochement des 30 derniers jours. */
 export async function searchAndMatchWatchedNow(db: SupabaseClient, companyIds: string[]) {
   const searched = await searchSupplierNews(db, (rows) => upsertArticles(db, rows.map((r) => ({ ...r, source_kind: "presse" }))), 45_000, undefined, companyIds);
+  const { data: companies } = await db.from("watched_companies").select("name").in("id", companyIds);
+  const official = await officialFilingsNow(db, (companies ?? []).map((c) => c.name as string));
   const matched = await matchWatchedCompanyNews(db, { companyIds, sinceDays: 30 });
-  return { searched, ...matched };
+  return { searched, official, ...matched };
 }
 
 /** Juste après l'ajout de fournisseurs : recherche par leur nom (requêtes groupées), puis rapprochement des 30 derniers jours. */
@@ -255,8 +272,13 @@ export async function searchAndMatchNow(db: SupabaseClient, supplierIds: string[
   const searched = supplierIds.length <= 50
     ? await searchSupplierNews(db, (rows) => upsertArticles(db, rows.map((r) => ({ ...r, source_kind: "presse" }))), 45_000, supplierIds)
     : null; // import massif : les recherches suivent l'échéancier quotidien, par ordre d'importance
+  let official = 0;
+  if (supplierIds.length <= 50) {
+    const { data: sup } = await db.from("suppliers").select("name, aliases").in("id", supplierIds);
+    official = await officialFilingsNow(db, (sup ?? []).flatMap((x) => [x.name as string, ...((x.aliases as string[]) ?? [])]));
+  }
   const matched = await matchSupplierNews(db, { supplierIds, sinceDays: 30 });
-  return { searched, ...matched };
+  return { searched, official, ...matched };
 }
 
 export async function runSupplierIntelligence(db: SupabaseClient) {

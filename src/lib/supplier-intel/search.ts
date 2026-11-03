@@ -45,6 +45,30 @@ export function searchEntities(suppliers: SearchSupplier[]): SearchEntity[] {
 }
 
 /** Noms à chercher maintenant : jamais cherchés d'abord, puis les plus en retard sur leur fréquence. */
+/**
+ * Noms confiés à GDELT, en complément de NewsData.io (fonction pure, testée) — « bouche-trou » :
+ * - juste après un ajout : tous les noms, car GDELT remonte l'historique (30 jours) que l'offre gratuite de NewsData.io
+ *   (48 heures) ne donne pas ;
+ * - la nuit : les noms que NewsData.io n'a pas pu chercher (quota, erreur) et ceux pour lesquels il n'a rien trouvé.
+ * Sans doublon, dans l'ordre des noms dus (les plus importants d'abord).
+ */
+export function complementNames(due: SearchEntity[], pending: SearchEntity[], emptyKeys: Set<string>, immediate: boolean): SearchEntity[] {
+  const keep = new Set(immediate ? due.map((e) => e.key) : [...pending.map((e) => e.key), ...emptyKeys]);
+  return due.filter((e) => keep.has(e.key));
+}
+
+/**
+ * Noms d'une requête groupée qu'aucun titre trouvé ne cite (fonction pure, testée) : une requête « A OR B » peut
+ * ramener 10 articles sur A et aucun sur B ; B reste alors à compléter par GDELT.
+ */
+export function namesWithoutHits(keys: string[], titles: string[]): string[] {
+  const folded = titles.map((t) => ` ${fold(t)} `);
+  return keys.filter((k) => !folded.some((t) => t.includes(` ${k} `)));
+}
+
+/** Profondeur de recherche GDELT : 30 jours juste après un ajout (historique), 7 jours la nuit. */
+export const gdeltDays = (immediate: boolean) => (immediate ? 30 : 7);
+
 export function dueEntities(entities: SearchEntity[], last: Map<string, string>, now = new Date()): SearchEntity[] {
   const lateness = (e: SearchEntity) => {
     const at = last.get(e.key);

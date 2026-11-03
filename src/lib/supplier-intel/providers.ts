@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sourceAllowed } from "@/lib/sources/registry";
 import { NewsDataRateLimited, fetchNewsData, newsDataConfigured } from "@/lib/press/newsdata";
 import { searchName } from "@/lib/watch/signals";
-import { GDELT_MAX_NAMES_CHARS, dueEntities, gdeltNamesQuery, groupNames, parseGdeltArticles, searchEntities, type FoundArticle, type SearchSupplier } from "./search";
+import { GDELT_MAX_NAMES_CHARS, complementNames, dueEntities, gdeltDays, namesWithoutHits, gdeltNamesQuery, groupNames, parseGdeltArticles, searchEntities, type FoundArticle, type SearchSupplier } from "./search";
 
 /**
  * Fournisseurs d'actualité interchangeables pour la recherche par nom de fournisseur. Chacun déclare sa longueur
@@ -18,7 +18,7 @@ type Provider = {
   maxNames: number;
   budget: number;
   gapMs: number;
-  search: (names: string[]) => Promise<FoundArticle[]>;
+  search: (names: string[], days: number) => Promise<FoundArticle[]>;
   query: (names: string[]) => string;
 };
 
@@ -55,8 +55,8 @@ const PROVIDERS: Provider[] = [
     budget: Number(process.env.NEWS_SEARCH_GDELT_BUDGET ?? 4),
     gapMs: 12_000,
     query: gdeltNamesQuery,
-    search: async (names) => {
-      const params = new URLSearchParams({ query: gdeltNamesQuery(names), mode: "artlist", maxrecords: "100", format: "json", timespan: "7d", sort: "datedesc" });
+    search: async (names, days) => {
+      const params = new URLSearchParams({ query: gdeltNamesQuery(names), mode: "artlist", maxrecords: "100", format: "json", timespan: `${days}d`, sort: "datedesc" });
       const res = await fetch(`${GDELT_URL}?${params}`, { headers: { "User-Agent": "ChangeRadar/1.0 (veille fournisseurs)" }, signal: AbortSignal.timeout(60_000), cache: "no-store" });
       if (res.status === 429) throw new RateLimited("GDELT : trop de requêtes");
       if (!res.ok) throw new Error(`GDELT : HTTP ${res.status}`);
@@ -110,23 +110,28 @@ export async function searchSupplierNews(db: SupabaseClient, saveArticles: (rows
   let articles = 0;
   const used: string[] = [];
   const errors: string[] = [];
+  // Noms pour lesquels NewsData.io n'a rien trouvé : GDELT les reprend (stratégie « bouche-trou »).
+  const empty = new Set<string>();
   for (const p of PROVIDERS) {
-    if (!pending.length || Date.now() - started > budgetMs) break;
+    if (Date.now() - started > budgetMs) break;
     if (!p.available()) continue;
+    const pool = p.id === "gdelt" ? complementNames(due, pending, empty, immediate) : pending;
+    if (!pool.length) continue;
     used.push(p.id);
-    const groups = groupNames(pending.map((e) => e.name), p.maxChars, p.maxNames).slice(0, p.budget);
+    const groups = groupNames(pool.map((e) => e.name), p.maxChars, p.maxNames).slice(0, p.budget);
     const searchedKeys = new Set<string>();
     for (const names of groups) {
       if (Date.now() - started > budgetMs) break;
       const q = p.query(names).slice(0, 600);
       try {
-        const found = await p.search(names);
+        const found = await p.search(names, gdeltDays(immediate));
         articles += await saveArticles(found.map((f) => ({ ...f, source_name: f.domain ?? (p.id === "gdelt" ? "presse (GDELT)" : "presse") })));
         queries += 1;
         await db.from("news_search_log").insert({ provider: p.id, names: names.length, query: q, articles: found.length, status: "ok" });
         const now = new Date().toISOString();
         const keys = names.map((n) => searchName(n)).filter((k): k is string => !!k);
         keys.forEach((k) => searchedKeys.add(k));
+        if (p.id === "newsdata") namesWithoutHits(keys, found.map((a) => a.title)).forEach((k) => empty.add(k));
         await db.from("news_search_state").upsert(keys.map((k) => ({ name_key: k, last_searched_at: now, last_provider: p.id, last_status: "ok", last_results: found.length, last_error: null })));
       } catch (e) {
         const quota = e instanceof RateLimited;

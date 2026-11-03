@@ -185,3 +185,28 @@ describe("communiqués officiels : qualification", () => {
     expect(analyzeTitle("Michelin : reprise de l'activité en Europe au troisième trimestre").domain).not.toBe("fusions_acquisitions");
   });
 });
+
+describe("vue d'ensemble : une ligne par histoire", async () => {
+  const { groupSameStory, withoutLeadingName } = await import("@/lib/supplier-intel/story");
+  const it_ = (id: string, supplier: string, type: string, day: string) => ({ id, supplier_id: supplier, event_type: type, published_at: `${day}T08:00:00Z` });
+  it("regroupe le même événement d'un fournisseur le même jour, pas les simples mentions", () => {
+    const out = groupSameStory([it_("1", "s", "sinistre", "2026-11-02"), it_("2", "s", "sinistre", "2026-11-02"), it_("3", "s", "fermeture_site", "2026-11-02"), it_("4", "s", "sinistre", "2026-11-02"), it_("5", "s", "mention", "2026-11-02"), it_("6", "s", "mention", "2026-11-02"), it_("7", "t", "sinistre", "2026-11-02")]);
+    expect(out.map((x) => `${x.id}+${x.others}`)).toEqual(["1+2", "3+0", "5+0", "6+0", "7+0"]);
+  });
+  it("retire le nom du fournisseur en tête du titre", () => {
+    expect(withoutLeadingName("Stellantis : des usines italiennes perturbées par un manque de pièces", "Stellantis")).toBe("Des usines italiennes perturbées par un manque de pièces");
+    expect(withoutLeadingName("Après plus de 50 ans, Stellantis ferme cette usine", "Stellantis")).toBe("Après plus de 50 ans, Stellantis ferme cette usine");
+    expect(withoutLeadingName("Stellantis N.V. : communiqué", "Stellantis")).toBe("N.V. : communiqué");
+  });
+});
+
+describe("règles enrichies (cas réels du 02/11/2026)", async () => {
+  const { analyzeTitle } = await import("@/lib/supplier-intel/rules");
+  it("fermeture, manque de pièces, vol, plan de sauvegarde de l'emploi", () => {
+    expect(analyzeTitle("Après plus de 50 ans, Stellantis ferme cette usine historique du Pas-de-Calais").type).toBe("fermeture_site");
+    expect(analyzeTitle("Stellantis : des usines italiennes perturbées par un «manque de pièces»").type).toBe("penurie");
+    expect(analyzeTitle("Nord: vol de modules de batteries pour Stellantis, préjudice estimé à 500.000 euros").type).toBe("sinistre");
+    expect(analyzeTitle("Un plan de sauvegarde de l'emploi engagé chez Vallourec à Aulnoye-Aymeries, 100 emplois menacés").type).toBe("social");
+    expect(analyzeTitle("Le vol Paris-New York d'Air France retardé").type).toBe("mention");
+  });
+});

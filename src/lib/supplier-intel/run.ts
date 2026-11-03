@@ -157,6 +157,28 @@ export async function refreshSupplierRisk(db: SupabaseClient, supplierIds: strin
 }
 
 /**
+ * Événements déjà enregistrés dont l'analyse par règles a changé (règles enrichies, portée accrue) : mise à jour de
+ * l'analyse, sans toucher au statut choisi par le client ni à une analyse faite par l'IA. Constaté le 03/11/2026 :
+ * « Stellantis ferme cette usine » restait noté « mention » après l'ajout de la règle, faute de nouvelle analyse.
+ */
+async function rescoreExisting(db: SupabaseClient, rows: Array<Record<string, unknown>>): Promise<number> {
+  if (!rows.length) return 0;
+  const { data: existing } = await db.from("supplier_news").select("id, supplier_id, article_id, event_type, ai_analysis")
+    .in("article_id", [...new Set(rows.map((r) => r.article_id as string))]).in("supplier_id", [...new Set(rows.map((r) => r.supplier_id as string))]);
+  const fresh = new Map(rows.map((r) => [`${r.supplier_id}|${r.article_id}`, r]));
+  let n = 0;
+  for (const e of existing ?? []) {
+    const r = fresh.get(`${e.supplier_id}|${e.article_id}`);
+    // Seul un changement de qualification déclenche la mise à jour (l'importance varie chaque jour avec l'ancienneté).
+    if (!r || e.ai_analysis || e.event_type === r.event_type) continue;
+    const { organization_id: _o, supplier_id: _s, article_id: _a, ...analysis } = r;
+    const { error } = await db.from("supplier_news").update(analysis).eq("id", e.id);
+    if (!error) n += 1;
+  }
+  return n;
+}
+
+/**
  * 2 et 3. Rapprochement des articles des `sinceDays` derniers jours avec les fournisseurs surveillés (tous, ou
  * `supplierIds` juste après leur activation), analyse et score.
  */
@@ -189,13 +211,16 @@ export async function matchSupplierNews(db: SupabaseClient, opts: { sinceDays?: 
   const keyOf = (x: (typeof found)[number]) => `${x.m.supplierId}|${analyzeTitle(x.a.title).type}`;
   found.forEach((x) => coverage.set(keyOf(x), (coverage.get(keyOf(x)) ?? 0) + 1));
   const rows = found.map((x) => ({ organization_id: x.m.organizationId, supplier_id: x.m.supplierId, article_id: x.a.id, ...analyzeNews({ ...x.a, reliability: x.reliability }, x.m, exposure(byId.get(x.m.supplierId)!), new Date(), coverage.get(keyOf(x)) ?? 1) }));
+  let rescored = 0;
   for (let i = 0; i < rows.length; i += 500) {
-    const { error } = await db.from("supplier_news").upsert(rows.slice(i, i + 500), { onConflict: "supplier_id,article_id", ignoreDuplicates: true });
+    const chunk = rows.slice(i, i + 500);
+    const { error } = await db.from("supplier_news").upsert(chunk, { onConflict: "supplier_id,article_id", ignoreDuplicates: true });
     if (error) throw new Error(error.message);
+    rescored += await rescoreExisting(db, chunk);
   }
   const touched = [...new Set(rows.map((r) => r.supplier_id as string))];
   await refreshSupplierRisk(db, opts.supplierIds ?? touched);
-  return { suppliers: suppliers.length, articles, matches: rows.length };
+  return { suppliers: suppliers.length, articles, matches: rows.length, rescored };
 }
 
 const SEVERITY_OF = { critique: "critique", eleve: "important", modere: "info", faible: "info" } as const;

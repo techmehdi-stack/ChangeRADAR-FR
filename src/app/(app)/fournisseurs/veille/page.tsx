@@ -6,6 +6,7 @@ import { readFlash, type Search } from "@/lib/flash";
 import { formatDate } from "@/lib/labels";
 import { DOMAIN_LABEL, LEVEL_BADGE, POLARITY_BADGE } from "@/lib/supplier-intel/labels";
 import type { Level } from "@/lib/supplier-intel/score";
+import { groupSameStory, withoutLeadingName } from "@/lib/supplier-intel/story";
 
 export const metadata = { title: "Veille fournisseurs" };
 // Première recherche d'actualité lancée après la réponse (activation de la veille) : jusqu'à 2 minutes.
@@ -43,10 +44,12 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
     supabase.from("suppliers").select("id", { count: "exact", head: true }).eq("news_monitored", true),
     supabase.from("suppliers").select("id", { count: "exact", head: true }),
     supabase.from("suppliers").select("id", { count: "exact", head: true }).in("risk_level", ["eleve", "critique"]),
-    supabase.from("supplier_news").select("id, supplier_id, level, score, importance, event_domain, polarity, created_at, match_status, suppliers(name), news_articles(title, url, source_name, published_at)").neq("user_status", "ecarte").gte("created_at", since30).order("importance", { ascending: false }).limit(10),
+    // Les 40 plus importants, puis regroupement des articles d'une même histoire : 10 sujets distincts affichés.
+    supabase.from("supplier_news").select("id, supplier_id, level, score, importance, event_type, event_domain, polarity, created_at, match_status, suppliers(name), news_articles(title, url, source_name, published_at)").neq("user_status", "ecarte").gte("created_at", since30).order("importance", { ascending: false }).limit(40),
     supabase.from("supplier_news").select("id", { count: "exact", head: true }).neq("user_status", "ecarte").gte("created_at", since30),
   ]);
   const list = (rows ?? []) as Row[];
+  const top = groupSameStory((latest ?? []).map((n) => ({ ...n, published_at: (n.news_articles as unknown as { published_at: string | null } | null)?.published_at ?? null }))).slice(0, 10);
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
   const qs = (p: number) => `${P}?${new URLSearchParams({ ...(q ? { q } : {}), ...(veille ? { veille } : {}), ...(niveau ? { niveau } : {}), page: String(p) })}`;
 
@@ -70,12 +73,12 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
         ))}
       </dl>
 
-      {!!latest?.length && (
+      {!!top.length && (
         <Card className="mb-6">
           <h2 className="font-semibold text-navy-900">Événements les plus importants (30 jours)</h2>
           <p className="text-xs text-ink-muted">Positifs comme négatifs : l&apos;importance mesure l&apos;événement, l&apos;impact mesure ce qu&apos;il peut changer pour vous.</p>
           <ul className="mt-2 divide-y divide-slate-100">
-            {latest.map((n) => {
+            {top.map((n) => {
               const a = n.news_articles as unknown as { title: string; url: string; source_name: string; published_at: string };
               const s = n.suppliers as unknown as { name: string };
               const lv = LEVEL_BADGE[n.level as Level];
@@ -84,8 +87,8 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
                   <span className="flex shrink-0 flex-col gap-1"><Badge color={(POLARITY_BADGE[n.polarity] ?? POLARITY_BADGE.neutre).color}>{(POLARITY_BADGE[n.polarity] ?? POLARITY_BADGE.neutre).label}</Badge><Badge color={lv.color}>Impact {n.score}</Badge></span>
                   <span className="min-w-0 flex-1">
                     <Link href={`${P}/${n.supplier_id}`} className="font-semibold text-navy-900 hover:underline">{s?.name}</Link>{" "}
-                    <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="text-slate-800 underline decoration-slate-300 hover:text-brand-700">{a.title}</a>
-                    <span className="block text-xs text-ink-muted">{DOMAIN_LABEL[n.event_domain] ?? n.event_domain} · importance {n.importance} · {a.source_name} · {formatDate(a.published_at, false)}{n.match_status === "a_verifier" ? " · rapprochement à vérifier" : ""}</span>
+                    <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="text-slate-800 underline decoration-slate-300 hover:text-brand-700">{withoutLeadingName(a.title, s?.name ?? "")}</a>
+                    <span className="block text-xs text-ink-muted">{DOMAIN_LABEL[n.event_domain] ?? n.event_domain} · importance {n.importance} · {a.source_name} · {formatDate(a.published_at, false)}{n.match_status === "a_verifier" ? " · rapprochement à vérifier" : ""}{n.others ? ` · et ${n.others} autre${n.others > 1 ? "s" : ""} article${n.others > 1 ? "s" : ""} sur le même sujet` : ""}</span>
                   </span>
                 </li>
               );

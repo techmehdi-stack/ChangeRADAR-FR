@@ -5,36 +5,41 @@
  */
 export const LEGAL = {
   /** Version des CGV et de la politique de confidentialité : enregistrée lors de l'acceptation à l'inscription. */
-  version: "2026-10-31",
-  updatedAt: "31 octobre 2026",
+  version: "2026-11-03",
+  updatedAt: "3 novembre 2026",
   editor: {
     /** Raison sociale ou nom de l'entrepreneur individuel. */
-    name: "",
+    name: "Mehdi Dalhi EI, sous le nom commercial ChangeRadar",
     /** Forme juridique : SAS, SARL, EI… */
-    legalForm: "",
+    legalForm: "Entrepreneur individuel (micro-entreprise)",
     /** Capital social (sociétés). */
     capital: "",
     /** Adresse du siège social. */
-    address: "",
+    address: "1 rue Sanité Belair, 37100 Tours, France",
     /** Numéro SIREN et ville du RCS (ou RNE pour un entrepreneur individuel). */
-    siren: "",
+    siren: "990 741 696 (SIRET 990 741 696 00019)",
     rcs: "",
     /** Numéro de TVA intracommunautaire. */
     vat: "",
+    /** Franchise en base de TVA (micro-entreprise) : mention obligatoire sur les CGV et les factures. */
+    vatExempt: true,
     /** Directeur ou directrice de la publication (personne physique). */
-    publicationDirector: "",
+    publicationDirector: "Mehdi Dalhi",
     /** Adresse de contact générale. */
-    email: "",
+    // À remplacer par contact@changeradar.fr dès que la boîte du domaine existe.
+    email: "tech.mehdi@gmail.com",
     phone: "",
   },
   /** Contact pour les demandes relatives aux données personnelles (DPO si désigné, sinon le responsable). */
-  privacyEmail: "",
+  privacyEmail: "tech.mehdi@gmail.com",
   /** Ville du tribunal de commerce compétent (en principe celle du siège). */
-  courtCity: "",
+  courtCity: "Tours",
   /** Hébergeurs : adresses à reprendre des contrats de service (mention obligatoire, LCEN art. 6). */
   hosts: [
-    { role: "Hébergement de l'application", name: "Vercel Inc.", address: "", website: "https://vercel.com" },
-    { role: "Base de données, authentification et fichiers", name: "Supabase Inc.", address: "", website: "https://supabase.com", note: "Projet hébergé dans une région de l'Union européenne." },
+    // Adresse des conditions d'utilisation de Vercel (section 23.3.4), relevée le 03/11/2026 : à reconfirmer à la source.
+    { role: "Hébergement de l'application", name: "Vercel Inc.", address: "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis", website: "https://vercel.com" },
+    // Société contractante et adresse des conditions d'utilisation de Supabase (section 1(j)), relevées le 03/11/2026.
+    { role: "Base de données, authentification et fichiers", name: "Supabase Pte. Ltd.", address: "65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513", website: "https://supabase.com", note: "Projet hébergé dans une région de l'Union européenne." },
   ],
   /** Sous-traitants traitant des données personnelles (politique de confidentialité, annexe des CGV). */
   processors: [

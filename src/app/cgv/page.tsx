@@ -25,7 +25,7 @@ export default function TermsPage() {
       </ul>
 
       <h2>4. Abonnement, prix et paiement</h2>
-      <p>L&apos;abonnement est activé à la demande du Client, après communication du prix et acceptation d&apos;un devis ou bon de commande précisant la formule, la durée et les modalités de renouvellement. Les prix sont exprimés hors taxes ; la TVA applicable s&apos;y ajoute.</p>
+      <p>L&apos;abonnement est activé à la demande du Client, après communication du prix et acceptation d&apos;un devis ou bon de commande précisant la formule, la durée et les modalités de renouvellement. {e.vatExempt ? <>Les prix sont exprimés en euros. TVA non applicable, article 293 B du code général des impôts.</> : <>Les prix sont exprimés hors taxes ; la TVA applicable s&apos;y ajoute.</>}</p>
       <p>Sauf stipulation contraire, les factures sont payables à 30 jours à compter de leur date d&apos;émission. Conformément à l&apos;article L441-10 du Code de commerce, tout retard de paiement entraîne de plein droit des pénalités égales au taux d&apos;intérêt appliqué par la Banque centrale européenne à son opération de refinancement la plus récente majoré de 10 points, ainsi qu&apos;une indemnité forfaitaire pour frais de recouvrement de 40 €. Après mise en demeure restée sans effet pendant 15 jours, l&apos;Éditeur peut suspendre l&apos;accès au Service.</p>
 
       <h2>5. Compte et obligations des Utilisateurs</h2>

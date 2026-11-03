@@ -12,11 +12,12 @@ export default function LegalNoticePage() {
 
       <h2>Éditeur</h2>
       <ul>
-        <li>Raison sociale : <Fill value={e.name} label="raison sociale" /></li>
+        <li>Nom ou raison sociale : <Fill value={e.name} label="raison sociale" /></li>
         <li>Forme juridique : <Fill value={e.legalForm} label="forme juridique" />{e.capital && <> au capital de {e.capital}</>}</li>
         <li>Siège social : <Fill value={e.address} label="adresse du siège" /></li>
         <li>SIREN : <Fill value={e.siren} label="SIREN" />{e.rcs && <> — RCS {e.rcs}</>}</li>
         {e.vat && <li>TVA intracommunautaire : {e.vat}</li>}
+        {e.vatExempt && <li>TVA non applicable, article 293 B du code général des impôts</li>}
         <li>Contact : <Fill value={e.email} label="e-mail de contact" />{e.phone && <> — {e.phone}</>}</li>
         <li>Directeur ou directrice de la publication : <Fill value={e.publicationDirector} label="directeur de la publication" /></li>
       </ul>

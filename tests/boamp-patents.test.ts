@@ -79,3 +79,13 @@ describe("état de charge de l'EPO", () => {
     expect(searchThrottle(null)).toBeNull();
   });
 });
+
+describe("onglet Brevets", async () => {
+  const { mergePatents } = await import("@/lib/patents/store");
+  const p = (material_id: string, pub_number: string, pub_date: string) => ({ material_id, pub_number, title: "t", applicants: [], pub_date, url: "https://x" });
+  it("une ligne par brevet, avec toutes ses matières, les plus récents d'abord", () => {
+    const out = mergePatents([p("pvc", "EP1", "2026-10-01"), p("pe", "EP2", "2026-10-20"), p("pe", "EP1", "2026-10-01")]);
+    expect(out.map((x) => x.pub_number)).toEqual(["EP2", "EP1"]);
+    expect(out[1].materials).toEqual(["pvc", "pe"]);
+  });
+});

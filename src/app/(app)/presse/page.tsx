@@ -5,6 +5,8 @@ import { MATERIAL_BY_ID } from "@/lib/prices/catalog";
 import { matchMaterials, purchaseTermsOf } from "@/lib/prices/store";
 import { loadPress, loadPressTab, type PressItem } from "@/lib/press/store";
 import { SECTOR_CATEGORIES, sectorCategory, type SectorCategory } from "@/lib/press/sectors";
+import { loadPatentList } from "@/lib/patents/store";
+import { pageNumbers } from "@/lib/supplier-intel/story";
 
 export const metadata = { title: "Presse" };
 
@@ -18,7 +20,8 @@ const SOURCE: Record<string, string> = {
   bodacc: "BODACC (officiel), Licence Ouverte",
   epo: "Office européen des brevets (Espacenet)",
 };
-const TABS = [["", "Pour vos matières"], ["secteur", "Votre secteur"], ["geo", "Géopolitique et commerce"], ["officiel", "Communiqués officiels"], ["monde", "Presse mondiale"]] as const;
+const TABS = [["", "Pour vos matières"], ["secteur", "Votre secteur"], ["brevets", "Brevets"], ["geo", "Géopolitique et commerce"], ["officiel", "Communiqués officiels"], ["monde", "Presse mondiale"]] as const;
+const PATENTS_PAGE = 30;
 const date = (d: string) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
 
 function Item({ a, tags, mine }: { a: PressItem; tags?: string[]; mine?: boolean }) {
@@ -48,6 +51,15 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
   const sectorItems = all.sector.map((a) => ({ a, cat: sectorCategory(a) }));
   const cat = typeof sp.rubrique === "string" && sp.rubrique in SECTOR_CATEGORIES ? (sp.rubrique as SectorCategory) : null;
   const shown = cat ? sectorItems.filter((x) => x.cat === cat) : sectorItems;
+  // Onglet Brevets : publications de 12 mois sur vos matières, filtre par matière et pagination.
+  const patents = tab === "brevets" ? await loadPatentList(supabase, ids) : [];
+  const patentMaterials = [...new Set(patents.flatMap((p) => p.materials))];
+  const matiere = typeof sp.matiere === "string" && patentMaterials.includes(sp.matiere) ? sp.matiere : null;
+  const patentsShown = matiere ? patents.filter((p) => p.materials.includes(matiere)) : patents;
+  const patentPages = Math.max(1, Math.ceil(patentsShown.length / PATENTS_PAGE));
+  const patentPage = Math.min(patentPages, Math.max(1, Number(typeof sp.p === "string" ? sp.p : 1) || 1));
+  const patentHref = (o: { matiere?: string | null; p?: number }) => `/presse?${new URLSearchParams({ vue: "brevets", ...(o.matiere ? { matiere: o.matiere } : {}), ...(o.p && o.p > 1 ? { p: String(o.p) } : {}) })}`;
+  const materialName = (id: string) => MATERIAL_BY_ID[id]?.label.split(" (")[0] ?? id;
 
   return (
     <>
@@ -109,6 +121,42 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
               </>
             )
             : <p className="mt-3 text-sm text-ink-muted">Pas encore d&apos;article collecté pour ce secteur : la collecte a lieu chaque jour.</p>}
+        </Card>
+      )}
+
+      {tab === "brevets" && (
+        <Card>
+          <h2 className="font-semibold text-navy-900">Brevets récents sur vos matières</h2>
+          <p className="text-xs text-ink-muted">{patentsShown.length} brevet{patentsShown.length > 1 ? "s" : ""} publié{patentsShown.length > 1 ? "s" : ""} ces 12 derniers mois : pour repérer les innovations, les déposants actifs et les concurrents. Source : Office européen des brevets (Espacenet), mise à jour chaque nuit.</p>
+          {!!patentMaterials.length && (
+            <nav className="mt-3 flex flex-wrap gap-1.5 text-xs" aria-label="Filtrer par matière">
+              <Link href={patentHref({})} aria-current={!matiere ? "true" : undefined} className={`rounded-full border px-2.5 py-1 ${!matiere ? "border-brand-600 bg-brand-50 font-medium text-brand-700" : "border-slate-200 text-slate-600 hover:border-brand-300"}`}>Toutes ({patents.length})</Link>
+              {patentMaterials.map((m) => (
+                <Link key={m} href={patentHref({ matiere: m })} aria-current={matiere === m ? "true" : undefined} className={`rounded-full border px-2.5 py-1 ${matiere === m ? "border-brand-600 bg-brand-50 font-medium text-brand-700" : "border-slate-200 text-slate-600 hover:border-brand-300"}`}>{materialName(m)} ({patents.filter((p) => p.materials.includes(m)).length})</Link>
+              ))}
+            </nav>
+          )}
+          {patentsShown.length ? (
+            <ul className="mt-2 divide-y divide-slate-100">
+              {patentsShown.slice((patentPage - 1) * PATENTS_PAGE, patentPage * PATENTS_PAGE).map((p) => (
+                <li key={p.pub_number} className="py-2.5">
+                  <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-navy-900 underline decoration-slate-300 hover:text-brand-700">{p.title}</a>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {p.applicants.length ? `${p.applicants.slice(0, 3).join(", ")} · ` : ""}{date(`${p.pub_date}T12:00:00Z`)} · {p.pub_number} · {p.materials.map(materialName).join(", ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-3 text-sm text-ink-muted">Pas encore de brevet collecté pour vos matières : la collecte a lieu chaque nuit.</p>}
+          {patentPages > 1 && (
+            <nav className="mt-3 flex flex-wrap items-center gap-1 border-t border-slate-100 pt-3 text-sm" aria-label="Pages des brevets">
+              {patentPage > 1 && <Link href={patentHref({ matiere, p: patentPage - 1 })} className="rounded-lg px-2 py-1 text-brand-700 hover:bg-brand-50">← Précédente</Link>}
+              {pageNumbers(patentPage, patentPages).map((n, i) => n === "…"
+                ? <span key={`g${i}`} className="px-1 text-ink-muted">…</span>
+                : <Link key={n} href={patentHref({ matiere, p: n })} aria-current={n === patentPage ? "page" : undefined} className={`min-w-8 rounded-lg px-2 py-1 text-center ${n === patentPage ? "bg-brand-600 font-medium text-white" : "text-slate-700 hover:bg-slate-100"}`}>{n}</Link>)}
+              {patentPage < patentPages && <Link href={patentHref({ matiere, p: patentPage + 1 })} className="rounded-lg px-2 py-1 text-brand-700 hover:bg-brand-50">Suivante →</Link>}
+            </nav>
+          )}
         </Card>
       )}
 

@@ -3,7 +3,7 @@ import { GENERAL, PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchGdelt
 import { GEO, buildQueries, fetchNewsApi, newsApiConfigured } from "./newsapi-ai";
 import { NewsDataRateLimited, fetchNewsData, newsDataConfigured } from "./newsdata";
 import { searchName } from "@/lib/watch/signals";
-import { SECTOR_NEWS, geoMaterials, geoRelevant, sectorKey, sectorOf, sectorQueries } from "./sectors";
+import { SECTOR_NEWS, geoMaterials, geoRelevant, sectorKey, sectorOf, sectorQueries, sectorSearchDue } from "./sectors";
 import { sourceAllowed } from "@/lib/sources/registry";
 import { MATERIALS } from "@/lib/prices/catalog";
 
@@ -46,14 +46,17 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
     const names = [...new Set((watched ?? []).map((w) => searchName(w.name)).filter((n): n is string => !!n))];
     const since = new Date(Date.now() - 3 * 86_400_000);
     let queries = 0;
-    // NewsData.io renvoie 10 articles par requête (offre gratuite) : une requête par matière (≈ 30 crédits sur 200).
-    // Ordre : géopolitique, secteurs d'activité des espaces existants, entreprises suivies, puis les matières les moins
-    // récemment collectées ; au premier refus pour limite de débit, arrêt (la suite passe au prochain passage).
+    // NewsData.io renvoie 10 articles par requête (offre gratuite) : une requête par matière. Quota constaté : environ
+    // 30 requêtes par passage, 200 crédits par jour ; d'où trois passages par jour (voir taches.yml) qui se relaient.
+    // Ordre : géopolitique, secteurs d'activité des espaces existants (une fois par jour), entreprises suivies, puis les
+    // matières les moins récemment collectées ; au premier refus pour limite de débit, arrêt (suite au prochain passage).
     const { data: done } = await db.from("press_fetch").select("material_id, fetched_at").like("material_id", "news:%");
     const last = new Map((done ?? []).map((d) => [d.material_id, d.fetched_at as string]));
     const all = [...buildQueries(names, provider === "newsdata"), ...sectorQueries((orgs ?? []).map((o) => o.industry as string | null))];
     const rank = (id: string) => (id === "geo" ? 0 : id.startsWith("secteur:") ? 1 : id.startsWith("entreprises:") ? 2 : 3);
-    const ordered = [...all].sort((a, b) => rank(a.id) - rank(b.id) || (last.get(`news:${a.id}`) ?? "").localeCompare(last.get(`news:${b.id}`) ?? ""));
+    const ordered = [...all]
+      .filter((q) => !q.id.startsWith("secteur:") || sectorSearchDue(last.get(`news:${q.id}`)))
+      .sort((a, b) => rank(a.id) - rank(b.id) || (last.get(`news:${a.id}`) ?? "").localeCompare(last.get(`news:${b.id}`) ?? ""));
     for (const q of ordered) {
       try {
         saved += await save(db, provider === "newsapi_ai" ? await fetchNewsApi(q, since) : await fetchNewsData(q));
@@ -71,7 +74,13 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
     for (const s of sectors.slice(0, 4)) {
       if (Date.now() - started > budgetMs) break;
       try {
-        saved += await save(db, await fetchGdeltSector(sectorKey(s), SECTOR_NEWS[s]));
+        // GDELT refuse souvent un premier appel depuis une adresse partagée (constaté le 03/11/2026) : un nouvel essai.
+        const found = await fetchGdeltSector(sectorKey(s), SECTOR_NEWS[s]).catch(async (e) => {
+          if (!(e instanceof RateLimited)) throw e;
+          await wait(RETRY_MS);
+          return fetchGdeltSector(sectorKey(s), SECTOR_NEWS[s]);
+        });
+        saved += await save(db, found);
         gdelt += 1;
         await db.from("press_fetch").upsert({ material_id: `news:gdelt:${s}`, fetched_at: new Date().toISOString(), status: "ok", error: null });
       } catch (e) {

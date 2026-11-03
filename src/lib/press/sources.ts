@@ -38,6 +38,17 @@ export const PRESS_TERMS: Record<string, string[]> = {
   bois_charpente: ["lumber", "sawmill", "scierie"], ciment: ["cement", "ciment"], caoutchouc_naturel: ["natural rubber", "caoutchouc naturel"],
   ble: ["wheat", "blé"], sucre: ["sugar", "sucre"], cacao: ["cocoa", "cacao"], cafe: ["coffee", "café"], coton: ["cotton", "coton"],
   composants_elec: ["semiconductor", "semi-conducteurs", "chip shortage"], piles_batteries: ["lithium", "battery materials"],
+  // Élargi le 03/11/2026 aux matières qui n'avaient pas de presse (variantes de prix d'une même matière exceptées).
+  plomb: ["plomb", "lead smelter"], etain: ["étain", "tin prices"], tubes_acier: ["tubes d'acier", "steel pipe"], fonderie: ["fonderie", "foundry"],
+  pc: ["polycarbonate"], pa: ["polyamide", "nylon"], pom: ["polyoxymethylene", "polyacétal"], pu: ["polyurethane", "polyuréthane"], acryliques: ["acrylic resin", "résine acrylique"],
+  epoxy: ["epoxy resin", "résine époxy"], silicones: ["silicone"], emballages_plastique: ["emballage plastique", "plastic packaging"], pieces_plastique: ["injection plastique", "plastic injection"],
+  caoutchouc_synth: ["synthetic rubber", "caoutchouc synthétique"], chimie_organique: ["pétrochimie", "petrochemical"], peintures: ["peintures", "paint makers", "coatings"],
+  pneumatiques: ["pneumatique", "tire maker", "tyre maker"], gazole: ["gazole", "diesel prices"], raffinage: ["raffinerie", "refinery"], papier_carton: ["papier carton", "paperboard"],
+  panneaux_bois: ["panneaux de bois", "plywood"], verre_plat: ["verre plat", "float glass"], verre_creux: ["verrerie", "glass packaging"], structures_metal: ["charpente métallique", "structural steel"],
+  cartes_elec: ["circuits imprimés", "printed circuit"], cables: ["câble électrique", "câbles électriques", "power cable"], moteurs_elec: ["moteurs électriques", "electric motors", "transformateur"],
+  usinage: ["usinage", "machining"], outillage: ["outillage", "machine tools"], transmission: ["roulements", "bearings"], pieces_auto: ["équipementier automobile", "auto parts"],
+  orge_fourragere: ["orge", "barley"], orge_brasserie: ["orge brassicole", "malting barley"], ble_dur: ["blé dur", "durum"], mais: ["maïs", "maize", "corn prices"], soja: ["soja", "soybeans"],
+  viandes: ["viande", "meat prices", "abattoir"], lait: ["lait", "dairy"], farines: ["farine", "meunerie"], tissus: ["tissus", "textile fabric"],
 };
 /**
  * Requêtes GDELT GROUPÉES (constaté le 01/11/2026) : une requête par matière (27) est refusée par le débit de GDELT,

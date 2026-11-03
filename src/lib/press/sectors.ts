@@ -10,21 +10,23 @@ import type { NewsQuery } from "./newsapi-ai";
  * choisis pour viser l'actualité économique du métier, pas les produits (« carmakers » plutôt que « cars »).
  */
 export const SECTOR_NEWS: Record<string, string[]> = {
-  "Automobile": ["industrie automobile", "équipementier automobile", "automotive industry", "carmakers", "auto suppliers"],
-  "Aéronautique et défense": ["aéronautique", "industrie de défense", "aerospace industry", "defence industry", "defense contractors"],
-  "Agroalimentaire": ["agroalimentaire", "filière céréalière", "coopératives agricoles", "food industry", "food manufacturers"],
+  "Automobile": ["industrie automobile", "constructeur automobile", "équipementier automobile", "véhicules électriques", "gigafactory", "automotive industry", "carmakers", "auto suppliers", "electric vehicles"],
+  "Aéronautique et défense": ["aéronautique", "aérospatial", "sous-traitant aéronautique", "industrie de défense", "armement", "aerospace industry", "defence industry", "defense contractors"],
+  "Agroalimentaire": ["agroalimentaire", "industrie alimentaire", "céréales", "moisson", "meunerie", "filière laitière", "filière viande", "sucrerie", "coopératives agricoles", "food industry", "food manufacturers", "grain market"],
   // Élargi le 03/11/2026 : sur 48 heures, les seules expressions « plasturgie », « industrie chimique » ne ramenaient
   // qu'un article (indien, donc écarté). Objectif : tout ce qui touche au plastique (innovations, projets, marchés).
   "Chimie et plasturgie": ["plasturgie", "plasturgiste", "plastique", "plastiques", "bioplastique", "polymères", "polypropylène", "polyéthylène", "thermoplastique", "industrie chimique", "emballage plastique", "chemical industry", "plastics industry", "bioplastics", "petrochemical"],
-  "Métallurgie et mécanique": ["métallurgie", "sidérurgie", "fonderie", "steelmakers", "metalworking"],
-  "Équipements industriels": ["machines-outils", "biens d'équipement", "industrial machinery", "machine tools", "capital goods"],
-  "Électronique et électrique": ["semi-conducteurs", "composants électroniques", "semiconductor industry", "chipmakers", "electronics makers"],
-  "Textile": ["industrie textile", "filière textile", "textile industry", "apparel makers", "garment industry"],
-  "Matériaux et construction": ["BTP", "matériaux de construction", "construction industry", "building materials", "housing starts"],
-  "Énergie": ["secteur de l'énergie", "prix de l'énergie", "fournisseurs d'énergie", "energy sector", "energy crisis"],
-  "Pharmacie et santé": ["industrie pharmaceutique", "dispositifs médicaux", "pénurie de médicaments", "pharmaceutical industry", "drugmakers"],
-  "Logistique et transport": ["transport routier", "logistique", "fret", "freight rates", "shipping lines", "trucking"],
-  "Autre industrie": ["industrie française", "réindustrialisation", "manufacturing PMI", "factory output", "industrial production"],
+  // Métaux stratégiques (cobalt, lithium, terres rares…) : pas de série de prix officielle gratuite dans le catalogue,
+  // suivis ici par la presse du secteur.
+  "Métallurgie et mécanique": ["métallurgie", "sidérurgie", "fonderie", "aciérie", "usinage", "cobalt", "lithium", "terres rares", "titane", "métaux critiques", "steelmakers", "metalworking", "critical minerals"],
+  "Équipements industriels": ["machines-outils", "biens d'équipement", "robotique industrielle", "automatisme", "maintenance industrielle", "industrial machinery", "machine tools", "capital goods", "industrial automation"],
+  "Électronique et électrique": ["semi-conducteurs", "composants électroniques", "câbles électriques", "câblerie", "transformateurs", "cobalt", "lithium", "semiconductor industry", "chipmakers", "electronics makers", "power cables"],
+  "Textile": ["industrie textile", "filière textile", "habillement", "textile technique", "textile recyclé", "textile industry", "apparel makers", "garment industry"],
+  "Matériaux et construction": ["BTP", "bâtiment", "travaux publics", "matériaux de construction", "ciment", "béton", "logements neufs", "rénovation énergétique", "construction industry", "building materials", "housing starts"],
+  "Énergie": ["secteur de l'énergie", "prix de l'énergie", "fournisseurs d'énergie", "éolien", "photovoltaïque", "hydrogène", "raffinerie", "energy sector", "energy crisis", "renewable energy"],
+  "Pharmacie et santé": ["industrie pharmaceutique", "dispositifs médicaux", "pénurie de médicaments", "biotechnologie", "pharmaceutical industry", "drugmakers", "medical devices"],
+  "Logistique et transport": ["transport routier", "logistique", "fret", "entrepôt", "transporteur", "transport maritime", "transport ferroviaire", "freight rates", "shipping lines", "trucking", "supply chain"],
+  "Autre industrie": ["industrie française", "réindustrialisation", "relocalisation", "usine", "manufacturing PMI", "factory output", "industrial production"],
 };
 
 /**
@@ -51,6 +53,9 @@ export const sectorKey = (sector: string) => `_sector:${fold(sector).trim().repl
 /** Secteur de la liste ; un secteur saisi hors liste (anciens espaces : « Industrie manufacturière ») → « Autre industrie ». */
 export const sectorOf = (industry: string | null | undefined): string | null =>
   !industry?.trim() ? null : SECTORS.includes(industry) && SECTOR_NEWS[industry] ? industry : "Autre industrie";
+
+/** Recherche d'un secteur : une fois par jour (plusieurs requêtes par secteur, pour trois passages quotidiens). */
+export const sectorSearchDue = (lastIso: string | undefined, now = new Date()) => !lastIso || now.getTime() - new Date(lastIso).getTime() > 20 * 3_600_000;
 
 export function sectorQueries(industries: Array<string | null>): NewsQuery[] {
   const sectors = [...new Set(industries.map(sectorOf).filter((s): s is string => !!s))];

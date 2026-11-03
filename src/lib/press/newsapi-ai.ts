@@ -50,11 +50,11 @@ export const hasMarketContext = (title: string) => MARKET_CONTEXT.some((t) => ha
  */
 export function buildQueries(companyNames: string[], perMaterial = false): NewsQuery[] {
   const out: NewsQuery[] = perMaterial
-    ? PRESS_GROUPS.flatMap((g) => g.materials.filter((m) => PRESS_TERMS[m]).map((m) => ({
+    ? Object.keys(PRESS_TERMS).map((m) => ({
         id: `matiere:${m}`,
         keywords: PRESS_TERMS[m],
         assign: (title: string) => (hasMarketContext(title) && relevantTitle(m, title) ? [m] : []),
-      })))
+      }))
     : PRESS_GROUPS.map((g) => ({
         id: `matieres:${g.id}`,
         keywords: [...new Set(g.materials.flatMap((m) => PRESS_TERMS[m] ?? []))],

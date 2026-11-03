@@ -20,6 +20,14 @@ export const PATENT_TERMS: Record<string, string[]> = {
   ciment: ["low carbon cement", "cement clinker"], caoutchouc_naturel: ["natural rubber"], coton: ["cotton fibre", "cotton fiber"],
   ble: ["wheat flour", "wheat gluten"], sucre: ["sugar substitute"], cacao: ["cocoa substitute"], composants_elec: ["semiconductor device packaging"],
   piles_batteries: ["lithium ion battery recycling", "sodium ion battery"],
+  // Élargi le 03/11/2026 : câbles, mécanique, construction, agroalimentaire, chimie (la nuit, matières les moins récentes d'abord).
+  cables: ["power cable insulation"], moteurs_elec: ["electric motor stator"], cartes_elec: ["printed circuit board"],
+  usinage: ["machining method"], outillage: ["cutting tool coating"], transmission: ["rolling bearing"], pieces_auto: ["lightweight automotive component"], fonderie: ["foundry casting alloy"],
+  structures_metal: ["steel structure connection"], verre_plat: ["float glass"], verre_creux: ["glass container"], panneaux_bois: ["wood based panel"], papier_carton: ["paperboard coating"],
+  pa: ["polyamide"], pc: ["polycarbonate"], pu: ["polyurethane foam"], epoxy: ["epoxy resin"], silicones: ["silicone elastomer"], peintures: ["coating composition"],
+  caoutchouc_synth: ["synthetic rubber"], pneumatiques: ["tire rubber composition"], tissus: ["technical textile"],
+  mais: ["maize starch"], soja: ["soy protein"], lait: ["milk protein"], viandes: ["meat substitute"], farines: ["flour composition"],
+  gaz_naturel: ["natural gas liquefaction"], electricite_gaz: ["grid energy storage"],
 };
 
 export type Patent = { material_id: string; pub_number: string; title: string; applicants: string[]; pub_date: string; url: string };

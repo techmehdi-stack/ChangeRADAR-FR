@@ -10,7 +10,7 @@ describe("actualité par secteur d'activité", () => {
   it("chaque secteur a sa recherche, en deux requêtes au plus", () => {
     for (const s of SECTORS) {
       expect(SECTOR_NEWS[s]?.length, s).toBeGreaterThanOrEqual(5);
-      expect(chunkKeywords(SECTOR_NEWS[s]).length, s).toBeLessThanOrEqual(3);
+      expect(chunkKeywords(SECTOR_NEWS[s]).length, s).toBeLessThanOrEqual(4);
     }
   });
 
@@ -117,5 +117,35 @@ describe("onglet secteur : rubriques et complément GDELT", async () => {
     const art = (title: string, sourcecountry = "France") => ({ url: `https://x.fr/${title.length}`, title, seendate: "20261101T080000Z", domain: "x.fr", language: "French", sourcecountry });
     const out = parseGdeltSector("_sector:chimie-et-plasturgie", words, { articles: [art("Un nouveau plastique recyclable pour l'automobile"), art("Exposition d'arts plastiques à Lyon"), art("La météo de demain"), art("Plastique : un projet en Inde", "India")] });
     expect(out.map((a) => a.title)).toEqual(["Un nouveau plastique recyclable pour l'automobile"]);
+  });
+});
+
+describe("couverture de tous les secteurs et matières", async () => {
+  const { sectorSearchDue } = await import("@/lib/press/sectors");
+  const { PRESS_TERMS, relevantTitle } = await import("@/lib/press/sources");
+  const { buildQueries } = await import("@/lib/press/newsapi-ai");
+  const { PATENT_TERMS } = await import("@/lib/patents/epo");
+  const { MATERIALS } = await import("@/lib/prices/catalog");
+  it("chaque secteur a un vocabulaire de fond", () => {
+    for (const [s, words] of Object.entries(SECTOR_NEWS)) expect(words.length, s).toBeGreaterThanOrEqual(7);
+    expect(SECTOR_NEWS["Métallurgie et mécanique"]).toEqual(expect.arrayContaining(["cobalt", "lithium", "terres rares"]));
+    expect(SECTOR_NEWS["Électronique et électrique"]).toContain("câbles électriques");
+    expect(SECTOR_NEWS["Agroalimentaire"]).toContain("céréales");
+    expect(SECTOR_NEWS["Matériaux et construction"]).toContain("bâtiment");
+  });
+  it("toutes les matières à presse sont cherchées, et leurs termes existent au catalogue", () => {
+    const ids = new Set(MATERIALS.map((m) => m.id));
+    for (const m of [...Object.keys(PRESS_TERMS), ...Object.keys(PATENT_TERMS)]) expect(ids.has(m), m).toBe(true);
+    const q = buildQueries([], true).map((x) => x.id);
+    for (const m of Object.keys(PRESS_TERMS)) expect(q, m).toContain(`matiere:${m}`);
+    expect(Object.keys(PRESS_TERMS).length).toBeGreaterThanOrEqual(60);
+    expect(Object.keys(PATENT_TERMS).length).toBeGreaterThanOrEqual(45);
+    expect(relevantTitle("cables", "Nexans augmente le prix de ses câbles électriques")).toBe(true);
+  });
+  it("recherche d'un secteur : une fois par jour", () => {
+    const now = new Date("2026-11-03T18:00:00Z");
+    expect(sectorSearchDue(undefined, now)).toBe(true);
+    expect(sectorSearchDue("2026-11-03T05:00:00Z", now)).toBe(false);
+    expect(sectorSearchDue("2026-11-02T17:00:00Z", now)).toBe(true);
   });
 });

@@ -5,6 +5,7 @@ import { NewsDataRateLimited, fetchNewsData, newsDataConfigured } from "./newsda
 import { searchName } from "@/lib/watch/signals";
 import { geoMaterials, geoRelevant, sectorKey, sectorOf, sectorQueries } from "./sectors";
 import { sourceAllowed } from "@/lib/sources/registry";
+import { MATERIALS } from "@/lib/prices/catalog";
 
 const GAP_MS = 15_000;
 const RETRY_MS = 30_000;
@@ -119,6 +120,23 @@ export function rankGeo(items: PressItem[], mine: string[]): GeoItem[] {
 }
 
 /**
+ * Actualité du secteur, complétée par celle des matières courantes du secteur (fonction pure, testée) — stratégie
+ * « bouche-trou » : la recherche par métier (« plasturgie ») ramène peu d'articles sur 48 heures avec l'offre gratuite de
+ * NewsData.io, alors que l'actualité du PVC, du polyéthylène ou du polypropylène est déjà collectée. Chaque article une
+ * fois, les plus récents d'abord.
+ */
+/** Études de marché vendues en ligne (« Market Size, Share, Trends and Forecast 2026-2034 ») : publicités, pas des actualités. */
+const MARKET_REPORT = /market (size|share|report|research|outlook)|forecast (to|by|20\d\d)|\bcagr\b/i;
+
+export function mergeSectorNews(own: PressItem[], materialNews: Array<PressItem & { material_id: string }>, sectorMaterials: string[], limit = 40): PressItem[] {
+  const wanted = new Set(sectorMaterials);
+  const byUrl = new Map<string, PressItem>();
+  for (const a of own) byUrl.set(a.url, a);
+  for (const a of materialNews) if (wanted.has(a.material_id) && !byUrl.has(a.url) && !MARKET_REPORT.test(a.title)) byUrl.set(a.url, { title: a.title, url: a.url, domain: a.domain, seen_at: a.seen_at, source: a.source });
+  return [...byUrl.values()].sort((a, b) => b.seen_at.localeCompare(a.seen_at)).slice(0, limit);
+}
+
+/**
  * Données de l'onglet « Presse » : communiqués officiels (30 derniers jours), presse mondiale, géopolitique et
  * actualité du secteur de l'entreprise (14 derniers jours), chaque article une seule fois, les plus récents d'abord.
  */
@@ -142,7 +160,10 @@ export async function loadPressTab(db: SupabaseClient, ctx: { materials?: string
     cur.materials.push(a.material_id);
     byUrl.set(a.url, cur);
   }
-  return { official: (off ?? []) as PressItem[], press: [...byUrl.values()].slice(0, 80), geo: rankGeo((geo ?? []) as PressItem[], ctx.materials ?? []), sector: (sec ?? []) as PressItem[] };
+  // Matières propres au secteur ; l'énergie, commune à tous, reste dans son onglet (sauf pour le secteur de l'énergie).
+  const sectorMaterials = own ? MATERIALS.filter((m) => m.sectors.includes(own) && (m.group !== "Énergie" || own === "Énergie")).map((m) => m.id) : [];
+  const sectorNews = own ? mergeSectorNews((sec ?? []) as PressItem[], (gd ?? []) as Array<PressItem & { material_id: string }>, sectorMaterials) : [];
+  return { official: (off ?? []) as PressItem[], press: [...byUrl.values()].slice(0, 80), geo: rankGeo((geo ?? []) as PressItem[], ctx.materials ?? []), sector: sectorNews };
 }
 
 /** 3 articles au plus par matière, des 14 derniers jours, les plus récents d'abord. */

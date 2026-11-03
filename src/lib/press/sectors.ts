@@ -12,7 +12,9 @@ export const SECTOR_NEWS: Record<string, string[]> = {
   "Automobile": ["industrie automobile", "équipementier automobile", "automotive industry", "carmakers", "auto suppliers"],
   "Aéronautique et défense": ["aéronautique", "industrie de défense", "aerospace industry", "defence industry", "defense contractors"],
   "Agroalimentaire": ["agroalimentaire", "filière céréalière", "coopératives agricoles", "food industry", "food manufacturers"],
-  "Chimie et plasturgie": ["industrie chimique", "plasturgie", "chemical industry", "chemical makers", "plastics industry"],
+  // Élargi le 03/11/2026 : sur 48 heures, les seules expressions « plasturgie », « industrie chimique » ne ramenaient
+  // qu'un article (indien, donc écarté) ; métiers, recyclage, emballage et pétrochimie complètent.
+  "Chimie et plasturgie": ["plasturgie", "plasturgiste", "industrie chimique", "polymères", "recyclage du plastique", "emballage plastique", "chemical industry", "plastics industry", "petrochemical"],
   "Métallurgie et mécanique": ["métallurgie", "sidérurgie", "fonderie", "steelmakers", "metalworking"],
   "Équipements industriels": ["machines-outils", "biens d'équipement", "industrial machinery", "machine tools", "capital goods"],
   "Électronique et électrique": ["semi-conducteurs", "composants électroniques", "semiconductor industry", "chipmakers", "electronics makers"],

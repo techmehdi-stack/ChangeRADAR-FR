@@ -86,7 +86,7 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
       {tab === "secteur" && (
         <Card>
           <h2 className="font-semibold text-navy-900">Actualité de votre secteur{org?.industry ? ` : ${org.industry}` : ""}</h2>
-          <p className="text-xs text-ink-muted">Actualité économique du métier (marchés, clients, capacités, emploi), en français et en anglais, 14 derniers jours. Le secteur se modifie dans les <Link href="/parametres" className="underline">Paramètres</Link>.</p>
+          <p className="text-xs text-ink-muted">Actualité économique du métier (marchés, clients, capacités, emploi) et des matières courantes du secteur, en français et en anglais, 14 derniers jours. Le secteur se modifie dans les <Link href="/parametres" className="underline">Paramètres</Link>.</p>
           {!org?.industry ? <p className="mt-3 text-sm text-ink-muted">Renseignez votre secteur d&apos;activité dans les Paramètres pour recevoir son actualité.</p>
             : all.sector.length ? <ul className="divide-y divide-slate-100">{all.sector.map((a) => <Item key={a.url} a={a} />)}</ul>
             : <p className="mt-3 text-sm text-ink-muted">Pas encore d&apos;article collecté pour ce secteur : la collecte a lieu chaque jour.</p>}

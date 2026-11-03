@@ -21,7 +21,7 @@ type NdResponse = { status?: string; results?: NdArticle[] | { message?: string 
  * Bruit constaté sur la première requête réelle (01/11/2026) : produits financiers (« Teucrium Wheat ETF
  * (NYSEARCA:WEAT)… Short Interest… Still a Buy? »), consommation (« Wheat Breads To Buy And 5 To Skip »).
  */
-const NOISE = /\b(earnings call|transcript|stocks?|shares|dividend|price target|analyst rating|sensex|nifty|ipo|horoscope|recette|bon plan|promo|etf|nysearca|nasdaq|otcmkts|short interest|still a buy|time to sell|to buy|to skip|fund|earnings|eps|deal for|free shipping)\b/;
+const NOISE = /\b(earnings call|transcript|stocks?|shares|dividend|price target|analyst rating|sensex|nifty|ipo|horoscope|recette|bon plan|promo|etf|nysearca|nasdaq|otcmkts|short interest|still a buy|time to sell|to buy|to skip|fund|earnings|eps|deal for|free shipping|arts plastiques|chirurgie|plasticien|plasticienne)\b/;
 /**
  * Pays des médias retenus (champ « country » de NewsData.io) : Europe, Amérique du Nord, grands pays producteurs.
  * Constaté : actualité agricole locale du Pakistan et de l'Inde (campagnes de sensibilisation, semis par district).

@@ -48,3 +48,24 @@ describe("géopolitique rattachée aux matières", () => {
     expect(rankGeo([item("Black Sea shipping disrupted, wheat exports at risk"), item("EU leaders meet on sanctions", "2026-10-31T10:00:00Z")], ["acier"])[0].title).toContain("EU leaders");
   });
 });
+
+describe("onglet secteur : complété par l'actualité des matières du secteur", async () => {
+  const { mergeSectorNews } = await import("@/lib/press/store");
+  const a = (url: string, seen: string, material_id = "_sector:x") => ({ title: url, url, domain: null, seen_at: seen, source: "newsdata", material_id });
+  it("articles du métier et des matières du secteur, sans doublon, les plus récents d'abord", () => {
+    const out = mergeSectorNews([a("u1", "2026-11-01")], [a("u2", "2026-11-03", "pvc"), a("u1", "2026-11-01", "pe"), a("u3", "2026-11-02", "ble")], ["pvc", "pe"]);
+    expect(out.map((x) => x.url)).toEqual(["u2", "u1"]);
+  });
+  it("la plasturgie cherche aussi les métiers, le recyclage et l'emballage", () => {
+    expect(SECTOR_NEWS["Chimie et plasturgie"]).toEqual(expect.arrayContaining(["plasturgiste", "recyclage du plastique", "emballage plastique"]));
+  });
+});
+
+describe("onglet secteur : sans études de marché publicitaires", async () => {
+  const { mergeSectorNews } = await import("@/lib/press/store");
+  it("écarte « Market Size, Share, Trends, and Forecast »", () => {
+    const x = (title: string) => ({ title, url: title, domain: null, seen_at: "2026-11-01", source: "newsdata", material_id: "pvc" });
+    const out = mergeSectorNews([], [x("Saudi Arabia PVC Pipes Market Size, Share, Trends, and Forecast by Application, 2026-2034"), x("Kem One relance son usine de PVC à Fos")], ["pvc"]);
+    expect(out.map((a) => a.title)).toEqual(["Kem One relance son usine de PVC à Fos"]);
+  });
+});

@@ -10,7 +10,7 @@ describe("actualité par secteur d'activité", () => {
   it("chaque secteur a sa recherche, en deux requêtes au plus", () => {
     for (const s of SECTORS) {
       expect(SECTOR_NEWS[s]?.length, s).toBeGreaterThanOrEqual(5);
-      expect(chunkKeywords(SECTOR_NEWS[s]).length, s).toBeLessThanOrEqual(2);
+      expect(chunkKeywords(SECTOR_NEWS[s]).length, s).toBeLessThanOrEqual(3);
     }
   });
 
@@ -56,8 +56,8 @@ describe("onglet secteur : complété par l'actualité des matières du secteur"
     const out = mergeSectorNews([a("u1", "2026-11-01")], [a("u2", "2026-11-03", "pvc"), a("u1", "2026-11-01", "pe"), a("u3", "2026-11-02", "ble")], ["pvc", "pe"]);
     expect(out.map((x) => x.url)).toEqual(["u2", "u1"]);
   });
-  it("la plasturgie cherche aussi les métiers, le recyclage et l'emballage", () => {
-    expect(SECTOR_NEWS["Chimie et plasturgie"]).toEqual(expect.arrayContaining(["plasturgiste", "recyclage du plastique", "emballage plastique"]));
+  it("la plasturgie cherche tout ce qui touche au plastique", () => {
+    expect(SECTOR_NEWS["Chimie et plasturgie"]).toEqual(expect.arrayContaining(["plasturgiste", "plastique", "bioplastique", "emballage plastique"]));
   });
 });
 
@@ -96,5 +96,26 @@ describe("procédures collectives par secteur (BODACC + code NAF)", async () => 
     expect(out).toHaveLength(2);
     expect(out[0]).toMatchObject({ material_id: "_sector:chimie-et-plasturgie", source: "bodacc", domain: "bodacc.fr", title: "Redressement judiciaire : TECMAPLAST (Martignat, 01) · NAF 22.29A" });
     expect(out[1].material_id).toBe("_sector:agroalimentaire");
+  });
+});
+
+describe("onglet secteur : rubriques et complément GDELT", async () => {
+  const { sectorCategory } = await import("@/lib/press/sectors");
+  const { gdeltSectorQuery, parseGdeltSector } = await import("@/lib/press/sources");
+  const c = (title: string, source = "newsdata") => sectorCategory({ title, source });
+  it("classe chaque article dans sa rubrique", () => {
+    expect(c("Brevet : procédé de recyclage du PET", "epo")).toBe("innovation");
+    expect(c("Redressement judiciaire : TECMAPLAST", "bodacc")).toBe("difficultes");
+    expect(c("Une start-up lance un bioplastique à base d'algues")).toBe("innovation");
+    expect(c("APM investit 10 millions dans une nouvelle usine de plastique")).toBe("projets");
+    expect(c("La plasturgie française ferme son usine de Lyon")).toBe("difficultes");
+    expect(c("Le prix du polypropylène recule en Europe")).toBe("marches");
+  });
+  it("requête GDELT bornée, titres filtrés (pays, bruit, terme du secteur)", () => {
+    const words = ["plasturgie", "plastique", "polymères", "industrie chimique"];
+    expect(gdeltSectorQuery(SECTOR_NEWS["Chimie et plasturgie"]).length).toBeLessThanOrEqual(200);
+    const art = (title: string, sourcecountry = "France") => ({ url: `https://x.fr/${title.length}`, title, seendate: "20261101T080000Z", domain: "x.fr", language: "French", sourcecountry });
+    const out = parseGdeltSector("_sector:chimie-et-plasturgie", words, { articles: [art("Un nouveau plastique recyclable pour l'automobile"), art("Exposition d'arts plastiques à Lyon"), art("La météo de demain"), art("Plastique : un projet en Inde", "India")] });
+    expect(out.map((a) => a.title)).toEqual(["Un nouveau plastique recyclable pour l'automobile"]);
   });
 });

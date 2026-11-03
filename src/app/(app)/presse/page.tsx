@@ -4,6 +4,7 @@ import { requireProfile } from "@/lib/supabase/server";
 import { MATERIAL_BY_ID } from "@/lib/prices/catalog";
 import { matchMaterials, purchaseTermsOf } from "@/lib/prices/store";
 import { loadPress, loadPressTab, type PressItem } from "@/lib/press/store";
+import { SECTOR_CATEGORIES, sectorCategory, type SectorCategory } from "@/lib/press/sectors";
 
 export const metadata = { title: "Presse" };
 
@@ -14,6 +15,8 @@ const SOURCE: Record<string, string> = {
   newsdata: "presse, via NewsData.io",
   commission_ue: "Commission européenne, CC BY 4.0",
   eia: "U.S. Energy Information Administration, domaine public",
+  bodacc: "BODACC (officiel), Licence Ouverte",
+  epo: "Office européen des brevets (Espacenet)",
 };
 const TABS = [["", "Pour vos matières"], ["secteur", "Votre secteur"], ["geo", "Géopolitique et commerce"], ["officiel", "Communiqués officiels"], ["monde", "Presse mondiale"]] as const;
 const date = (d: string) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
@@ -41,6 +44,10 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
   const [mine, all] = await Promise.all([loadPress(supabase, ids), loadPressTab(supabase, { materials: ids, sector: org?.industry ?? null })]);
   const geoMine = all.geo.filter((a) => a.yours.length).length;
   const mineList = matches.filter((m) => mine[m.material.id]?.length);
+  // Onglet secteur : rubriques (innovation, projets, marchés, difficultés), avec leur nombre d'articles.
+  const sectorItems = all.sector.map((a) => ({ a, cat: sectorCategory(a) }));
+  const cat = typeof sp.rubrique === "string" && sp.rubrique in SECTOR_CATEGORIES ? (sp.rubrique as SectorCategory) : null;
+  const shown = cat ? sectorItems.filter((x) => x.cat === cat) : sectorItems;
 
   return (
     <>
@@ -86,9 +93,21 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
       {tab === "secteur" && (
         <Card>
           <h2 className="font-semibold text-navy-900">Actualité de votre secteur{org?.industry ? ` : ${org.industry}` : ""}</h2>
-          <p className="text-xs text-ink-muted">Actualité économique du métier (marchés, clients, capacités, emploi) et des matières courantes du secteur, en français et en anglais, 14 derniers jours. Le secteur se modifie dans les <Link href="/parametres" className="underline">Paramètres</Link>.</p>
+          <p className="text-xs text-ink-muted">Tout ce qui touche à votre métier : innovations et brevets, projets et investissements, marchés et matières, difficultés et fermetures (presse des 30 derniers jours, BODACC, Office européen des brevets). Le secteur se modifie dans les <Link href="/parametres" className="underline">Paramètres</Link>.</p>
           {!org?.industry ? <p className="mt-3 text-sm text-ink-muted">Renseignez votre secteur d&apos;activité dans les Paramètres pour recevoir son actualité.</p>
-            : all.sector.length ? <ul className="divide-y divide-slate-100">{all.sector.map((a) => <Item key={a.url} a={a} />)}</ul>
+            : sectorItems.length ? (
+              <>
+                <nav className="mt-3 flex flex-wrap gap-1.5 text-xs" aria-label="Rubriques du secteur">
+                  <Link href="/presse?vue=secteur" aria-current={!cat ? "true" : undefined} className={`rounded-full border px-2.5 py-1 ${!cat ? "border-brand-600 bg-brand-50 font-medium text-brand-700" : "border-slate-200 text-slate-600 hover:border-brand-300"}`}>Tout ({sectorItems.length})</Link>
+                  {(Object.keys(SECTOR_CATEGORIES) as SectorCategory[]).map((c) => (
+                    <Link key={c} href={`/presse?vue=secteur&rubrique=${c}`} aria-current={cat === c ? "true" : undefined} className={`rounded-full border px-2.5 py-1 ${cat === c ? "border-brand-600 bg-brand-50 font-medium text-brand-700" : "border-slate-200 text-slate-600 hover:border-brand-300"}`}>{SECTOR_CATEGORIES[c]} ({sectorItems.filter((x) => x.cat === c).length})</Link>
+                  ))}
+                </nav>
+                {shown.length
+                  ? <ul className="mt-2 max-h-[720px] divide-y divide-slate-100 overflow-y-auto pr-1">{shown.map(({ a }) => <Item key={a.url} a={a} />)}</ul>
+                  : <p className="mt-3 text-sm text-ink-muted">Rien dans cette rubrique pour le moment.</p>}
+              </>
+            )
             : <p className="mt-3 text-sm text-ink-muted">Pas encore d&apos;article collecté pour ce secteur : la collecte a lieu chaque jour.</p>}
         </Card>
       )}

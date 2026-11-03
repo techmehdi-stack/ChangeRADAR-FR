@@ -1,5 +1,6 @@
 import { fold, hasTerm } from "@/lib/impact/text";
 import { SECTORS } from "@/lib/labels";
+import { analyzeTitle } from "@/lib/supplier-intel/rules";
 import { PRESS_TERMS, relevantTitle } from "./sources";
 import type { NewsQuery } from "./newsapi-ai";
 
@@ -13,8 +14,8 @@ export const SECTOR_NEWS: Record<string, string[]> = {
   "Aéronautique et défense": ["aéronautique", "industrie de défense", "aerospace industry", "defence industry", "defense contractors"],
   "Agroalimentaire": ["agroalimentaire", "filière céréalière", "coopératives agricoles", "food industry", "food manufacturers"],
   // Élargi le 03/11/2026 : sur 48 heures, les seules expressions « plasturgie », « industrie chimique » ne ramenaient
-  // qu'un article (indien, donc écarté) ; métiers, recyclage, emballage et pétrochimie complètent.
-  "Chimie et plasturgie": ["plasturgie", "plasturgiste", "industrie chimique", "polymères", "recyclage du plastique", "emballage plastique", "chemical industry", "plastics industry", "petrochemical"],
+  // qu'un article (indien, donc écarté). Objectif : tout ce qui touche au plastique (innovations, projets, marchés).
+  "Chimie et plasturgie": ["plasturgie", "plasturgiste", "plastique", "plastiques", "bioplastique", "polymères", "polypropylène", "polyéthylène", "thermoplastique", "industrie chimique", "emballage plastique", "chemical industry", "plastics industry", "bioplastics", "petrochemical"],
   "Métallurgie et mécanique": ["métallurgie", "sidérurgie", "fonderie", "steelmakers", "metalworking"],
   "Équipements industriels": ["machines-outils", "biens d'équipement", "industrial machinery", "machine tools", "capital goods"],
   "Électronique et électrique": ["semi-conducteurs", "composants électroniques", "semiconductor industry", "chipmakers", "electronics makers"],
@@ -25,6 +26,25 @@ export const SECTOR_NEWS: Record<string, string[]> = {
   "Logistique et transport": ["transport routier", "logistique", "fret", "freight rates", "shipping lines", "trucking"],
   "Autre industrie": ["industrie française", "réindustrialisation", "manufacturing PMI", "factory output", "industrial production"],
 };
+
+/**
+ * Rubriques de l'onglet « Votre secteur » (fonction pure, testée), d'après la source et le titre. Par défaut : marchés
+ * et matières (prix, capacités, tendances).
+ */
+export const SECTOR_CATEGORIES = { innovation: "Innovation", projets: "Projets et investissements", marches: "Marchés et matières", difficultes: "Difficultés et fermetures" } as const;
+export type SectorCategory = keyof typeof SECTOR_CATEGORIES;
+const INNOVATION_TERMS = ["innovation", "innove", "innovant", "brevet", "recherche", "biosource", "bioplastique", "recyclage", "recycle", "recyclable", "start up", "startup", "nouveau materiau", "nouvelle technologie", "breakthrough", "patent", "bioplastics", "recycling"];
+
+export function sectorCategory(a: { title: string; source: string }): SectorCategory {
+  if (a.source === "epo") return "innovation";
+  if (a.source === "bodacc") return "difficultes";
+  const r = analyzeTitle(a.title);
+  if (["procedure_collective", "fermeture_site", "difficultes", "social", "sinistre"].includes(r.type)) return "difficultes";
+  const t = ` ${fold(a.title)} `;
+  if (r.domain === "technologie_innovation" || INNOVATION_TERMS.some((x) => hasTerm(t, x))) return "innovation";
+  if (["investissements", "fusions_acquisitions", "clients_contrats"].includes(r.domain)) return "projets";
+  return "marches";
+}
 
 /** Identifiant de rattachement d'un article au secteur (`press_articles.material_id`). */
 export const sectorKey = (sector: string) => `_sector:${fold(sector).trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;

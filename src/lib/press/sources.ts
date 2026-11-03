@@ -128,6 +128,44 @@ export async function fetchGdelt(groupId: string): Promise<PressArticle[]> {
   return parseGdelt(g.materials, JSON.parse(text));
 }
 
+/**
+ * Actualité d'un secteur sur GDELT, en complément de NewsData.io : 30 jours d'historique, gratuit et autorisé en usage
+ * commercial, là où l'offre gratuite de NewsData.io s'arrête à 48 heures. Filtres : langue, pays, contenu financier ;
+ * le titre doit citer un terme du secteur (GDELT cherche aussi dans le corps des articles).
+ */
+export function gdeltSectorQuery(keywords: string[]): string {
+  const terms: string[] = [];
+  for (const k of keywords) if ([...terms, quote(k)].join(" OR ").length <= MAX_QUERY_LENGTH - 60) terms.push(quote(k));
+  return `(${terms.join(" OR ")}) (sourcelang:english OR sourcelang:french)`;
+}
+
+export function parseGdeltSector(sectorId: string, keywords: string[], json: { articles?: GdeltArticle[] }): PressArticle[] {
+  const out: PressArticle[] = [];
+  const seen = new Set<string>();
+  for (const a of json.articles ?? []) {
+    const when = gdeltDate(a.seendate);
+    if (!a.url || !/^https?:\/\//.test(a.url) || !a.title || !when) continue;
+    if (a.language && !/^(english|french)$/i.test(a.language)) continue;
+    if (a.sourcecountry && !COUNTRIES.has(a.sourcecountry)) continue;
+    const title = clean(a.title);
+    const key = fold(title).trim();
+    if (seen.has(key) || FINANCE_NOISE.test(key) || /arts plastiques|chirurgie|market (size|share|report|research)/.test(key)) continue;
+    if (!keywords.some((k) => hasTerm(` ${key} `, k))) continue;
+    seen.add(key);
+    out.push({ material_id: sectorId, url: a.url, title, domain: a.domain ?? null, language: a.language ?? null, source: "gdelt", seen_at: when });
+  }
+  return out;
+}
+
+export async function fetchGdeltSector(sectorId: string, keywords: string[]): Promise<PressArticle[]> {
+  const params = new URLSearchParams({ query: gdeltSectorQuery(keywords), mode: "artlist", maxrecords: "150", format: "json", timespan: "30d", sort: "datedesc" });
+  const res = await fetch(`${GDELT_URL}?${params}`, { headers: { "User-Agent": "ChangeRadar/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(60_000), cache: "no-store" });
+  if (res.status === 429) throw new RateLimited("GDELT : trop de requêtes, nouvel essai plus tard.");
+  if (!res.ok) throw new Error(`GDELT : HTTP ${res.status}`);
+  const text = await res.text();
+  return text.trim().startsWith("{") ? parseGdeltSector(sectorId, keywords, JSON.parse(text)) : [];
+}
+
 const tag = (item: string, name: string) => {
   const m = new RegExp(`<${name}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${name}>`).exec(item);
   return m ? m[1].replace(/&amp;/g, "&").replace(/&#039;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : null;

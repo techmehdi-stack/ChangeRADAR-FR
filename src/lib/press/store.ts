@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { GENERAL, PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchOfficialFeeds, type PressArticle } from "./sources";
+import { GENERAL, PRESS_GROUPS, PRESS_TERMS, RateLimited, fetchGdelt, fetchGdeltSector, fetchOfficialFeeds, type PressArticle } from "./sources";
 import { GEO, buildQueries, fetchNewsApi, newsApiConfigured } from "./newsapi-ai";
 import { NewsDataRateLimited, fetchNewsData, newsDataConfigured } from "./newsdata";
 import { searchName } from "@/lib/watch/signals";
-import { geoMaterials, geoRelevant, sectorKey, sectorOf, sectorQueries } from "./sectors";
+import { SECTOR_NEWS, geoMaterials, geoRelevant, sectorKey, sectorOf, sectorQueries } from "./sectors";
 import { sourceAllowed } from "@/lib/sources/registry";
 import { MATERIALS } from "@/lib/prices/catalog";
 
@@ -64,8 +64,24 @@ export async function collectPress(db: SupabaseClient, budgetMs = 3 * 60_000, wa
         if (e instanceof NewsDataRateLimited) break;
       }
     }
+    // Complément GDELT (30 jours) pour les secteurs des espaces existants, les moins récemment cherchés d'abord.
+    const sectors = [...new Set((orgs ?? []).map((o) => sectorOf(o.industry as string | null)).filter((s): s is string => !!s))]
+      .sort((a, b) => (last.get(`news:gdelt:${a}`) ?? "").localeCompare(last.get(`news:gdelt:${b}`) ?? ""));
+    let gdelt = 0;
+    for (const s of sectors.slice(0, 4)) {
+      if (Date.now() - started > budgetMs) break;
+      try {
+        saved += await save(db, await fetchGdeltSector(sectorKey(s), SECTOR_NEWS[s]));
+        gdelt += 1;
+        await db.from("press_fetch").upsert({ material_id: `news:gdelt:${s}`, fetched_at: new Date().toISOString(), status: "ok", error: null });
+      } catch (e) {
+        errors.push(`GDELT ${s} : ${(e as Error).message}`);
+        if (e instanceof RateLimited) break;
+      }
+      await wait(GAP_MS);
+    }
     await db.from("press_articles").delete().lt("seen_at", new Date(Date.now() - 60 * 86_400_000).toISOString());
-    return { saved, provider, queries, errors };
+    return { saved, provider, queries, gdelt, errors };
   }
   const { data: done } = await db.from("press_fetch").select("material_id, fetched_at");
   const last = new Map((done ?? []).map((d) => [d.material_id, d.fetched_at as string]));
@@ -128,7 +144,7 @@ export function rankGeo(items: PressItem[], mine: string[]): GeoItem[] {
 /** Études de marché vendues en ligne (« Market Size, Share, Trends and Forecast 2026-2034 ») : publicités, pas des actualités. */
 const MARKET_REPORT = /market (size|share|report|research|outlook)|forecast (to|by|20\d\d)|\bcagr\b/i;
 
-export function mergeSectorNews(own: PressItem[], materialNews: Array<PressItem & { material_id: string }>, sectorMaterials: string[], limit = 40): PressItem[] {
+export function mergeSectorNews(own: PressItem[], materialNews: Array<PressItem & { material_id: string }>, sectorMaterials: string[], limit = 300): PressItem[] {
   const wanted = new Set(sectorMaterials);
   const byUrl = new Map<string, PressItem>();
   for (const a of own) byUrl.set(a.url, a);
@@ -150,7 +166,7 @@ export async function loadPressTab(db: SupabaseClient, ctx: { materials?: string
     db.from("press_articles").select("material_id, title, url, domain, seen_at, source").in("source", ["gdelt", "newsapi_ai", "newsdata"]).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(600),
     db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", GEO).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(60),
     sector
-      ? db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", sector).gte("seen_at", since14).order("seen_at", { ascending: false }).limit(40)
+      ? db.from("press_articles").select("title, url, domain, seen_at, source").eq("material_id", sector).gte("seen_at", since30).order("seen_at", { ascending: false }).limit(200)
       : Promise.resolve({ data: [] as PressItem[] }),
   ]);
   const byUrl = new Map<string, PressItem & { materials: string[] }>();
@@ -162,7 +178,15 @@ export async function loadPressTab(db: SupabaseClient, ctx: { materials?: string
   }
   // Matières propres au secteur ; l'énergie, commune à tous, reste dans son onglet (sauf pour le secteur de l'énergie).
   const sectorMaterials = own ? MATERIALS.filter((m) => m.sectors.includes(own) && (m.group !== "Énergie" || own === "Énergie")).map((m) => m.id) : [];
-  const sectorNews = own ? mergeSectorNews((sec ?? []) as PressItem[], (gd ?? []) as Array<PressItem & { material_id: string }>, sectorMaterials) : [];
+  // Innovation : brevets récents sur les matières du secteur (Office européen des brevets, 90 jours).
+  const { data: pats } = sectorMaterials.length
+    ? await db.from("patent_publications").select("title, applicants, pub_date, url").in("material_id", sectorMaterials).gte("pub_date", new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10)).order("pub_date", { ascending: false }).limit(40)
+    : { data: [] };
+  const patents: PressItem[] = (pats ?? []).map((p) => {
+    const who = ((p.applicants as string[]) ?? []).slice(0, 2).join(", ");
+    return { title: `Brevet : ${p.title}${who ? ` (${who})` : ""}`, url: p.url as string, domain: "espacenet.com", seen_at: `${p.pub_date}T08:00:00Z`, source: "epo" };
+  });
+  const sectorNews = own ? mergeSectorNews([...((sec ?? []) as PressItem[]), ...patents], (gd ?? []) as Array<PressItem & { material_id: string }>, sectorMaterials) : [];
   return { official: (off ?? []) as PressItem[], press: [...byUrl.values()].slice(0, 80), geo: rankGeo((geo ?? []) as PressItem[], ctx.materials ?? []), sector: sectorNews };
 }
 

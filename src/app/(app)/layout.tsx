@@ -7,6 +7,7 @@ import {
 } from "@/components/landing/icons";
 import { requireProfile } from "@/lib/supabase/server";
 import { isAssistantConnected } from "@/lib/assistant/engine";
+import { isPlatformAdmin } from "@/lib/platform-admin";
 import { Freshness } from "@/components/freshness";
 
 function initials(name: string | null, email: string) {
@@ -59,6 +60,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/alertes", label: "Pages suivies", badge: newAlerts ?? 0, icon: <IconAlert {...i} /> },
         { href: "/sources", label: "Gérer les pages", icon: <IconRadio {...i} /> },
         ...(profile.role === "admin" ? [{ href: "/journal", label: "Journal", icon: <IconJournal {...i} /> }] : []),
+        // Pilotage de la plateforme : visible pour l'éditeur seulement (la page renvoie « introuvable » aux autres).
+        ...(isPlatformAdmin(profile.email) ? [{ href: "/pilotage", label: "Pilotage", icon: <IconChart {...i} /> }] : []),
         { href: "/parametres", label: "Paramètres", icon: <IconSettings {...i} /> },
         { href: "/avis", label: "Donner mon avis", icon: <IconSparkle {...i} /> },
       ],

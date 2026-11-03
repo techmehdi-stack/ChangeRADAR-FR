@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
+import { SiteAnalytics } from "@/components/site-analytics";
 
 export const metadata: Metadata = {
   // Adresse du site pour les liens canoniques des pages publiques (APP_URL : domaine de production).
@@ -15,7 +16,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await headers();
   return (
     <html lang="fr">
-      <body className="min-h-screen font-sans antialiased">{children}</body>
+      <body className="min-h-screen font-sans antialiased">{children}<SiteAnalytics /></body>
     </html>
   );
 }

@@ -327,12 +327,12 @@ describe.skipIf(!enabled)("isolation des organisations (RLS)", () => {
     expect((await admin.from("organizations").select("is_demo").eq("id", orgA).single()).data?.is_demo).toBe(false);
   });
 
-  it("essai gratuit : 30 jours à la création, statut non modifiable par un client, expiration et rappels", async () => {
+  it("essai gratuit : 14 jours à la création, statut non modifiable par un client, expiration et rappels", async () => {
     const { data: org } = await admin.from("organizations").select("subscription_status, trial_ends_at").eq("id", orgB).single();
     expect(org?.subscription_status).toBe("essai");
     const days = (new Date(org!.trial_ends_at!).getTime() - Date.now()) / 86_400_000;
-    expect(days).toBeGreaterThan(29.9);
-    expect(days).toBeLessThanOrEqual(30);
+    expect(days).toBeGreaterThan(13.9);
+    expect(days).toBeLessThanOrEqual(14);
 
     // Un client ne peut ni prolonger son essai ni s'activer lui-même, ni écrire une demande en base.
     await b.client.from("organizations").update({ subscription_status: "actif", trial_ends_at: "2099-01-01T00:00:00Z" }).eq("id", orgB);

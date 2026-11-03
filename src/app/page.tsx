@@ -9,9 +9,10 @@ import {
 } from "@/components/landing/icons";
 
 export const metadata: Metadata = {
-  title: "ChangeRadar — Anticipez les changements qui impactent votre entreprise",
+  title: "ChangeRadar — Veille réglementaire, fournisseurs et marchés pour les PME",
   description:
     "Veille réglementaire et marché pour les PME de l'industrie, du transport et du BTP : textes officiels triés selon votre profil, prix des matières premières, presse de votre secteur, concurrents et clients.",
+  alternates: { canonical: "/" },
   openGraph: {
     title: "ChangeRadar — Anticipez les changements qui impactent votre entreprise",
     description: "Les textes qui s'appliquent à votre entreprise, le prix de vos matières, l'actualité de votre secteur et de vos concurrents. Essai gratuit 14 jours.",

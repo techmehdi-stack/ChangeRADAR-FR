@@ -14,7 +14,7 @@ import { EVENT_EXCLUDE } from "@/lib/prices/catalog";
  */
 const GDELT_URL = process.env.GDELT_DOC_URL || "https://api.gdeltproject.org/api/v2/doc/doc";
 
-export type PressSource = "gdelt" | "commission_ue" | "eia" | "newsapi_ai" | "newsdata";
+export type PressSource = "gdelt" | "commission_ue" | "eia" | "newsapi_ai" | "newsdata" | "bodacc";
 export type PressArticle = { material_id: string; url: string; title: string; domain: string | null; language: string | null; source: PressSource; seen_at: string };
 /** Élément de l'onglet « Presse » sans matière précise. */
 export const GENERAL = "_general";

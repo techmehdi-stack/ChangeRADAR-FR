@@ -10,13 +10,13 @@ on:
   schedule:
     - cron: "0 2 * * *"   # maintenance
     - cron: "0 4 * * *"   # textes officiels et prix, puis sources suivies
-    - cron: "0 5 * * *"   # fournisseurs et entreprises suivies, presse, veille fournisseurs, actions en retard
+    - cron: "0 5 * * *"   # fournisseurs et entreprises suivies, presse, procédures collectives par secteur, veille fournisseurs, actions en retard
     - cron: "30 6 * * 1"  # résumé hebdomadaire (lundi)
     - cron: "0 3 * * *"   # brevets (chaque nuit : l'EPO demande la nuit ou le week-end ; reprise des matières restantes)
   workflow_dispatch:
     inputs:
       tasks:
-        description: "Tâches à lancer, séparées par des espaces (radar sources fournisseurs retards maintenance resume presse brevets veille)"
+        description: "Tâches à lancer, séparées par des espaces (radar sources fournisseurs retards maintenance resume presse procedures brevets veille)"
         required: true
         default: "radar"
 
@@ -41,7 +41,7 @@ jobs:
           case "$EVENT_SCHEDULE" in
             "0 2 * * *")  t="maintenance" ;;
             "0 4 * * *")  t="radar sources" ;;
-            "0 5 * * *")  t="fournisseurs presse veille retards" ;;
+            "0 5 * * *")  t="fournisseurs presse procedures veille retards" ;;
             "30 6 * * 1") t="resume" ;;
             "0 3 * * *")  t="brevets" ;;
             *)            t="$INPUT_TASKS" ;;

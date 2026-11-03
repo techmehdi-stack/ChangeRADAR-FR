@@ -69,3 +69,32 @@ describe("onglet secteur : sans études de marché publicitaires", async () => {
     expect(out.map((a) => a.title)).toEqual(["Kem One relance son usine de PVC à Fos"]);
   });
 });
+
+describe("procédures collectives par secteur (BODACC + code NAF)", async () => {
+  const { procedureArticles, procedureLabel, sectorOfNaf } = await import("@/lib/press/procedures");
+  it("code NAF → secteur, le préfixe le plus précis l'emporte", () => {
+    expect(sectorOfNaf("22.29A")).toBe("Chimie et plasturgie");
+    expect(sectorOfNaf("20.16Z")).toBe("Chimie et plasturgie");
+    expect(sectorOfNaf("29.32Z")).toBe("Automobile");
+    expect(sectorOfNaf("30.30Z")).toBe("Aéronautique et défense");
+    expect(sectorOfNaf("56.10A")).toBeNull();
+    expect(sectorOfNaf(null)).toBeNull();
+  });
+  it("ne garde que les jugements utiles à un acheteur", () => {
+    expect(procedureLabel("Jugement d'ouverture d'une procédure de redressement judiciaire")).toBe("Redressement judiciaire");
+    expect(procedureLabel("Jugement d'ouverture de liquidation judiciaire")).toBe("Liquidation judiciaire");
+    expect(procedureLabel("Jugement de conversion en liquidation judiciaire")).toBe("Liquidation judiciaire");
+    expect(procedureLabel("Jugement arrêtant le plan de cession")).toBe("Plan de cession");
+    expect(procedureLabel("Jugement d'ouverture d'une procédure de sauvegarde")).toBe("Procédure de sauvegarde");
+    expect(procedureLabel("Jugement de clôture pour insuffisance d'actif")).toBeNull();
+    expect(procedureLabel("Dépôt de l'état des créances")).toBeNull();
+  });
+  it("annonce → actualité de la plasturgie, avec lien vers le BODACC", () => {
+    const rec = { id: "A1", dateparution: "2026-11-05", registre: ["316741875", "316 741 875"], commercant: "TECMAPLAST", ville: "Martignat", numerodepartement: "01", jugement: JSON.stringify({ nature: "Jugement d'ouverture d'une procédure de redressement judiciaire" }), url_complete: "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A1" };
+    const resto = { ...rec, id: "A2", registre: ["111111118"], commercant: "LE FOURNIL", url_complete: "https://www.bodacc.fr/x/A2" };
+    const out = procedureArticles([rec, resto], new Map([["316741875", "22.29A"], ["111111118", "10.71C"]]));
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatchObject({ material_id: "_sector:chimie-et-plasturgie", source: "bodacc", domain: "bodacc.fr", title: "Redressement judiciaire : TECMAPLAST (Martignat, 01) · NAF 22.29A" });
+    expect(out[1].material_id).toBe("_sector:agroalimentaire");
+  });
+});

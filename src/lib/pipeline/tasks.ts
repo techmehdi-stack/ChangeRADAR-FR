@@ -10,6 +10,7 @@ import { refreshPublicProfiles } from "@/lib/company/refresh";
 import { runWeeklyDigest } from "@/lib/digest";
 import { collectPrices } from "@/lib/prices/store";
 import { collectPress } from "@/lib/press/store";
+import { collectSectorProcedures } from "@/lib/press/procedures-run";
 import { collectPatents } from "@/lib/patents/store";
 import { checkWatchedCompanies } from "@/lib/watch/run";
 import { runSupplierIntelligence } from "@/lib/supplier-intel/run";
@@ -82,6 +83,8 @@ export const TASKS = {
   resume: { label: "Résumé hebdomadaire par e-mail (à lancer le lundi matin)", run: () => runWeeklyDigest(createAdminClient()) },
   // Hors de /api/cron/check : jusqu'à 3 minutes et demie (débit GDELT limité), à planifier à part une fois par jour.
   presse: { label: "Presse et communiqués (GDELT, Commission européenne, EIA)", run: () => collectPress(createAdminClient()) },
+  // Après la presse : procédures collectives du BODACC rattachées au secteur par le code NAF (onglet « Votre secteur »).
+  procedures: { label: "Procédures collectives par secteur (BODACC, code NAF)", run: () => collectSectorProcedures(createAdminClient()) },
   // Une fois par semaine (Office européen des brevets : compte gratuit, quota de 4 Go par semaine).
   // Après la presse : rapprochement des nouveaux articles avec les fournisseurs surveillés (aucun appel externe par fournisseur).
   veille: { label: "Veille fournisseurs : actualités rapprochées du référentiel, analyse et score de risque", run: async () => alertsAfter(await runSupplierIntelligence(createAdminClient())) },

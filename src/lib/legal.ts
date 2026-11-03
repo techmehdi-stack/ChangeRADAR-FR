@@ -26,12 +26,12 @@ export const LEGAL = {
     /** Directeur ou directrice de la publication (personne physique). */
     publicationDirector: "Mehdi Dalhi",
     /** Adresse de contact générale. */
-    // À remplacer par contact@changeradar.fr dès que la boîte du domaine existe.
-    email: "tech.mehdi@gmail.com",
+    // Boîte du domaine (OVH), active depuis le 03/11/2026.
+    email: "contact@changeradar.fr",
     phone: "",
   },
   /** Contact pour les demandes relatives aux données personnelles (DPO si désigné, sinon le responsable). */
-  privacyEmail: "tech.mehdi@gmail.com",
+  privacyEmail: "contact@changeradar.fr",
   /** Ville du tribunal de commerce compétent (en principe celle du siège). */
   courtCity: "Tours",
   /** Hébergeurs : adresses à reprendre des contrats de service (mention obligatoire, LCEN art. 6). */

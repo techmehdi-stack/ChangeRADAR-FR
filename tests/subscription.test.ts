@@ -41,3 +41,15 @@ describe("e-mail d'accompagnement du 3e jour", async () => {
     expect(m.replyTo).toBeUndefined();
   });
 });
+
+describe("adresse de réponse des e-mails", async () => {
+  const { defaultReplyTo } = await import("@/lib/email");
+  it("par défaut, la boîte de contact de l'éditeur", () => {
+    const before = process.env.EMAIL_REPLY_TO;
+    delete process.env.EMAIL_REPLY_TO;
+    expect(defaultReplyTo()).toBe("contact@changeradar.fr");
+    process.env.EMAIL_REPLY_TO = "support@changeradar.fr";
+    expect(defaultReplyTo()).toBe("support@changeradar.fr");
+    if (before === undefined) delete process.env.EMAIL_REPLY_TO; else process.env.EMAIL_REPLY_TO = before;
+  });
+});

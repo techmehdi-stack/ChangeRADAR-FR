@@ -7,6 +7,7 @@ import { loadPress, loadPressTab, type PressItem } from "@/lib/press/store";
 import { SECTOR_CATEGORIES, sectorCategory, type SectorCategory } from "@/lib/press/sectors";
 import { loadPatentList } from "@/lib/patents/store";
 import { pageNumbers } from "@/lib/supplier-intel/story";
+import { showsMaterials } from "@/lib/sector-profile";
 
 export const metadata = { title: "Presse" };
 
@@ -39,10 +40,14 @@ function Item({ a, tags, mine }: { a: PressItem; tags?: string[]; mine?: boolean
 
 export default async function PressPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const tab = typeof sp.vue === "string" ? sp.vue : "";
   const { supabase } = await requireProfile();
   const { data: org } = await supabase.from("organizations").select("industry").single();
-  const matches = matchMaterials(await purchaseTermsOf(supabase), org?.industry ?? null);
+  const terms = await purchaseTermsOf(supabase);
+  const matches = matchMaterials(terms, org?.industry ?? null);
+  // Activités de service sans données d'achats : pas d'onglets matières, l'onglet du secteur s'ouvre d'abord.
+  const materialsOn = showsMaterials(org?.industry, terms.length > 0);
+  const tabs = TABS.filter(([k]) => materialsOn || (k !== "" && k !== "brevets"));
+  const tab = typeof sp.vue === "string" ? sp.vue : materialsOn ? "" : "secteur";
   const ids = matches.map((m) => m.material.id);
   const [mine, all] = await Promise.all([loadPress(supabase, ids), loadPressTab(supabase, { materials: ids, sector: org?.industry ?? null })]);
   const geoMine = all.geo.filter((a) => a.yours.length).length;
@@ -70,7 +75,7 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
         {" "}Actualité fournie notamment par <a href="https://newsdata.io" target="_blank" rel="noopener noreferrer" className="underline">NewsData.io</a>.
       </p>
       <nav className="mb-4 flex flex-wrap gap-2" aria-label="Vues de la presse">
-        {TABS.map(([k, label]) => (
+        {tabs.map(([k, label]) => (
           <Link key={k} href={k ? `/presse?vue=${k}` : "/presse"} aria-current={tab === k ? "page" : undefined}
             className={`rounded-full border px-3 py-1.5 text-sm ${tab === k ? "border-navy-900 bg-navy-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>{label}</Link>
         ))}

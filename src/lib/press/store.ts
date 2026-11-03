@@ -6,6 +6,7 @@ import { searchName } from "@/lib/watch/signals";
 import { SECTOR_NEWS, geoMaterials, geoRelevant, sectorKey, sectorOf, sectorQueries, sectorSearchDue } from "./sectors";
 import { sourceAllowed } from "@/lib/sources/registry";
 import { MATERIALS } from "@/lib/prices/catalog";
+import { materialSector } from "@/lib/sector-profile";
 
 const GAP_MS = 15_000;
 const RETRY_MS = 30_000;
@@ -186,7 +187,7 @@ export async function loadPressTab(db: SupabaseClient, ctx: { materials?: string
     byUrl.set(a.url, cur);
   }
   // Matières propres au secteur ; l'énergie, commune à tous, reste dans son onglet (sauf pour le secteur de l'énergie).
-  const sectorMaterials = own ? MATERIALS.filter((m) => m.sectors.includes(own) && (m.group !== "Énergie" || own === "Énergie")).map((m) => m.id) : [];
+  const sectorMaterials = own ? MATERIALS.filter((m) => m.sectors.includes(materialSector(own) as string) && (m.group !== "Énergie" || own === "Énergie")).map((m) => m.id) : [];
   // Innovation : brevets récents sur les matières du secteur (Office européen des brevets, 90 jours).
   const { data: pats } = sectorMaterials.length
     ? await db.from("patent_publications").select("title, applicants, pub_date, url").in("material_id", sectorMaterials).gte("pub_date", new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10)).order("pub_date", { ascending: false }).limit(40)

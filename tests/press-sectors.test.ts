@@ -77,7 +77,8 @@ describe("procédures collectives par secteur (BODACC + code NAF)", async () => 
     expect(sectorOfNaf("20.16Z")).toBe("Chimie et plasturgie");
     expect(sectorOfNaf("29.32Z")).toBe("Automobile");
     expect(sectorOfNaf("30.30Z")).toBe("Aéronautique et défense");
-    expect(sectorOfNaf("56.10A")).toBeNull();
+    expect(sectorOfNaf("56.10A")).toBe("Hôtellerie, restauration et tourisme");
+    expect(sectorOfNaf("07.10Z")).toBeNull();
     expect(sectorOfNaf(null)).toBeNull();
   });
   it("ne garde que les jugements utiles à un acheteur", () => {

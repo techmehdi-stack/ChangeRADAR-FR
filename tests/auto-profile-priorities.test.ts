@@ -31,7 +31,14 @@ describe("profil automatique depuis les registres publics", () => {
     expect(employeeRangeFromInsee("NN")).toBeNull();
     expect(sectorFromNaf("22.29A")).toBe("Chimie et plasturgie");
     expect(sectorFromNaf("30.30Z")).toBe("Aéronautique et défense");
-    expect(sectorFromNaf("46.69B")).toBeNull();
+    expect(sectorFromNaf("46.69B")).toBe("Commerce et distribution");
+    expect(sectorFromNaf("56.10A")).toBe("Hôtellerie, restauration et tourisme");
+    expect(sectorFromNaf("69.20Z")).toBe("Conseil et services aux entreprises");
+    expect(sectorFromNaf("86.21Z")).toBe("Santé et action sociale");
+    expect(sectorFromNaf("01.11Z")).toBe("Agriculture et pêche");
+    expect(sectorFromNaf("58.29C")).toBe("Numérique et télécoms");
+    expect(sectorFromNaf("96.02A")).toBe("Services et artisanat de proximité");
+    expect(sectorFromNaf("45.20A")).toBe("Automobile");
     expect(taxRegimeFromLegalForm("5710")).toBe("is");
     expect(taxRegimeFromLegalForm("5498")).toBeNull();
     expect(taxRegimeFromLegalForm("1000")).toBe("ir");

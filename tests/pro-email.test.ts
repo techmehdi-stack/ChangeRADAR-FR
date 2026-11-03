@@ -26,3 +26,28 @@ describe("inscription réservée aux adresses professionnelles", () => {
     expect(isAllowedSignupEmail("sansdomaine", "")).toBe(false);
   });
 });
+
+describe("ouverture aux petites structures", async () => {
+  const { isDisposableEmail } = await import("@/lib/security/pro-email");
+  it("seules les adresses jetables sont refusées à l'inscription", () => {
+    expect(isDisposableEmail("x@yopmail.com")).toBe(true);
+    expect(isDisposableEmail("plombier.dupont@gmail.com")).toBe(false);
+    expect(isDisposableEmail("contact@changeradar.fr")).toBe(false);
+  });
+});
+
+describe("modules selon le profil", async () => {
+  const { materialSector, showsMaterials } = await import("@/lib/sector-profile");
+  it("masque les matières pour les services, sauf données d'achats", () => {
+    expect(showsMaterials("Conseil et services aux entreprises")).toBe(false);
+    expect(showsMaterials("Conseil et services aux entreprises", true)).toBe(true);
+    expect(showsMaterials("Chimie et plasturgie")).toBe(true);
+    expect(showsMaterials("Hôtellerie, restauration et tourisme")).toBe(true);
+    expect(showsMaterials(null)).toBe(true);
+  });
+  it("les secteurs sans matières reprennent celles d'un voisin", () => {
+    expect(materialSector("Agriculture et pêche")).toBe("Agroalimentaire");
+    expect(materialSector("Hôtellerie, restauration et tourisme")).toBe("Agroalimentaire");
+    expect(materialSector("Automobile")).toBe("Automobile");
+  });
+});

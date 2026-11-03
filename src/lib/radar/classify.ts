@@ -21,6 +21,19 @@ export const SECTOR_TERMS: Record<string, string[]> = {
   "Énergie": ["energie", "electricite", "gaz", "petrole", "hydrogene", "carburant", "nucleaire", "energie renouvelable"],
   "Pharmacie et santé": ["medicament", "pharmaceutique", "dispositif medical", "sante", "sanitaire"],
   "Logistique et transport": ["transport", "maritime", "ferroviaire", "routier", "logistique", "port", "fret"],
+  "Environnement, eau et déchets": ["dechet", "eau potable", "eaux usees", "assainissement", "recyclage", "depollution", "sols pollues"],
+  "Agriculture et pêche": ["agricole", "agriculture", "elevage", "exploitation agricole", "peche", "aquaculture", "viticole", "semence", "politique agricole commune", "foret"],
+  "Commerce et distribution": ["commerce de detail", "commercant", "grande distribution", "consommateur", "vente a distance", "soldes", "prix de vente"],
+  "Hôtellerie, restauration et tourisme": ["hotel", "restauration", "restaurant", "debit de boissons", "tourisme", "hebergement touristique", "camping", "hygiene alimentaire"],
+  "Numérique et télécoms": ["numerique", "donnees a caractere personnel", "cybersecurite", "communications electroniques", "intelligence artificielle", "logiciel", "telecommunication"],
+  "Conseil et services aux entreprises": ["expert comptable", "commissaire aux comptes", "avocat", "profession reglementee", "travail temporaire", "securite privee", "proprete"],
+  "Finance et assurance": ["assurance", "etablissement de credit", "bancaire", "marches financiers", "services de paiement", "blanchiment", "intermediaire"],
+  "Immobilier": ["immobilier", "copropriete", "bail", "logement", "urbanisme", "diagnostic de performance energetique", "syndic"],
+  "Santé et action sociale": ["etablissement de sante", "professionnels de sante", "medico social", "ehpad", "assurance maladie", "soins", "aide a domicile", "petite enfance"],
+  "Éducation et formation": ["formation professionnelle", "enseignement", "apprentissage", "qualiopi", "etablissement scolaire", "certification professionnelle"],
+  "Communication et médias": ["audiovisuel", "publicite", "presse", "droit d auteur", "editeur", "plateforme en ligne"],
+  "Culture, sport et loisirs": ["culture", "spectacle", "sport", "patrimoine", "cinema", "loisirs"],
+  "Services et artisanat de proximité": ["artisan", "artisanat", "coiffure", "pompes funebres", "reparation", "metiers d art"],
 };
 
 const GEOPOLITICAL = ["pesc", "mesures restrictives", "sanction", "politique etrangere", "securite commune", "embargo", "gel des avoirs", "facilite europeenne pour la paix"];

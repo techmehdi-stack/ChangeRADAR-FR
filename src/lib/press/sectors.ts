@@ -27,6 +27,19 @@ export const SECTOR_NEWS: Record<string, string[]> = {
   "Pharmacie et santé": ["industrie pharmaceutique", "dispositifs médicaux", "pénurie de médicaments", "biotechnologie", "pharmaceutical industry", "drugmakers", "medical devices"],
   "Logistique et transport": ["transport routier", "logistique", "fret", "entrepôt", "transporteur", "transport maritime", "transport ferroviaire", "freight rates", "shipping lines", "trucking", "supply chain"],
   "Autre industrie": ["industrie française", "réindustrialisation", "relocalisation", "usine", "manufacturing PMI", "factory output", "industrial production"],
+  "Environnement, eau et déchets": ["gestion des déchets", "recyclage", "traitement de l'eau", "assainissement", "dépollution", "économie circulaire", "waste management", "water utilities"],
+  "Agriculture et pêche": ["agriculteurs", "exploitants agricoles", "éleveurs", "viticulture", "maraîchers", "pêcheurs", "aquaculture", "filière bois", "semences", "engrais", "farmers", "fisheries"],
+  "Commerce et distribution": ["grande distribution", "commerce de détail", "enseignes", "commerce de gros", "e-commerce", "centrale d'achat", "pouvoir d'achat", "retailers", "wholesale"],
+  "Hôtellerie, restauration et tourisme": ["hôtellerie", "restauration", "restaurateurs", "hôteliers", "boulangerie", "tourisme", "fréquentation touristique", "hospitality industry", "restaurant industry"],
+  "Numérique et télécoms": ["éditeur de logiciels", "cybersécurité", "intelligence artificielle", "cloud", "ESN", "télécoms", "fibre optique", "data center", "software industry", "cybersecurity"],
+  "Conseil et services aux entreprises": ["cabinet de conseil", "experts-comptables", "cabinets d'avocats", "intérim", "recrutement", "services aux entreprises", "ingénierie", "consulting industry"],
+  "Finance et assurance": ["assureurs", "courtiers", "banques françaises", "fintech", "gestion d'actifs", "crédit aux entreprises", "insurance industry", "asset managers"],
+  "Immobilier": ["marché immobilier", "promoteurs immobiliers", "agences immobilières", "syndics", "copropriété", "immobilier d'entreprise", "taux immobiliers", "real estate market"],
+  "Santé et action sociale": ["hôpitaux", "cliniques privées", "Ehpad", "médecins libéraux", "pharmaciens", "aide à domicile", "crèches", "healthcare providers", "nursing homes"],
+  "Éducation et formation": ["formation professionnelle", "apprentissage", "Qualiopi", "enseignement supérieur privé", "écoles privées", "CPF", "edtech", "vocational training"],
+  "Communication et médias": ["agences de communication", "marché publicitaire", "publicité", "médias", "audiovisuel", "influenceurs", "événementiel", "advertising industry"],
+  "Culture, sport et loisirs": ["spectacle vivant", "cinéma français", "industrie musicale", "parcs de loisirs", "salles de sport", "jeux vidéo", "billetterie", "video game industry"],
+  "Services et artisanat de proximité": ["artisans", "artisanat", "CMA", "coiffeurs", "garagistes", "petits commerces", "métiers d'art", "pressing", "fleuristes"],
 };
 
 /**

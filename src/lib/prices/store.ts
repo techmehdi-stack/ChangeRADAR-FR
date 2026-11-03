@@ -4,6 +4,7 @@ import { ALL_IDBANKS, DESTATIS_CODES, DRIVERS, EVENT_EXCLUDE, EVENT_TERMS, MATER
 import { destatisConfigured, fetchDestatisSeries } from "./destatis";
 import { EC_SERIES, fetchEcCereals } from "./agrifood";
 import { fetchInseeSeries } from "./insee";
+import { materialSector } from "@/lib/sector-profile";
 
 /** Seuil d'alerte : variation sur 3 mois, en valeur absolue (signalée dans le résumé et à l'écran). */
 export const ALERT_PCT = 10;
@@ -96,7 +97,7 @@ export function matchMaterials(purchaseTerms: string[], industry: string | null)
     if (hit) out.push({ material: m, reason: `Lié à vos achats : « ${hit} »`, via: "achats" });
   }
   if (!out.length && industry) {
-    for (const m of MATERIALS) if (m.sectors.includes(industry)) out.push({ material: m, reason: `Matière courante du secteur « ${industry} »`, via: "secteur" });
+    for (const m of MATERIALS) if (m.sectors.includes(materialSector(industry) as string)) out.push({ material: m, reason: `Matière courante du secteur « ${industry} »`, via: "secteur" });
   }
   return out;
 }

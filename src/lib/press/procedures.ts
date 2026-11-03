@@ -1,4 +1,5 @@
 import { sectorKey } from "./sectors";
+import { sectorFromNaf } from "@/lib/company/auto-profile";
 import type { PressArticle } from "./sources";
 
 /**
@@ -30,7 +31,10 @@ export function sectorOfNaf(naf: string | null | undefined): string | null {
   for (const [sector, prefixes] of Object.entries(SECTOR_NAF)) {
     for (const p of prefixes) if (naf.startsWith(p) && (!best || p.length > best.len)) best = { sector, len: p.length };
   }
-  return best?.sector ?? null;
+  if (best) return best.sector;
+  // Hors des préfixes industriels : même rattachement que le profil d'une entreprise (commerce, services, santé…).
+  const sector = sectorFromNaf(naf);
+  return sector === "Autre industrie" ? null : sector;
 }
 
 /**

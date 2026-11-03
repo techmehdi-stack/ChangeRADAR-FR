@@ -29,6 +29,8 @@ export type AutoProfile = {
   bilan_ges: boolean;
   siege: { commune: string | null; adresse: string | null } | null;
   establishments_checked: number;
+  /** Entreprise en activité d'après l'annuaire (une adresse personnelle n'ouvre un espace que pour une entreprise active). */
+  active: boolean;
   sources: Record<string, FieldSource>;
   fetched_at: string;
 };
@@ -62,12 +64,19 @@ export function sectorFromNaf(naf: string | null | undefined): string | null {
   if (!m) return null;
   const div = Number(m[1]);
   if (div === 30) return m[2] === "3" || m[2] === "4" ? "Aéronautique et défense" : "Autre industrie";
+  // Édition (58) : logiciels (58.2) au numérique, livres et presse aux médias.
+  if (div === 58) return m[2] === "2" ? "Numérique et télécoms" : "Communication et médias";
   const ranges: Array<[number, number, string]> = [
+    [1, 3, "Agriculture et pêche"], [5, 9, "Autre industrie"],
     [10, 12, "Agroalimentaire"], [13, 15, "Textile"], [16, 16, "Matériaux et construction"], [17, 18, "Autre industrie"], [19, 19, "Énergie"],
     [20, 20, "Chimie et plasturgie"], [21, 21, "Pharmacie et santé"], [22, 22, "Chimie et plasturgie"], [23, 23, "Matériaux et construction"],
     [24, 25, "Métallurgie et mécanique"], [26, 27, "Électronique et électrique"], [28, 28, "Équipements industriels"], [29, 29, "Automobile"],
-    [31, 32, "Autre industrie"], [33, 33, "Équipements industriels"], [35, 35, "Énergie"], [36, 39, "Autre industrie"],
-    [41, 43, "Matériaux et construction"], [49, 53, "Logistique et transport"],
+    [31, 32, "Autre industrie"], [33, 33, "Équipements industriels"], [35, 35, "Énergie"], [36, 39, "Environnement, eau et déchets"],
+    [41, 43, "Matériaux et construction"], [45, 45, "Automobile"], [46, 47, "Commerce et distribution"], [49, 53, "Logistique et transport"],
+    [55, 56, "Hôtellerie, restauration et tourisme"], [59, 60, "Communication et médias"], [61, 63, "Numérique et télécoms"], [64, 66, "Finance et assurance"],
+    [68, 68, "Immobilier"], [69, 72, "Conseil et services aux entreprises"], [73, 73, "Communication et médias"], [74, 74, "Conseil et services aux entreprises"],
+    [75, 75, "Santé et action sociale"], [77, 78, "Conseil et services aux entreprises"], [79, 79, "Hôtellerie, restauration et tourisme"], [80, 82, "Conseil et services aux entreprises"],
+    [85, 85, "Éducation et formation"], [86, 88, "Santé et action sociale"], [90, 93, "Culture, sport et loisirs"], [95, 96, "Services et artisanat de proximité"],
   ];
   return ranges.find(([a, b]) => div >= a && div <= b)?.[2] ?? null;
 }
@@ -127,6 +136,7 @@ export function buildAutoProfile(c: ApiCompany, installations: GeoInstallation[]
     bilan_ges: !!c.complements?.bilan_ges_renseigne,
     siege: c.siege ? { commune: c.siege.libelle_commune ?? null, adresse: c.siege.adresse ?? null } : null,
     establishments_checked: checked,
+    active: c.etat_administratif !== "C",
     sources,
     fetched_at: now.toISOString(),
   };

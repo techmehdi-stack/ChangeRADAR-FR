@@ -8,6 +8,7 @@ import {
 import { requireProfile } from "@/lib/supabase/server";
 import { isAssistantConnected } from "@/lib/assistant/engine";
 import { isPlatformAdmin } from "@/lib/platform-admin";
+import { showsMaterials } from "@/lib/sector-profile";
 import { Freshness } from "@/components/freshness";
 
 function initials(name: string | null, email: string) {
@@ -19,14 +20,17 @@ function initials(name: string | null, email: string) {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Le cadre reste affiché après l'essai (page Abonnement) ; chaque page applique elle-même le blocage.
   const { supabase, profile, subscription } = await requireProfile({ allowInactive: true });
-  const [{ data: org }, { count: newAlerts }, { count: openActions }, { count: watched }, { count: unread }, { data: taskRuns }] = await Promise.all([
-    supabase.from("organizations").select("name, is_demo").single(),
+  const [{ data: org }, { count: newAlerts }, { count: openActions }, { count: watched }, { count: unread }, { data: taskRuns }, { count: purchaseData }] = await Promise.all([
+    supabase.from("organizations").select("name, is_demo, industry").single(),
     supabase.from("alerts").select("id", { count: "exact", head: true }).eq("status", "nouveau"),
     supabase.from("action_plans").select("id", { count: "exact", head: true }).in("status", ["a_traiter", "en_cours", "en_attente"]),
     supabase.from("suppliers").select("id", { count: "exact", head: true }).eq("vigilance", "alerte").eq("monitored", true),
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     supabase.from("task_runs").select("task, finished_at, ok"),
+    supabase.from("dependency_nodes").select("id", { count: "exact", head: true }),
   ]);
+  // Activités de service : pas de modules matières, sauf si l'entreprise a importé des données d'achats.
+  const materials = showsMaterials(org?.industry, !!purchaseData);
   const i = { width: 18, height: 18 };
 
   // Lot I : l'essentiel du dirigeant d'abord ; les modules achats (facultatifs) et les outils ensuite.
@@ -43,11 +47,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ],
     },
     {
-      title: "Achats et fournisseurs",
+      title: materials ? "Achats et fournisseurs" : "Partenaires et marché",
       items: [
-        { href: "/matieres", label: "Prix des matières", icon: <IconChart {...i} /> },
-        { href: "/donnees", label: "Mes données d'achats", icon: <IconDoc {...i} /> },
-        { href: "/cartographie", label: "Cartographie", icon: <IconNetwork {...i} /> },
+        ...(materials ? [
+          { href: "/matieres", label: "Prix des matières", icon: <IconChart {...i} /> },
+          { href: "/donnees", label: "Mes données d'achats", icon: <IconDoc {...i} /> },
+          { href: "/cartographie", label: "Cartographie", icon: <IconNetwork {...i} /> },
+        ] : []),
         { href: "/fournisseurs/veille", label: "Veille fournisseurs", icon: <IconRadio {...i} /> },
         { href: "/fournisseurs", label: "Fournisseurs", badge: watched ?? 0, icon: <IconBuilding {...i} /> },
         { href: "/concurrents", label: "Concurrents et clients", icon: <IconTarget {...i} /> },

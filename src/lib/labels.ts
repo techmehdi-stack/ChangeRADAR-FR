@@ -34,11 +34,14 @@ export const CATEGORIES = [
   "Marchés publics", "Fournisseurs", "Démonstration", "Autre",
 ];
 
-/** Secteurs industriels (CDC V1.0 §1.2 — marché multisectoriel). */
+/** Secteurs (CDC V1.0 §1.2 — marché multisectoriel) : industrie, puis agriculture, commerce et services. */
 export const SECTORS = [
   "Automobile", "Aéronautique et défense", "Agroalimentaire", "Chimie et plasturgie", "Métallurgie et mécanique",
   "Équipements industriels", "Électronique et électrique", "Textile", "Matériaux et construction", "Énergie",
-  "Pharmacie et santé", "Logistique et transport", "Autre industrie",
+  "Pharmacie et santé", "Logistique et transport", "Environnement, eau et déchets", "Agriculture et pêche",
+  "Commerce et distribution", "Hôtellerie, restauration et tourisme", "Numérique et télécoms", "Conseil et services aux entreprises",
+  "Finance et assurance", "Immobilier", "Santé et action sociale", "Éducation et formation", "Communication et médias",
+  "Culture, sport et loisirs", "Services et artisanat de proximité", "Autre industrie",
 ];
 
 export const EMPLOYEE_RANGES: Array<{ value: string; label: string }> = [

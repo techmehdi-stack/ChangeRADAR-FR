@@ -210,3 +210,13 @@ describe("règles enrichies (cas réels du 02/11/2026)", async () => {
     expect(analyzeTitle("Le vol Paris-New York d'Air France retardé").type).toBe("mention");
   });
 });
+
+describe("pagination des actualités", async () => {
+  const { pageNumbers } = await import("@/lib/supplier-intel/story");
+  it("première, dernière et voisines de la page courante, avec des points de suspension", () => {
+    expect(pageNumbers(1, 1)).toEqual([1]);
+    expect(pageNumbers(1, 4)).toEqual([1, 2, 3, 4]);
+    expect(pageNumbers(6, 12)).toEqual([1, "…", 4, 5, 6, 7, 8, "…", 12]);
+    expect(pageNumbers(12, 12)).toEqual([1, "…", 10, 11, 12]);
+  });
+});

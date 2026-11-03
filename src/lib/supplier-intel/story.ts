@@ -37,3 +37,11 @@ export function withoutLeadingName(title: string, name: string): string {
   const rest = words.slice(count).join(" ").replace(/^[\s:,–—-]+/, "");
   return rest.length >= 10 ? rest.charAt(0).toUpperCase() + rest.slice(1) : title;
 }
+
+/** Numéros de page affichés (fonction pure, testée) : la première, la dernière et deux de part et d'autre de la page courante. */
+export function pageNumbers(current: number, total: number): Array<number | "…"> {
+  const keep = new Set([1, total, current - 2, current - 1, current, current + 1, current + 2].filter((n) => n >= 1 && n <= total));
+  const sorted = [...keep].sort((a, b) => a - b);
+  return sorted.flatMap((n, i) => (i && n - sorted[i - 1] > 1 ? ["…" as const, n] : [n]));
+}
+

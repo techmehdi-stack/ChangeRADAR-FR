@@ -1,5 +1,5 @@
 /** Essai gratuit et abonnement (sans paiement en ligne : l'activation se fait sur demande). */
-export const TRIAL_DAYS = 30;
+export const TRIAL_DAYS = 14;
 export type SubscriptionStatus = "essai" | "actif" | "expire";
 export type SubscriptionState = { status: SubscriptionStatus; active: boolean; daysLeft: number | null; endsAt: string | null };
 
@@ -18,3 +18,5 @@ export function subscriptionState(status: string | null | undefined, trialEndsAt
 
 /** Jours restants auxquels un rappel est envoyé aux administrateurs. */
 export const REMINDER_DAYS = [7, 1] as const;
+/** Jour de l'essai (depuis la création de l'espace) où part l'e-mail d'accompagnement. */
+export const CHECKIN_DAY = 3;

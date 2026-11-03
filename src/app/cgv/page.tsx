@@ -18,7 +18,7 @@ export default function TermsPage() {
 
       <h2>3. Essai gratuit</h2>
       <ul>
-        <li>Toute nouvelle organisation bénéficie d&apos;un essai gratuit de <strong>30 jours</strong>, avec l&apos;ensemble des fonctions, <strong>sans carte bancaire ni engagement</strong>.</li>
+        <li>Toute nouvelle organisation bénéficie d&apos;un essai gratuit de <strong>14 jours</strong>, avec l&apos;ensemble des fonctions, <strong>sans carte bancaire ni engagement</strong>.</li>
         <li>L&apos;essai <strong>ne se transforme pas automatiquement</strong> en abonnement payant : rien n&apos;est facturé sans accord écrit du Client.</li>
         <li>À la fin de l&apos;essai, l&apos;accès est suspendu. Les données restent exportables et sont conservées {LEGAL.retentionAfterTrialDays} jours, puis supprimées définitivement, sauf souscription d&apos;un abonnement.</li>
         <li>L&apos;Éditeur peut refuser ou interrompre un essai en cas d&apos;usage abusif (comptes multiples, extraction massive, atteinte à la sécurité).</li>

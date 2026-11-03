@@ -1,6 +1,6 @@
 import "server-only";
 
-export type Email = { to: string; subject: string; text: string; html: string };
+export type Email = { to: string; subject: string; text: string; html: string; /** Adresse de réponse (e-mails d'accompagnement : la réponse arrive à l'éditeur). */ replyTo?: string };
 export type Mailer = (email: Email) => Promise<"sent" | "console">;
 
 /** Envoi via Resend si une clé est configurée, sinon affichage dans la console du serveur. */
@@ -13,7 +13,7 @@ export const defaultMailer: Mailer = async (email) => {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [email.to], subject: email.subject, text: email.text, html: email.html }),
+    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [email.to], subject: email.subject, text: email.text, html: email.html, ...(email.replyTo ? { reply_to: email.replyTo } : {}) }),
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Envoi e-mail échoué : HTTP ${res.status}`);

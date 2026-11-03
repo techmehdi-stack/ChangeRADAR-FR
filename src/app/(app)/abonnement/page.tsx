@@ -25,7 +25,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title="Abonnement" description="Essai gratuit de 30 jours, sans carte bancaire. L'abonnement est activé par l'équipe ChangeRadar sur simple demande." />
+      <PageHeader title="Abonnement" description="Essai gratuit de 14 jours, sans carte bancaire. L'abonnement est activé par l'équipe ChangeRadar sur simple demande." />
       <Flash error={error} ok={ok} />
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <Card>

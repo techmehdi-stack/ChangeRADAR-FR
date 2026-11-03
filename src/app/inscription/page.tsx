@@ -5,12 +5,12 @@ import { Button, Field, Flash, Input } from "@/components/ui";
 import { readFlash, type Search } from "@/lib/flash";
 import { PASSWORD_RULES } from "@/lib/security/password";
 
-export const metadata = { title: "Essai gratuit de 30 jours" };
+export const metadata = { title: "Essai gratuit de 14 jours" };
 
 export default async function SignUpPage({ searchParams }: { searchParams: Search }) {
   const { error, ok } = await readFlash(searchParams);
   return (
-    <AuthShell title="Essai gratuit de 30 jours" footer={<>Déjà inscrit ? <Link className="font-medium text-brand-700" href="/connexion">Se connecter</Link></>}>
+    <AuthShell title="Essai gratuit de 14 jours" footer={<>Déjà inscrit ? <Link className="font-medium text-brand-700" href="/connexion">Se connecter</Link></>}>
       <Flash error={error} ok={ok} />
       <p className="mb-4 text-sm text-zinc-600">Toutes les fonctions, sans carte bancaire ni engagement. Rien n&apos;est prélevé à la fin de l&apos;essai.</p>
       <form action={signUp} className="space-y-4">

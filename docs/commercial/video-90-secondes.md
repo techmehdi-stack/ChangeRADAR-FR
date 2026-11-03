@@ -18,7 +18,7 @@ de casque, fenêtre du navigateur en 1920 × 1080, zoom à 110 %. Montage simple
 | 0:35 – 0:50 | Prix des matières : courbe d'un indice, variation sur 3 mois | « Le prix de vos matières, d'après les indices officiels, avec les événements qui peuvent les faire bouger. » |
 | 0:50 – 1:05 | Veille fournisseurs : fiche d'un fournisseur, chronologie, score de risque | « L'actualité de vos fournisseurs, notée selon votre exposition, et une alerte le jour même si c'est grave. » |
 | 1:05 – 1:15 | Centre d'actions : une action avec responsable et échéance | « Chaque information devient une action, avec un responsable et une échéance. » |
-| 1:15 – 1:30 | Retour à l'accueil, bouton « Essai gratuit 30 jours » | « Tapez le nom de votre entreprise : votre veille est prête en quelques minutes. Essai gratuit trente jours, sans carte bancaire. » |
+| 1:15 – 1:30 | Retour à l'accueil, bouton « Essai gratuit 14 jours » | « Tapez le nom de votre entreprise : votre veille est prête en quelques minutes. Essai gratuit quatorze jours, sans carte bancaire. » |
 
 **Mise en ligne sur le site**
 

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     "Veille réglementaire et marché pour les PME de l'industrie, du transport et du BTP : textes officiels triés selon votre profil, prix des matières premières, presse de votre secteur, concurrents et clients.",
   openGraph: {
     title: "ChangeRadar — Anticipez les changements qui impactent votre entreprise",
-    description: "Les textes qui s'appliquent à votre entreprise, le prix de vos matières, l'actualité de votre secteur et de vos concurrents. Essai gratuit 30 jours.",
+    description: "Les textes qui s'appliquent à votre entreprise, le prix de vos matières, l'actualité de votre secteur et de vos concurrents. Essai gratuit 14 jours.",
     locale: "fr_FR",
     type: "website",
   },
@@ -53,7 +53,7 @@ const FAQ = [
   { q: "Comment fonctionne la veille fournisseurs ?", a: "Vous importez votre référentiel (Excel ou CSV, plusieurs milliers de fournisseurs) ou tapez le nom d'un fournisseur. Chaque jour, les nouveaux articles de presse et communiqués officiels sont rapprochés de vos fournisseurs, de leurs marques et filiales. Les homonymes sont filtrés : un nom courant n'est retenu qu'avec un mot de contexte. Tout événement est conservé, positif ou négatif, et qualifié par domaine. Deux indicateurs : l'importance de l'événement (gravité, portée, récence, fiabilité) et son impact potentiel pour vous (criticité, part des achats, fournisseur unique, délai). Les faits publiés sont séparés des hypothèses, l'impact est toujours présenté comme potentiel ; une analyse par IA peut compléter l'analyse automatique. Titres et liens seulement : l'article se lit chez l'éditeur." },
   { q: "Les prix des matières sont-ils en temps réel ?", a: "Non. Ce sont des indices et cours officiels, mensuels pour la plupart (INSEE, office statistique allemand) et hebdomadaires pour les céréales (Commission européenne) : de quoi suivre les tendances, préparer une négociation ou appliquer une clause d'indexation, pas d'acheter au jour le jour. Les cours en direct des bourses sont soumis à licence." },
   { q: "Comment ChangeRadar sait-il qu'un texte me concerne ?", a: "Grâce à votre profil (thèmes suivis, convention collective, effectif, installations classées, substances, flotte, régime fiscal) et, si vous les importez, à vos fournisseurs, articles et achats. Chaque rapprochement est expliqué ; un lien seulement possible est signalé « à vérifier » et ne peut jamais être classé critique." },
-  { q: "Faut-il une carte bancaire pour essayer ?", a: "Non. L'essai dure 30 jours, toutes fonctions ouvertes, sans carte bancaire ni engagement. À la fin, vos données sont conservées : vous demandez l'activation de l'abonnement si vous souhaitez continuer. Rien n'est prélevé automatiquement." },
+  { q: "Faut-il une carte bancaire pour essayer ?", a: "Non. L'essai dure 14 jours (prolongeable sur demande), toutes fonctions ouvertes, sans carte bancaire ni engagement. À la fin, vos données sont conservées : vous demandez l'activation de l'abonnement si vous souhaitez continuer. Rien n'est prélevé automatiquement." },
   { q: "Mes données sont-elles isolées de celles des autres clients ?", a: "Oui. Chaque organisation dispose d'un espace cloisonné au niveau de la base de données, testé automatiquement. Votre cartographie et vos fiches d'impact ne sont visibles que de votre équipe." },
   { q: "Faut-il importer mes données pour commencer ?", a: "Non. Le profil suffit pour les thèmes travail, fiscalité, environnement, transport et juridique. L'import Excel ou CSV de vos fournisseurs, articles, stocks et achats (facultatif) ajoute l'analyse de votre exposition sur les achats." },
 ];
@@ -170,7 +170,7 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500">
-                Essai gratuit 30 jours <IconArrow width={16} height={16} />
+                Essai gratuit 14 jours <IconArrow width={16} height={16} />
               </Link>
               {demoConfigured() ? (
                 <form action="/demo" method="post">
@@ -184,13 +184,13 @@ export default function Home() {
                 </Link>
               )}
             </div>
-            <p className="mt-4 text-sm text-white/55">30 jours gratuits · Sans carte bancaire · Sans engagement{demoConfigured() ? " · Démo en un clic, données fictives" : ""}</p>
+            <p className="mt-4 text-sm text-white/55">14 jours gratuits · Sans carte bancaire · Sans engagement{demoConfigured() ? " · Démo en un clic, données fictives" : ""}</p>
 
             <dl className="mt-10 grid max-w-xl grid-cols-1 gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
               {[
                 [<IconRadio key="i" width={22} height={22} />, "Chaque jour", "textes officiels, prix des matières et presse mis à jour"],
                 [<IconShield key="i" width={22} height={22} />, "360°", "réglementation, fournisseurs, matières premières, presse et concurrents"],
-                [<IconClock key="i" width={22} height={22} />, "30 jours", "d'essai gratuit, sans carte bancaire"],
+                [<IconClock key="i" width={22} height={22} />, "14 jours", "d'essai gratuit, sans carte bancaire"],
               ].map(([icon, v, l], i) => (
                 <div key={i} className="flex items-start gap-3">
                   <span className="mt-0.5 text-brand-300">{icon}</span>
@@ -494,12 +494,12 @@ export default function Home() {
           <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
             <SectionTitle eyebrow="Tarifs" title="Un tarif adapté à votre entreprise" intro="Le prix dépend du nombre d'utilisateurs, de sites et de modules suivis. Commencez par l'essai gratuit, ou demandez un devis : nous vous répondons rapidement." />
             <ul className="mx-auto mt-8 grid max-w-2xl gap-3 text-left text-sm text-zinc-700 sm:grid-cols-2">
-              {["30 jours d'essai, toutes fonctions ouvertes", "Sans carte bancaire ni engagement", "Devis selon vos utilisateurs, sites et modules", "Aucun prélèvement automatique"].map((i) => (
+              {["14 jours d'essai, toutes fonctions ouvertes", "Sans carte bancaire ni engagement", "Devis selon vos utilisateurs, sites et modules", "Aucun prélèvement automatique"].map((i) => (
                 <li key={i} className="flex gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3"><IconCheck width={16} height={16} className="mt-0.5 shrink-0 text-emerald-600" />{i}</li>
               ))}
             </ul>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">Essai gratuit 30 jours <IconArrow width={16} height={16} /></Link>
+              <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">Essai gratuit 14 jours <IconArrow width={16} height={16} /></Link>
               <Link href={QUOTE} className="inline-flex items-center justify-center rounded-full border border-zinc-300 bg-white px-6 py-3 text-sm font-semibold text-navy-900 hover:bg-zinc-50">Demander un devis</Link>
             </div>
           </div>
@@ -527,10 +527,10 @@ export default function Home() {
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-24">
             <Eyebrow dark>Prêt à prendre une longueur d&apos;avance ?</Eyebrow>
             <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-[2.6rem] sm:leading-tight">Voyez en une minute ce qui change pour votre entreprise</h2>
-            <p className="mt-4 max-w-xl text-lg text-white/75">Tapez le nom de votre entreprise : les textes qui vous concernent, le prix de vos matières et l&apos;actualité de votre secteur apparaissent aussitôt. 30 jours gratuits, sans carte bancaire.</p>
+            <p className="mt-4 max-w-xl text-lg text-white/75">Tapez le nom de votre entreprise : les textes qui vous concernent, le prix de vos matières et l&apos;actualité de votre secteur apparaissent aussitôt. 14 jours gratuits, sans carte bancaire.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">
-                Démarrer l'essai gratuit de 30 jours <IconArrow width={16} height={16} />
+                Démarrer l'essai gratuit de 14 jours <IconArrow width={16} height={16} />
               </Link>
               <Link href={DEMO} className="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Demander une démonstration</Link>
             </div>

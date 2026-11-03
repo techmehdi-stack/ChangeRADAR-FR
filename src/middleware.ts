@@ -62,5 +62,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Les routes API (cron) gèrent leur propre authentification.
-  matcher: [{ source: "/((?!_next/static|_next/image|favicon.ico|api/).*)", missing: [{ type: "header", key: "next-router-prefetch" }] }],
+  // Fichiers publics (public/video : vidéo de la page d'accueil) servis sans session ni redirection vers la connexion.
+  matcher: [{ source: "/((?!_next/static|_next/image|favicon.ico|api/|video/).*)", missing: [{ type: "header", key: "next-router-prefetch" }] }],
 };

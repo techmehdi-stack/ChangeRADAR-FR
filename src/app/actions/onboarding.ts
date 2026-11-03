@@ -11,7 +11,7 @@ import { fetchAutoProfile, finalSources, type AutoProfile } from "@/lib/company/
 import { parseIdcc } from "@/lib/scoring/profile";
 import { analyzeRecentForOrg } from "@/lib/scoring/store";
 import { checkWatchedCompanies } from "@/lib/watch/run";
-import { DISPOSABLE_EMAIL_MESSAGE, PRO_EMAIL_MESSAGE, isAllowedSignupEmail, isDisposableEmail } from "@/lib/security/pro-email";
+import { isAllowedSignupEmail, PRO_EMAIL_MESSAGE } from "@/lib/security/pro-email";
 
 /**
  * Adresse professionnelle exigée aussi à la création de l'espace : un compte créé en contournant le formulaire
@@ -130,10 +130,7 @@ export async function completeAutoOnboarding(formData: FormData) {
   const sources = finalSources(auto!, { ...d, idcc });
 
   const supabase = await createClient();
-  // Adresse personnelle acceptée ici : l'entreprise vient de l'annuaire. Elle doit être active.
-  const { data: who } = await supabase.auth.getUser();
-  if (!auto!.active && !isAllowedSignupEmail(who.user?.email ?? "")) back("/onboarding", "erreur", PRO_EMAIL_MESSAGE);
-  if (isDisposableEmail(who.user?.email ?? "")) back("/onboarding", "erreur", DISPOSABLE_EMAIL_MESSAGE);
+  await assertProEmail(supabase);
   const { data: orgId, error } = await supabase.rpc("create_organization", {
     p_name: d.name, p_industry: d.industry ?? "", p_functions: [], p_country: "FR", p_employee_count: d.employee_count ?? "", p_job_function: d.job_function,
   });

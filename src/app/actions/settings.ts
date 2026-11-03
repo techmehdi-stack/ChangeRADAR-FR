@@ -8,7 +8,7 @@ import { allow, TOO_MANY } from "@/lib/security/rate-limit";
 import { audit } from "@/lib/security/audit";
 import { EMPLOYEE_RANGES, JOB_FUNCTIONS } from "@/lib/labels";
 import { THEME_IDS, type ThemeId } from "@/lib/radar/themes";
-import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "@/lib/security/pro-email";
+import { isAllowedSignupEmail, PRO_EMAIL_MESSAGE } from "@/lib/security/pro-email";
 
 const P = "/parametres";
 
@@ -117,7 +117,7 @@ export async function inviteMember(formData: FormData) {
     .object({ email: z.string().trim().toLowerCase().email(), role: z.enum(["admin", "member"]) })
     .safeParse({ email: formData.get("email"), role: formData.get("role") });
   if (!parsed.success) back(P, "erreur", "Adresse e-mail invalide.");
-  if (isDisposableEmail(parsed.data.email)) back(P, "erreur", DISPOSABLE_EMAIL_MESSAGE);
+  if (!isAllowedSignupEmail(parsed.data.email)) back(P, "erreur", PRO_EMAIL_MESSAGE);
   const { supabase, user, profile } = await requireAdmin();
   if (!(await allow("invite", profile.organization_id))) back(P, "erreur", TOO_MANY);
 

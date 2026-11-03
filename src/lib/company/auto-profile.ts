@@ -29,8 +29,6 @@ export type AutoProfile = {
   bilan_ges: boolean;
   siege: { commune: string | null; adresse: string | null } | null;
   establishments_checked: number;
-  /** Entreprise en activité d'après l'annuaire (une adresse personnelle n'ouvre un espace que pour une entreprise active). */
-  active: boolean;
   sources: Record<string, FieldSource>;
   fetched_at: string;
 };
@@ -136,7 +134,6 @@ export function buildAutoProfile(c: ApiCompany, installations: GeoInstallation[]
     bilan_ges: !!c.complements?.bilan_ges_renseigne,
     siege: c.siege ? { commune: c.siege.libelle_commune ?? null, adresse: c.siege.adresse ?? null } : null,
     establishments_checked: checked,
-    active: c.etat_administratif !== "C",
     sources,
     fetched_at: now.toISOString(),
   };

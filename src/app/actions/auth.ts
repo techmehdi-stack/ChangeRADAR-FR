@@ -9,7 +9,7 @@ import { allow, allowByIp, TOO_MANY } from "@/lib/security/rate-limit";
 import { audit } from "@/lib/security/audit";
 import { PASSWORD_RULES, passwordSchema } from "@/lib/security/password";
 import { LEGAL } from "@/lib/legal";
-import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmail } from "@/lib/security/pro-email";
+import { isAllowedSignupEmail, PRO_EMAIL_MESSAGE } from "@/lib/security/pro-email";
 
 const Email = z.string().trim().toLowerCase().email("Adresse e-mail invalide").max(254);
 
@@ -40,7 +40,7 @@ export async function signIn(formData: FormData) {
 export async function signUp(formData: FormData) {
   const email = Email.safeParse(formData.get("email"));
   if (!email.success) back("/inscription", "erreur", email.error.issues[0].message);
-  if (isDisposableEmail(email.data)) back("/inscription", "erreur", DISPOSABLE_EMAIL_MESSAGE);
+  if (!isAllowedSignupEmail(email.data)) back("/inscription", "erreur", PRO_EMAIL_MESSAGE);
   const password = passwordSchema.safeParse(formData.get("password"));
   if (!password.success) back("/inscription", "erreur", password.error.issues[0].message);
   if (formData.get("accept_terms") !== "on") back("/inscription", "erreur", "Veuillez accepter les conditions générales et la politique de confidentialité.");

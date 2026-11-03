@@ -14,9 +14,6 @@ const PERSONAL_DOMAINS = new Set([
   "yopmail.com", "yopmail.fr", "mailinator.com", "guerrillamail.com", "10minutemail.com", "temp-mail.org", "trashmail.com", "jetable.org", "dispostable.com",
 ]);
 
-/** Adresses jetables : refusées partout, y compris pour les petites structures. */
-const DISPOSABLE_DOMAINS = new Set(["yopmail.com", "yopmail.fr", "mailinator.com", "guerrillamail.com", "10minutemail.com", "temp-mail.org", "trashmail.com", "jetable.org", "dispostable.com"]);
-
 const OWNER_EMAILS = ["tech.mehdi@gmail.com"];
 
 /** Adresse sans alias « +… » : tech.mehdi+axereal@gmail.com → tech.mehdi@gmail.com. */
@@ -34,11 +31,4 @@ export function isAllowedSignupEmail(email: string, exceptions = process.env.SIG
   return !PERSONAL_DOMAINS.has(domain);
 }
 
-/**
- * Inscription ouverte aux adresses personnelles (artisans, commerçants, professions libérales utilisent souvent Gmail ou
- * Orange), sauf jetables : pour celles-ci, l'espace ne se crée qu'à partir d'une entreprise active de l'annuaire (SIREN).
- */
-export const isDisposableEmail = (email: string) => DISPOSABLE_DOMAINS.has(email.trim().toLowerCase().split("@")[1] ?? "");
-export const DISPOSABLE_EMAIL_MESSAGE = "Les adresses e-mail jetables ne sont pas acceptées.";
-
-export const PRO_EMAIL_MESSAGE = "Avec une adresse personnelle, créez votre espace à partir du nom de votre entreprise : elle doit figurer, active, dans l'annuaire officiel.";
+export const PRO_EMAIL_MESSAGE = "Merci d'utiliser votre adresse e-mail professionnelle : les adresses personnelles (Gmail, Hotmail, Orange, Free…) ne sont pas acceptées.";

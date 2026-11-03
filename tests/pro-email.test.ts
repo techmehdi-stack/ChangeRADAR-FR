@@ -27,15 +27,6 @@ describe("inscription réservée aux adresses professionnelles", () => {
   });
 });
 
-describe("ouverture aux petites structures", async () => {
-  const { isDisposableEmail } = await import("@/lib/security/pro-email");
-  it("seules les adresses jetables sont refusées à l'inscription", () => {
-    expect(isDisposableEmail("x@yopmail.com")).toBe(true);
-    expect(isDisposableEmail("plombier.dupont@gmail.com")).toBe(false);
-    expect(isDisposableEmail("contact@changeradar.fr")).toBe(false);
-  });
-});
-
 describe("modules selon le profil", async () => {
   const { materialSector, showsMaterials } = await import("@/lib/sector-profile");
   it("masque les matières pour les services, sauf données d'achats", () => {

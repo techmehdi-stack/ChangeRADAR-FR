@@ -232,11 +232,11 @@ const POLARITY_LABEL: Record<string, string> = { positif: "positif", neutre: "ne
  * pas calculé (pas d'exposition d'achat) : seule l'importance de l'événement est notée.
  */
 export async function matchWatchedCompanyNews(db: SupabaseClient, opts: { sinceDays?: number; companyIds?: string[] } = {}) {
-  let q = db.from("watched_companies").select("id, organization_id, name").limit(20000);
+  let q = db.from("watched_companies").select("id, organization_id, name, aliases, keywords, group_name").limit(20000);
   if (opts.companyIds?.length) q = q.in("id", opts.companyIds);
   const { data: companies } = await q;
   if (!companies?.length) return { companies: 0, matches: 0 };
-  const index = buildIndex(companies.map((c) => ({ id: c.id as string, organization_id: c.organization_id as string, name: c.name as string, aliases: [], keywords: [], group_name: null, sector: null, purchase_category: null })));
+  const index = buildIndex(companies.map((c) => ({ id: c.id as string, organization_id: c.organization_id as string, name: c.name as string, aliases: (c.aliases ?? []) as string[], keywords: (c.keywords ?? []) as string[], group_name: c.group_name as string | null, sector: null, purchase_category: null })));
   const { data: feeds } = await db.from("news_feeds").select("name, reliability");
   const feedReliability = new Map((feeds ?? []).map((x) => [x.name, x.reliability as number]));
   const since = new Date(Date.now() - (opts.sinceDays ?? 7) * 86_400_000).toISOString();

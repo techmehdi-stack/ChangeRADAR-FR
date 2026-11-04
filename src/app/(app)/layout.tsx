@@ -51,6 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       title: materials ? "Achats et fournisseurs" : "Partenaires et marché",
       items: [
         ...(materials ? [
+          { href: "/alertes-achats", label: "Alertes achats", icon: <IconAlert {...i} /> },
           { href: "/matieres", label: "Prix des matières", icon: <IconChart {...i} /> },
           { href: "/donnees", label: "Mes données d'achats", icon: <IconDoc {...i} /> },
           { href: "/cartographie", label: "Cartographie", icon: <IconNetwork {...i} /> },

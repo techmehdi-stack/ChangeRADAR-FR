@@ -15,6 +15,7 @@ import { collectPatents } from "@/lib/patents/store";
 import { checkWatchedCompanies } from "@/lib/watch/run";
 import { runSupplierIntelligence } from "@/lib/supplier-intel/run";
 import { runImmediateAlerts } from "@/lib/immediate-alerts";
+import { runSupplyBriefs } from "@/lib/supply-alerts/ai";
 
 /** Alertes immédiates après une collecte ; une erreur d'envoi n'échoue pas la collecte. */
 async function alertsAfter<T extends object>(result: T): Promise<T & { alertes: unknown }> {
@@ -87,7 +88,12 @@ export const TASKS = {
   procedures: { label: "Procédures collectives par secteur (BODACC, code NAF)", run: () => collectSectorProcedures(createAdminClient()) },
   // Une fois par semaine (Office européen des brevets : compte gratuit, quota de 4 Go par semaine).
   // Après la presse : rapprochement des nouveaux articles avec les fournisseurs surveillés (aucun appel externe par fournisseur).
-  veille: { label: "Veille fournisseurs : actualités rapprochées du référentiel, analyse et score de risque", run: async () => alertsAfter(await runSupplierIntelligence(createAdminClient())) },
+  veille: { label: "Veille fournisseurs : actualités rapprochées du référentiel, analyse et score de risque", run: async () => {
+      const intelligence = await runSupplierIntelligence(createAdminClient());
+      // Explication des alertes achats : sans clé, rien n'est fait ; une erreur n'empêche pas les alertes.
+      const briefs = await runSupplyBriefs(createAdminClient()).catch((e: Error) => ({ error: e.message }));
+      return alertsAfter({ ...intelligence, briefs });
+    } },
   brevets: { label: "Brevets récents sur les matières (Office européen des brevets)", run: () => collectPatents(createAdminClient()) },
 } as const;
 

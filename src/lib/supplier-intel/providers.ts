@@ -99,10 +99,10 @@ export async function searchSupplierNews(db: SupabaseClient, saveArticles: (rows
   }
   // Concurrents, clients et partenaires suivis (« Concurrents et clients ») : même moteur, fréquence selon le rôle.
   if (!only?.length || onlyWatched?.length) {
-    let q = db.from("watched_companies").select("name, role").limit(20000);
+    let q = db.from("watched_companies").select("name, role, aliases, group_name").limit(20000);
     if (onlyWatched?.length) q = q.in("id", onlyWatched);
     const { data } = await q;
-    for (const w of data ?? []) suppliers.push({ name: w.name as string, aliases: [], group_name: null, news_monitored: true, ...(ROLE_PRIORITY[w.role as string] ?? ROLE_PRIORITY.partenaire) });
+    for (const w of data ?? []) suppliers.push({ name: w.name as string, aliases: (w.aliases ?? []) as string[], group_name: w.group_name as string | null, news_monitored: true, ...(ROLE_PRIORITY[w.role as string] ?? ROLE_PRIORITY.partenaire) });
   }
   const entities = searchEntities(suppliers);
   if (!entities.length) return { names: 0, due: 0, searched: 0, queries: 0, articles: 0, providers: [] as string[], errors: [] as string[] };

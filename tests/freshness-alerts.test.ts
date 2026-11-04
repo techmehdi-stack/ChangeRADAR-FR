@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ago, freshnessFor, isStale } from "@/lib/freshness";
-import { MAX_PER_EMAIL, immediateEmail, type UrgentItem } from "@/lib/immediate-alerts";
+import { MAX_PER_EMAIL, alertSynthesis, immediateEmail, oncePerRef, weekKey, type UrgentItem } from "@/lib/immediate-alerts";
 
 const now = new Date("2026-11-02T12:00:00Z");
 const runs = [
@@ -46,5 +46,38 @@ describe("alertes immédiates", () => {
     expect(m.subject).toBe("[ChangeRadar] 13 alertes importantes à regarder aujourd'hui");
     expect(m.text.match(/Incident/g)).toHaveLength(MAX_PER_EMAIL);
     expect(m.text).toContain("Et 3 autres");
+  });
+});
+
+describe("alertes critiques : une fois par semaine, avec une synthèse", () => {
+  const it0 = (extra: Partial<UrgentItem>): UrgentItem => ({ orgId: "o", ref: "r", kind: "fournisseur", title: "Titre", detail: null, link: "/x", ...extra });
+  it("semaine ISO, y compris autour du nouvel an", () => {
+    expect(weekKey(new Date("2026-11-04T08:00:00Z"))).toBe("2026-W45");
+    expect(weekKey(new Date("2026-11-02T00:00:00Z"))).toBe(weekKey(new Date("2026-11-08T23:00:00Z")));
+    expect(weekKey(new Date("2026-11-09T00:00:00Z"))).toBe("2026-W46");
+    expect(weekKey(new Date("2027-01-01T00:00:00Z"))).toBe("2026-W53");
+  });
+  it("même clé dans un passage : un seul envoi ; deux organisations restent distinctes", () => {
+    const kept = oncePerRef([it0({ ref: "a", title: "Premier" }), it0({ ref: "a", title: "Second" }), it0({ ref: "b" }), it0({ orgId: "p", ref: "a" })]);
+    expect(kept).toHaveLength(3);
+    expect(kept[0].title).toBe("Premier");
+  });
+  it("la synthèse couvre chaque thème, achats d'abord, et compte aussi ce qui n'est pas affiché", () => {
+    const s = alertSynthesis([
+      it0({ kind: "entreprise", detail: "Client A" }), it0({ kind: "reglementation" }),
+      it0({ kind: "achats", detail: "Commander", subject: "Granulés PP" }),
+      ...Array.from({ length: 12 }, (_, i) => it0({ detail: `F${i}` })),
+    ]);
+    expect(s).toHaveLength(4);
+    expect(s[0]).toContain("1 article à sécuriser (Granulés PP)");
+    expect(s[1]).toContain("1 texte vous concerne");
+    expect(s[2]).toContain("12 sujets critiques (F0, F1, F2 et 9 autres)");
+    expect(s[3]).toContain("Client A");
+  });
+  it("la synthèse est à la fin de l'e-mail, en texte et en HTML, échappée", () => {
+    const m = immediateEmail({ to: "a@b.fr", org: "PME", items: [it0({ detail: "<Fournisseur>" })], appUrl: "https://app" });
+    expect(m.text.indexOf("Synthèse")).toBeGreaterThan(m.text.indexOf("Titre"));
+    expect(m.html).toContain("&lt;Fournisseur&gt;");
+    expect(m.text).toContain("une fois par semaine");
   });
 });

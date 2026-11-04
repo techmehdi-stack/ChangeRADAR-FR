@@ -6,6 +6,7 @@ import { readFlash, type Search } from "@/lib/flash";
 import { EFFECTIF, formatDate } from "@/lib/labels";
 import { latestAccounts } from "@/lib/suppliers/signals";
 import { DOMAIN_LABEL, POLARITY_BADGE } from "@/lib/supplier-intel/labels";
+import { roleReading } from "@/lib/watch/reading";
 import { searchCandidates, type CompanyCandidate } from "@/lib/company/auto-profile";
 import type { WatchSnapshot } from "@/lib/watch/signals";
 
@@ -19,11 +20,12 @@ const SOURCE: Record<string, string> = { bodacc: "BODACC", sirene: "Annuaire des
 const SEV: Record<string, { label: string; color: "red" | "amber" | "gray" }> = { critique: { label: "Critique", color: "red" }, important: { label: "Important", color: "amber" }, info: { label: "Info", color: "gray" } };
 const euros = (n: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(n / 1_000_000)} M€`;
 
-type Signal = { id: string; company_id: string; source: string; severity: string; title: string; detail: string | null; event_date: string | null; url: string | null; event_domain: string | null; polarity: string | null; importance: number | null };
+type Signal = { id: string; company_id: string; source: string; kind: string; severity: string; title: string; detail: string | null; event_date: string | null; url: string | null; event_domain: string | null; polarity: string | null; importance: number | null };
 type Company = { id: string; siren: string; name: string; role: Role; snapshot: WatchSnapshot | null; last_checked_at: string | null; last_error: string | null };
 
-function SignalRow({ s, company }: { s: Signal; company?: Company }) {
+function SignalRow({ s, company, role }: { s: Signal; company?: Company; role: Role }) {
   const external = s.url?.startsWith("http");
+  const reading = roleReading(role, s);
   return (
     <li className="flex gap-3 py-2.5 text-sm">
       {s.polarity ? (
@@ -33,9 +35,10 @@ function SignalRow({ s, company }: { s: Signal; company?: Company }) {
         </span>
       ) : <Badge color={SEV[s.severity]?.color ?? "gray"}>{SEV[s.severity]?.label ?? s.severity}</Badge>}
       <span className="min-w-0 flex-1">
-        {company && <span className="mr-1 font-semibold text-navy-900">{company.name}</span>}
+        {company && <Link href={`/concurrents/${company.id}`} className="mr-1 font-semibold text-navy-900 hover:text-brand-700">{company.name}</Link>}
         {s.url ? <a href={s.url} {...(external ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})} className="text-slate-800 underline decoration-slate-300 hover:text-brand-700">{s.title}</a> : <span className="text-slate-800">{s.title}</span>}
         {s.detail && <span className="block text-xs text-ink-muted">{s.detail}</span>}
+        {reading && <span className={`block text-xs font-medium ${reading.tone === "risque" ? "text-risk-700" : "text-positive-700"}`}>{reading.label}</span>}
         {s.event_domain && <span className="block text-xs font-medium text-slate-600">{DOMAIN_LABEL[s.event_domain] ?? s.event_domain}</span>}
         <span className="block text-xs text-ink-muted">{SOURCE[s.source] ?? s.source}{s.event_date ? ` · ${formatDate(s.event_date, false)}` : ""}{company ? ` · ${ROLES[company.role]}` : ""}</span>
       </span>
@@ -51,7 +54,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Search
   const roleFilter = one(sp.role) ?? "";
   const [{ data: companies }, { data: signals }] = await Promise.all([
     supabase.from("watched_companies").select("id, siren, name, role, snapshot, last_checked_at, last_error").order("name"),
-    supabase.from("company_signals").select("id, company_id, source, severity, title, detail, event_date, url, event_domain, polarity, importance").order("event_date", { ascending: false, nullsFirst: false }).limit(400),
+    supabase.from("company_signals").select("id, company_id, source, kind, severity, title, detail, event_date, url, event_domain, polarity, importance").neq("user_status", "ecarte").order("event_date", { ascending: false, nullsFirst: false }).limit(400),
   ]);
   const list = ((companies ?? []) as Company[]).filter((c) => !roleFilter || c.role === roleFilter);
   const byId = new Map(list.map((c) => [c.id, c]));
@@ -118,7 +121,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Search
       <Card className="mb-6">
         <h2 className="font-semibold text-navy-900">Derniers signaux</h2>
         <p className="text-xs text-ink-muted">6 derniers mois, les plus importants d&apos;abord.</p>
-        {recent.length ? <ul className="divide-y divide-slate-100">{recent.map((s) => <SignalRow key={s.id} s={s} company={byId.get(s.company_id)} />)}</ul>
+        {recent.length ? <ul className="divide-y divide-slate-100">{recent.map((s) => <SignalRow key={s.id} s={s} company={byId.get(s.company_id)} role={byId.get(s.company_id)!.role} />)}</ul>
           : <p className="mt-3 text-sm text-ink-muted">{list.length ? "Aucun signal récent sur les entreprises suivies." : "Aucune entreprise suivie pour le moment."}</p>}
       </Card>
 
@@ -135,7 +138,7 @@ export default async function WatchPage({ searchParams }: { searchParams: Search
                   <Card className="h-full">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="font-semibold text-navy-900">{c.name}</h3>
+                        <h3 className="font-semibold text-navy-900"><Link href={`/concurrents/${c.id}`} className="hover:text-brand-700">{c.name}</Link></h3>
                         <p className="text-xs text-ink-muted">
                           SIREN {c.siren}{snap?.siege.commune ? ` · ${snap.siege.commune}` : ""}{snap?.etat === "C" ? " · cessée" : ""}
                           {c.snapshot?.icpe_sites.length ? ` · ${c.snapshot.icpe_sites.length} installation(s) classée(s)` : ""}
@@ -148,9 +151,10 @@ export default async function WatchPage({ searchParams }: { searchParams: Search
                       </div>
                       <Badge color="blue">{ROLES[c.role]}</Badge>
                     </div>
-                    {own.length ? <ul className="mt-2 divide-y divide-slate-100">{own.map((s) => <SignalRow key={s.id} s={s} />)}</ul>
+                    {own.length ? <ul className="mt-2 divide-y divide-slate-100">{own.map((s) => <SignalRow key={s.id} s={s} role={c.role} />)}</ul>
                       : <p className="mt-2 text-sm text-ink-muted">{c.last_checked_at ? "Aucun signal." : "Première vérification en cours…"}</p>}
                     {c.last_error && <p className="mt-2 text-xs text-risk-700">Dernière vérification en erreur : {c.last_error}</p>}
+                    <p className="mt-2 text-sm"><Link href={`/concurrents/${c.id}`} className="font-medium text-brand-700 hover:underline">Voir la fiche complète</Link></p>
                     <p className="mt-2 text-[11px] text-ink-muted">{c.last_checked_at ? `Vérifié le ${formatDate(c.last_checked_at)}` : ""} · <a className="underline" href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${c.siren}`} target="_blank" rel="noopener noreferrer">fiche officielle</a></p>
                     {isAdmin && (
                       <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/supabase/server";
+import { requireAdmin, requireProfile } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { back } from "@/lib/flash";
 import { allow, TOO_MANY } from "@/lib/security/rate-limit";
@@ -51,6 +51,47 @@ export async function setWatchedRole(id: string, formData: FormData) {
   if (error) back(P, "erreur", error.message);
   revalidatePath(P);
   back(P, "ok", "Rôle mis à jour.");
+}
+
+const listField = z.string().max(2000).transform((v) => [...new Set(v.split(/[;\n]+/).map((x) => x.trim().slice(0, 80)).filter(Boolean))].slice(0, 20));
+
+/** Marques, groupe et mots-clés : la recherche d'actualité repart aussitôt avec ces noms. */
+export async function updateWatchedNames(id: string, formData: FormData) {
+  const page = `${P}/${id}`;
+  if (!z.string().uuid().safeParse(id).success) back(P, "erreur", "Valeur invalide.");
+  const parsed = z.object({ aliases: listField, keywords: listField, group_name: z.string().trim().max(200).transform((v) => v || null) })
+    .safeParse({ aliases: formData.get("aliases") ?? "", keywords: formData.get("keywords") ?? "", group_name: formData.get("group_name") ?? "" });
+  if (!parsed.success) back(page, "erreur", parsed.error.issues[0].message);
+  const { supabase, profile, user } = await requireAdmin();
+  const { error } = await supabase.from("watched_companies").update(parsed.data).eq("id", id);
+  if (error) back(page, "erreur", error.message);
+  await audit({ organizationId: profile.organization_id, userId: user.id, email: profile.email, action: "watch.names", targetType: "watched_company", targetId: id });
+  after(async () => {
+    try {
+      await searchAndMatchWatchedNow(createAdminClient(), [id]);
+    } catch (e) {
+      console.error("[concurrents] recherche après changement de noms impossible :", (e as Error).message);
+    }
+  });
+  revalidatePath(page);
+  back(page, "ok", "Noms recherchés enregistrés. La recherche repart avec ces noms.");
+}
+
+/** Pertinent ou pas pertinent : un signal écarté sort de la fiche, du fil et du bilan de l'entreprise. */
+export async function setSignalStatus(companyId: string, signalId: string, formData: FormData) {
+  const page = `${P}/${companyId}`;
+  const status = z.enum(["nouveau", "confirme", "ecarte"]).safeParse(formData.get("status"));
+  const q = String(formData.get("retour") ?? "");
+  const target = `${page}${/^\?[\w=&%.-]*$/.test(q) ? q : ""}`;
+  if (!status.success || !z.string().uuid().safeParse(companyId).success || !z.string().uuid().safeParse(signalId).success) back(page, "erreur", "Valeur invalide.");
+  const { supabase, profile } = await requireProfile();
+  const { data, error } = await supabase.from("company_signals").update({ user_status: status.data }).eq("id", signalId).eq("company_id", companyId).select("id");
+  if (error) back(target, "erreur", error.message);
+  if (!data?.length) back(target, "erreur", "Signal introuvable.");
+  await audit({ organizationId: profile.organization_id, userId: profile.id, email: profile.email, action: "watch.signal_status", targetType: "watched_company", targetId: companyId, details: { status: status.data } });
+  revalidatePath(page);
+  revalidatePath(P);
+  back(target, "ok", status.data === "ecarte" ? "Signal écarté." : status.data === "confirme" ? "Signal marqué comme pertinent." : "Signal rétabli.");
 }
 
 export async function removeWatchedCompany(id: string) {

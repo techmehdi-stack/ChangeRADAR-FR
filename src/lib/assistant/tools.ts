@@ -3,6 +3,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { OPEN_STATUSES, isOverdue } from "@/lib/impact/labels";
+import { coverageDays } from "@/lib/supply-alerts/engine";
 import { RefRegistry } from "./refs";
 
 /**
@@ -301,7 +302,7 @@ async function stocksArticles(ctx: ToolContext, input: Input) {
       const conso = s.average_consumption == null ? null : Number(s.average_consumption);
       return {
         site: (s.site as unknown as { name: string } | null)?.name ?? null, releve_du: s.snapshot_date, disponible: avail, stock_securite: s.safety_stock, consommation_moyenne: conso,
-        delai_jours: s.lead_time_days, couverture_jours: conso && conso > 0 ? Math.round((avail / conso) * 10) / 10 : null,
+        delai_jours: s.lead_time_days, couverture_jours: coverageDays(avail, conso),
         sous_stock_securite: s.safety_stock != null && avail < Number(s.safety_stock),
       };
     });

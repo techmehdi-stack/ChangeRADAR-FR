@@ -9,8 +9,12 @@ import { THEMES, isThemeId } from "@/lib/radar/themes";
 import { IconLink } from "@/components/landing/icons";
 import { AnalysisPanel } from "@/components/analysis-panel";
 import { ActionList, ACTION_SELECT, type ActionRow } from "@/components/action-list";
+import { TextChanges } from "@/components/text-changes";
+import { loadTextChanges } from "@/lib/radar/changes-fetch";
 
 export const metadata = { title: "Événement" };
+// Première consultation d'un texte : comparaison avant/après auprès de Légifrance, conservée ensuite.
+export const maxDuration = 30;
 
 const country = (c: string) => (c === "EU" ? "Union européenne" : COUNTRY_LABEL[c] ?? c);
 
@@ -39,6 +43,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
     supabase.from("action_plans").select(ACTION_SELECT + ", recommendation_id").eq("event_id", id).order("created_at"),
     supabase.from("profiles").select("id, email, full_name"),
   ]);
+  const changes = await loadTextChanges(e.id, e.source_id, e.external_reference);
   const actionByReco = Object.fromEntries(((eventActions ?? []) as unknown as Array<{ id: string; recommendation_id: string | null }>).filter((a) => a.recommendation_id).map((a) => [a.recommendation_id!, a.id]));
 
   return (
@@ -62,6 +67,8 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
               <IconLink width={15} height={15} /> Consulter le texte officiel
             </a>
           </Card>
+
+          <TextChanges changes={changes} />
 
           <Card>
             <h2 className="mb-2 font-semibold text-navy-900">Justification de la classification</h2>

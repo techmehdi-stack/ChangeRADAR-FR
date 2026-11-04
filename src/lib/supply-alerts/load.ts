@@ -2,11 +2,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { MATERIAL_BY_ID, type Material } from "@/lib/prices/catalog";
 import { loadMaterialViews, matchMaterials, purchaseTermsOf, type MaterialMatch, type MaterialView } from "@/lib/prices/store";
-import { aggregateStock, materialAlert, materialsOfProduct, productAlert, sortAlerts, type Alert, type MarketItem, type MarketSignal, type StockRecord } from "./engine";
+import { affectsSupply, aggregateStock, materialAlert, materialsOfProduct, productAlert, sortAlerts, type Alert, type MarketItem, type MarketSignal, type StockRecord } from "./engine";
 
 const MAX_MATERIAL_ALERTS = 8;
-/** Textes qui agissent sur un approvisionnement ou un prix (antidumping, sanctions) ; les autres restent dans le Radar. */
-const SUPPLY_CATEGORIES = new Set(["commercial", "geopolitical"]);
 
 type ProductRow = { id: string; name: string; category: string | null; unit: string | null; criticality: "faible" | "moyenne" | "haute"; purchase_price: number | null; primary_supplier_id: string | null };
 export type SupplyAlerts = { alerts: Alert[]; products: number; withStock: number };
@@ -22,7 +20,7 @@ async function pressByMaterial(db: SupabaseClient, ids: string[]): Promise<Map<s
 }
 
 function signalOf(v: MaterialView, press: Map<string, MarketItem[]>, parent?: MaterialView): MarketSignal {
-  const events = [...v.events, ...(parent?.events ?? [])].filter((e) => SUPPLY_CATEGORIES.has(e.category));
+  const events = [...v.events, ...(parent?.events ?? [])].filter(affectsSupply);
   return {
     materialId: v.material.id,
     label: v.material.label,

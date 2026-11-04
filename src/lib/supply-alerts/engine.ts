@@ -70,6 +70,14 @@ export function materialsOfProduct(name: string, category: string | null): Mater
   return [...found.values()].sort((a, b) => (a.parent ? 0 : 1) - (b.parent ? 0 : 1));
 }
 
+/**
+ * Texte officiel qui peut peser sur un approvisionnement en France (constaté sur les données réelles, 05/11/2026) : une
+ * mesure américaine ne touche pas un acheteur français, et une abrogation ou une clôture allège au lieu de tendre.
+ */
+const NO_SUPPLY_EFFECT = /(abrogation|abrogeant|cl[oô]ture|expiration|rescission|revocation|termination)/i;
+export const affectsSupply = (e: { category: string; source_id?: string; title: string }) =>
+  (e.category === "commercial" || e.category === "geopolitical") && e.source_id !== "federal_register" && !NO_SUPPLY_EFFECT.test(e.title);
+
 /** Titres qui signalent une tension sur l'approvisionnement ou une hausse (français et anglais). */
 const TENSION = /\b(penuries?|ruptures? d approvisionnement|force majeure|tensions? sur|arrets? (d usine|de production|de l usine)|fermetures? d usine|greves?|flambee|envolee|hausses? des? prix|hausse de prix|shortages?|supply crunch|plant (outage|shutdown|closure)|strike|price (hike|surge|increase)s?)\b/;
 const NOT_TENSION = /\b(fin de la penurie|apaisement|detente|baisse des prix|price (drop|fall|cut)s?)\b/;

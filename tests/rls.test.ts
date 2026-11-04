@@ -385,6 +385,28 @@ describe.skipIf(!enabled)("isolation des organisations (RLS)", () => {
     await admin.auth.admin.deleteUser(kept.u.id);
   });
 
+  it("fiche entreprise et alertes achats : tri par l'organisation seule, explications écrites par le serveur", async () => {
+    const company = (await admin.from("watched_companies").insert({ organization_id: orgA, siren: "123456789", name: "Client Alpha", role: "client" }).select("id").single()).data!.id;
+    const signal = (await admin.from("company_signals").insert({ organization_id: orgA, company_id: company, source: "presse", source_ref: "x", kind: "presse", severity: "info", title: "T" }).select("id").single()).data!.id;
+    // Tri : possible dans son organisation, sans effet ailleurs, et limité à cette colonne.
+    expect((await a.client.from("company_signals").update({ user_status: "ecarte" }).eq("id", signal).select("id")).data).toHaveLength(1);
+    expect((await b.client.from("company_signals").update({ user_status: "confirme" }).eq("id", signal).select("id")).data ?? []).toHaveLength(0);
+    expect((await a.client.from("company_signals").update({ severity: "critique" }).eq("id", signal)).error).not.toBeNull();
+    expect((await admin.from("company_signals").select("user_status").eq("id", signal).single()).data!.user_status).toBe("ecarte");
+    // Noms recherchés : réservés à l'organisation ; l'état calculé par le serveur reste protégé.
+    expect((await a.client.from("watched_companies").update({ aliases: ["Marque"] }).eq("id", company).select("id")).data).toHaveLength(1);
+    expect((await b.client.from("watched_companies").update({ aliases: ["Pirate"] }).eq("id", company).select("id")).data ?? []).toHaveLength(0);
+    expect((await a.client.from("watched_companies").update({ last_error: "x" }).eq("id", company)).error).not.toBeNull();
+    // Explications IA : lisibles par l'organisation seule, jamais écrites par un client.
+    const brief = { organization_id: orgA, alert_key: "k", input_hash: "h", brief: {}, model: "m" };
+    expect((await admin.from("supply_alert_briefs").insert(brief)).error).toBeNull();
+    expect((await a.client.from("supply_alert_briefs").select("alert_key")).data).toHaveLength(1);
+    expect((await b.client.from("supply_alert_briefs").select("alert_key")).data).toHaveLength(0);
+    expect((await a.client.from("supply_alert_briefs").insert({ ...brief, alert_key: "k2" })).error).not.toBeNull();
+    await admin.from("watched_companies").delete().eq("id", company);
+    await admin.from("supply_alert_briefs").delete().eq("organization_id", orgA);
+  });
+
   it("un membre (non administrateur) ne peut pas gérer les sources", async () => {
     const m = await userClient(admin, "membre");
     await admin.from("profiles").insert({ id: m.id, organization_id: orgA, email: m.email, role: "member" });

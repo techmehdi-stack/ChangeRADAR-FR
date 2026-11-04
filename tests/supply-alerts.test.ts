@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateStock, coverageDays, isTension, materialAlert, materialsOfProduct, productAlert, sortAlerts, tensionPress, type MarketSignal, type ProductInput, type StockPosition } from "@/lib/supply-alerts/engine";
+import { affectsSupply, aggregateStock, coverageDays, isTension, materialAlert, materialsOfProduct, productAlert, sortAlerts, tensionPress, type MarketSignal, type ProductInput, type StockPosition } from "@/lib/supply-alerts/engine";
 import { onlyKnownNumbers } from "@/lib/supply-alerts/brief";
 
 const now = new Date("2026-11-04T08:00:00Z");
@@ -149,5 +149,21 @@ describe("alertes achats : ordre et garde-fou de l'IA", () => {
   });
   it("rejette une explication qui invente un chiffre", () => {
     expect(onlyKnownNumbers(brief("Les prix pourraient monter de 25 % d'ici mars."), alert)).toBe(false);
+  });
+});
+
+describe("alertes achats : textes officiels retenus", () => {
+  const eu = { category: "commercial", source_id: "eurlex" };
+  it("une mesure de l'Union européenne compte", () => {
+    expect(affectsSupply({ ...eu, title: "Règlement d'exécution (UE) instituant un droit antidumping définitif" })).toBe(true);
+  });
+  it("une mesure américaine ne touche pas un acheteur français", () => {
+    expect(affectsSupply({ category: "commercial", source_id: "federal_register", title: "Corrugated Boxes: Initiation of Countervailing Duty Investigation" })).toBe(false);
+  });
+  it("une abrogation allège au lieu de tendre", () => {
+    expect(affectsSupply({ ...eu, title: "Règlement portant abrogation du droit compensateur définitif" })).toBe(false);
+  });
+  it("un texte qui n'est ni commercial ni géopolitique ne compte pas", () => {
+    expect(affectsSupply({ category: "regulatory", source_id: "eurlex", title: "Règlement" })).toBe(false);
   });
 });

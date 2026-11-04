@@ -82,7 +82,7 @@ export default async function WatchedCompanySheet({ params, searchParams }: { pa
               <h2 className="font-semibold text-navy-900">Bilan sur 60 jours</h2>
               {canRead && (level ? <Badge color={level.color}>Risque {level.label.toLowerCase()}</Badge> : <Badge color="gray">Aucun risque relevé</Badge>)}
               {canRead && <span className="text-sm text-ink-muted">{standing.risks} risque{standing.risks > 1 ? "s" : ""} · {standing.opportunities} occasion{standing.opportunities > 1 ? "s" : ""}</span>}
-              <span className="text-sm text-ink-muted">{standing.total} signal{standing.total > 1 ? "s" : ""} au total</span>
+              <span className="text-sm text-ink-muted">{standing.total} {standing.total > 1 ? "signaux" : "signal"} au total</span>
             </div>
             {canRead && <p className="mt-1 text-xs text-ink-muted">Chaque fait est relu selon le rôle de l&apos;entreprise : une difficulté chez un concurrent peut être une occasion, chez un client un risque. Ces lectures sont des pistes à vérifier, pas des constats.</p>}
           </Card>
@@ -99,7 +99,7 @@ export default async function WatchedCompanySheet({ params, searchParams }: { pa
             </div>
           </form>
 
-          <p className="text-sm text-ink-muted">{filtered.length} signal{filtered.length > 1 ? "s" : ""}{pages > 1 ? ` · page ${current} sur ${pages}` : ""}</p>
+          <p className="text-sm text-ink-muted">{filtered.length} {filtered.length > 1 ? "signaux" : "signal"}{pages > 1 ? ` · page ${current} sur ${pages}` : ""}</p>
           {shown.length ? months.map((m) => (
             <section key={m} aria-label={m}>
               <h3 className="mb-2 mt-4 text-sm font-semibold capitalize text-ink-muted">{m}</h3>

@@ -43,6 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/presse", label: "Presse", icon: <IconJournal {...i} /> },
         { href: "/obligations", label: "Obligations et normes", icon: <IconShield {...i} /> },
         { href: "/actions", label: "Actions", badge: openActions ?? 0, icon: <IconList {...i} /> },
+        { href: "/calendrier", label: "Calendrier", icon: <IconList {...i} /> },
         { href: "/reporting", label: "Rapports", icon: <IconDoc {...i} /> },
       ],
     },
@@ -57,6 +58,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/fournisseurs/veille", label: "Veille fournisseurs", icon: <IconRadio {...i} /> },
         { href: "/fournisseurs", label: "Fournisseurs", badge: watched ?? 0, icon: <IconBuilding {...i} /> },
         { href: "/concurrents", label: "Concurrents et clients", icon: <IconTarget {...i} /> },
+        { href: "/appels-offres", label: "Appels d'offres", icon: <IconDoc {...i} /> },
       ],
     },
     {
@@ -92,9 +94,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="min-w-0">
         {/* Barre du haut (grand écran) */}
         <header className="sticky top-0 z-20 hidden items-center gap-4 border-b border-zinc-200/80 bg-white/85 px-6 py-3 backdrop-blur lg:flex print:hidden">
-          <form action="/alertes" method="get" className="relative flex-1 max-w-xl" role="search">
+          <form action="/recherche" method="get" className="relative flex-1 max-w-xl" role="search">
             <IconSearch width={16} height={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-            <input name="q" placeholder="Rechercher une alerte, un document…" aria-label="Rechercher dans les alertes" className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-2 pl-9 pr-3 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100" />
+            <input name="q" placeholder="Rechercher un fournisseur, un texte, une matière…" aria-label="Rechercher dans tout l'espace" className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-2 pl-9 pr-3 text-sm focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-100" />
           </form>
           <div className="ml-auto flex items-center gap-3">
             <Link href="/avis" className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100">Donner mon avis</Link>

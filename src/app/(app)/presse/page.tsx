@@ -8,6 +8,7 @@ import { SECTOR_CATEGORIES, sectorCategory, type SectorCategory } from "@/lib/pr
 import { loadPatentList } from "@/lib/patents/store";
 import { pageNumbers } from "@/lib/supplier-intel/story";
 import { showsMaterials } from "@/lib/sector-profile";
+import { setPressFeedback } from "@/app/actions/press";
 
 export const metadata = { title: "Presse" };
 
@@ -25,7 +26,7 @@ const TABS = [["", "Pour vos matières"], ["secteur", "Votre secteur"], ["brevet
 const PATENTS_PAGE = 30;
 const date = (d: string) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
 
-function Item({ a, tags, mine }: { a: PressItem; tags?: string[]; mine?: boolean }) {
+function Item({ a, tags, mine, children }: { a: PressItem; tags?: string[]; mine?: boolean; children?: React.ReactNode }) {
   return (
     <li className="py-2.5">
       {mine && <span className="mr-2 rounded bg-vigilance-50 px-1.5 py-0.5 text-[11px] font-semibold text-vigilance-700">Vos matières</span>}
@@ -34,6 +35,7 @@ function Item({ a, tags, mine }: { a: PressItem; tags?: string[]; mine?: boolean
         {a.domain ?? ""} · {date(a.seen_at)} · {SOURCE[a.source] ?? a.source}
         {tags?.length ? <> · {tags.map((t) => MATERIAL_BY_ID[t]?.label.split(" (")[0] ?? t).join(", ")}</> : null}
       </p>
+      {children}
     </li>
   );
 }
@@ -53,7 +55,9 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
   const geoMine = all.geo.filter((a) => a.yours.length).length;
   const mineList = matches.filter((m) => mine[m.material.id]?.length);
   // Onglet secteur : rubriques (innovation, projets, marchés, difficultés), avec leur nombre d'articles.
-  const sectorItems = all.sector.map((a) => ({ a, cat: sectorCategory(a) }));
+  const { data: feedback } = tab === "secteur" ? await supabase.from("press_feedback").select("url, verdict") : { data: [] };
+  const verdicts = new Map((feedback ?? []).map((f) => [f.url as string, f.verdict as string]));
+  const sectorItems = all.sector.filter((a) => verdicts.get(a.url) !== "non_pertinent").map((a) => ({ a, cat: sectorCategory(a) }));
   const cat = typeof sp.rubrique === "string" && sp.rubrique in SECTOR_CATEGORIES ? (sp.rubrique as SectorCategory) : null;
   const shown = cat ? sectorItems.filter((x) => x.cat === cat) : sectorItems;
   // Onglet Brevets : publications de 12 mois sur vos matières, filtre par matière et pagination.
@@ -121,7 +125,18 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
                   ))}
                 </nav>
                 {shown.length
-                  ? <ul className="mt-2 max-h-[720px] divide-y divide-slate-100 overflow-y-auto pr-1">{shown.map(({ a }) => <Item key={a.url} a={a} />)}</ul>
+                  ? <ul className="mt-2 max-h-[720px] divide-y divide-slate-100 overflow-y-auto pr-1">{shown.map(({ a }) => (
+                      <Item key={a.url} a={a}>
+                        <form action={setPressFeedback} className="mt-1 flex items-center gap-1 text-xs">
+                          <input type="hidden" name="url" value={a.url} />
+                          <input type="hidden" name="rubrique" value={cat ?? ""} />
+                          {verdicts.get(a.url) === "pertinent"
+                            ? <span className="text-positive-700">Marqué pertinent</span>
+                            : <button type="submit" name="verdict" value="pertinent" className="rounded border border-slate-200 px-1.5 py-0.5 text-slate-600 hover:border-positive-500">👍 Pertinent</button>}
+                          <button type="submit" name="verdict" value="non_pertinent" className="rounded border border-slate-200 px-1.5 py-0.5 text-slate-600 hover:border-risk-500">👎 Pas pertinent</button>
+                        </form>
+                      </Item>
+                    ))}</ul>
                   : <p className="mt-3 text-sm text-ink-muted">Rien dans cette rubrique pour le moment.</p>}
               </>
             )

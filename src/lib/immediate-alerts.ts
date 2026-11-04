@@ -45,14 +45,18 @@ async function urgentItems(db: SupabaseClient, since: string, now: Date): Promis
   // Événements récents seulement : un fournisseur ajouté ou un espace créé déclenche une recherche sur 30 à 90 jours,
   // qui ne doit pas produire une rafale d'alertes sur des faits anciens.
   const recent = new Date(now.getTime() - 3 * 86_400_000).toISOString();
-  const [news, signals, analyses] = await Promise.all([
+  const today = now.toISOString().slice(0, 10);
+  const in7 = new Date(now.getTime() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const [news, signals, analyses, deadlines] = await Promise.all([
     db.from("supplier_news").select("id, organization_id, supplier_id, suppliers(name), news_articles!inner(title, published_at)")
       .eq("importance_level", "critique").eq("match_status", "confirme").neq("user_status", "ecarte").gte("created_at", since).gte("news_articles.published_at", recent).limit(500),
     db.from("company_signals").select("id, organization_id, title, watched_companies(name)").eq("severity", "critique").gte("created_at", since).gte("event_date", recent.slice(0, 10)).limit(500),
     db.from("impact_analyses").select("id, organization_id, event_id, external_events!inner(title, published_at)")
       .eq("level", "critique").in("match_level", ["exacte", "forte"]).neq("status", "ecartee").gte("created_at", since).gte("external_events.published_at", recent).limit(500),
+    db.from("impact_analyses").select("id, organization_id, event_id, external_events!inner(title, effective_at)")
+      .in("level", ["critique", "eleve"]).in("match_level", ["exacte", "forte"]).neq("status", "ecartee").gte("external_events.effective_at", today).lte("external_events.effective_at", in7).limit(500),
   ]);
-  for (const r of [news, signals, analyses]) if (r.error) throw new Error(r.error.message);
+  for (const r of [news, signals, analyses, deadlines]) if (r.error) throw new Error(r.error.message);
   return [
     ...(news.data ?? []).map((n) => {
       const s = n.suppliers as unknown as { name: string } | null;
@@ -62,6 +66,11 @@ async function urgentItems(db: SupabaseClient, since: string, now: Date): Promis
     ...(signals.data ?? []).map((g) => {
       const c = g.watched_companies as unknown as { name: string } | null;
       return { orgId: g.organization_id, ref: `signal:${g.id}`, kind: "entreprise" as const, title: g.title, detail: c?.name ?? null, link: "/concurrents" };
+    }),
+    // Rappel du calendrier : entrée en vigueur dans les 7 jours d'un texte important qui concerne directement l'entreprise.
+    ...(deadlines.data ?? []).map((a) => {
+      const e = a.external_events as unknown as { title: string; effective_at: string };
+      return { orgId: a.organization_id, ref: `echeance:${a.id}`, kind: "reglementation" as const, title: `Entrée en vigueur le ${e.effective_at.slice(8, 10)}/${e.effective_at.slice(5, 7)} : ${e.title}`, detail: null, link: `/radar/${a.event_id}` };
     }),
     ...(analyses.data ?? []).map((a) => {
       const e = a.external_events as unknown as { title: string } | null;

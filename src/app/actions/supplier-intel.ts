@@ -116,6 +116,26 @@ export async function updateSupplierNames(id: string, formData: FormData) {
   back(page, "ok", "Noms recherchés enregistrés.");
 }
 
+/**
+ * « Pertinent / Pas pertinent » depuis la liste : s'applique à tous les articles de la même histoire. Un article écarté
+ * ne revient pas (la collecte ne touche jamais au statut choisi) et ne compte plus dans le risque du fournisseur.
+ */
+export async function setStoryStatus(formData: FormData) {
+  const parsed = z.object({ ids: z.array(uuid).min(1).max(100), status: z.enum(["confirme", "ecarte"]) })
+    .safeParse({ ids: String(formData.get("ids") ?? "").split(","), status: formData.get("status") });
+  const q = String(formData.get("retour") ?? "");
+  const page = `${LIST}${/^\?[\w=&%.-]*$/.test(q) ? q : ""}`;
+  if (!parsed.success) back(page, "erreur", "Valeur invalide.");
+  const { supabase, profile } = await requireProfile();
+  const { data: updated, error } = await supabase.from("supplier_news").update({ user_status: parsed.data.status }).in("id", parsed.data.ids).select("supplier_id");
+  if (error) back(page, "erreur", error.message);
+  if (!updated?.length) back(page, "erreur", "Actualité introuvable.");
+  await audit({ organizationId: profile.organization_id, userId: profile.id, email: profile.email, action: "supplier_news.status", targetType: "supplier_news", targetId: parsed.data.ids[0] });
+  await refreshSupplierRisk(createAdminClient(), [...new Set(updated.map((u) => u.supplier_id as string))]);
+  revalidatePath(LIST);
+  back(page, "ok", parsed.data.status === "ecarte" ? "Actualité écartée : elle ne compte plus dans le risque." : "Actualité confirmée.");
+}
+
 /** Confirmer ou écarter une actualité ; une actualité écartée ne compte plus dans le risque du fournisseur. */
 export async function setSupplierNewsStatus(supplierId: string, newsId: string, formData: FormData) {
   const page = `${LIST}/${supplierId}`;

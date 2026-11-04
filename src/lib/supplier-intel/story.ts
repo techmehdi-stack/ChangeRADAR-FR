@@ -6,21 +6,22 @@ import { fold } from "@/lib/impact/text";
  * trois médias occupait trois lignes sur dix. Les simples mentions ne sont pas regroupées (sujets souvent différents).
  * L'ordre d'entrée (importance décroissante) est conservé ; chaque groupe garde son article le plus important.
  */
-export function groupSameStory<T extends { supplier_id: string; event_type: string; published_at: string | null }>(items: T[]): Array<T & { others: number }> {
-  const out: Array<T & { others: number }> = [];
-  const byKey = new Map<string, T & { others: number }>();
+export function groupSameStory<T extends { id: string; supplier_id: string; event_type: string; published_at: string | null }>(items: T[]): Array<T & { others: number; ids: string[] }> {
+  const out: Array<T & { others: number; ids: string[] }> = [];
+  const byKey = new Map<string, T & { others: number; ids: string[] }>();
   for (const it of items) {
     if (it.event_type === "mention" || !it.published_at) {
-      out.push({ ...it, others: 0 });
+      out.push({ ...it, others: 0, ids: [it.id] });
       continue;
     }
     const key = `${it.supplier_id}|${it.event_type}|${it.published_at.slice(0, 10)}`;
     const first = byKey.get(key);
     if (first) {
       first.others += 1;
+      first.ids.push(it.id);
       continue;
     }
-    const g = { ...it, others: 0 };
+    const g = { ...it, others: 0, ids: [it.id] };
     byKey.set(key, g);
     out.push(g);
   }

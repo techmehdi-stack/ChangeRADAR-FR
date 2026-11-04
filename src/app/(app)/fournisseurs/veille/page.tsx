@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { bulkNewsMonitoring, setNewsMonitoring } from "@/app/actions/supplier-intel";
+import { bulkNewsMonitoring, setNewsMonitoring, setStoryStatus } from "@/app/actions/supplier-intel";
 import { Badge, Button, ButtonLink, Card, EmptyState, Flash, Input, PageHeader, Select } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
 import { readFlash, type Search } from "@/lib/flash";
@@ -140,6 +140,12 @@ export default async function SupplierWatchPage({ searchParams }: { searchParams
                     <a href={a.url} target="_blank" rel="noopener noreferrer nofollow" className="text-slate-800 underline decoration-slate-300 hover:text-brand-700">{withoutLeadingName(a.title, s?.name ?? "")}</a>
                     <span className="block text-xs text-ink-muted">{DOMAIN_LABEL[n.event_domain] ?? n.event_domain} · importance {n.importance} · {a.source_name} · {formatDate(a.published_at, false)}{n.match_status === "a_verifier" ? " · rapprochement à vérifier" : ""}{n.others ? ` · et ${n.others} autre${n.others > 1 ? "s" : ""} article${n.others > 1 ? "s" : ""} sur le même sujet` : ""}</span>
                   </span>
+                  <form action={setStoryStatus} className="flex shrink-0 gap-1">
+                    <input type="hidden" name="ids" value={n.ids.join(",")} />
+                    <input type="hidden" name="retour" value={`?periode=${periode}&tri=${tri}&ev=${evPage}`} />
+                    <button type="submit" name="status" value="confirme" title="Pertinent" aria-label="Pertinent" className="rounded-lg border border-slate-200 px-2 py-1 text-xs hover:border-positive-500 hover:text-positive-700">👍</button>
+                    <button type="submit" name="status" value="ecarte" title="Pas pertinent : ne plus afficher" aria-label="Pas pertinent" className="rounded-lg border border-slate-200 px-2 py-1 text-xs hover:border-risk-500 hover:text-risk-700">👎</button>
+                  </form>
                 </li>
               );
             })}

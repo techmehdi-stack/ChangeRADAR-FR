@@ -130,7 +130,7 @@ const STORIES = [
 ];
 
 /** Vidéo de présentation (90 secondes, sous-titrée, tournée sur la démo fictive) : fichier du site, dans public/. */
-const LANDING_VIDEO = process.env.NEXT_PUBLIC_LANDING_VIDEO ?? "/video/changeradar-90s.mp4";
+const LANDING_VIDEO = process.env.NEXT_PUBLIC_LANDING_VIDEO ?? "/video/shiftscope-90s.mp4";
 
 export default function Home() {
   return (
@@ -422,7 +422,7 @@ export default function Home() {
             </p>
             {/^\/[A-Za-z0-9/_.-]+\.(mp4|webm)$/.test(LANDING_VIDEO) && (
               <figure className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-navy-950 shadow-sm">
-                <video src={LANDING_VIDEO} controls preload="metadata" className="aspect-video w-full" aria-label="ShiftScope en 90 secondes" />
+                <video src={`${LANDING_VIDEO}#t=1`} controls preload="metadata" className="aspect-video w-full" aria-label="ShiftScope en 90 secondes" />
                 <figcaption className="bg-white px-4 py-2 text-center text-xs text-ink-muted">ShiftScope en 90 secondes</figcaption>
               </figure>
             )}

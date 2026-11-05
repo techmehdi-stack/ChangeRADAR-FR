@@ -65,7 +65,7 @@ jobs:
           fail=0
           for t in $TASKS; do
             case "$t" in
-              radar|sources|fournisseurs|retards|maintenance|resume|presse|brevets|veille) ;;
+              radar|sources|fournisseurs|retards|maintenance|resume|presse|procedures|brevets|veille) ;;
               *) echo "Tâche inconnue : $t"; fail=1; continue ;;
             esac
             ok=0

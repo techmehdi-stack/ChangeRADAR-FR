@@ -53,6 +53,7 @@ jobs:
           echo "tasks=$t" >> "$GITHUB_OUTPUT"
 
       - name: Appel des tâches
+        id: run
         env:
           APP_URL: ${{ secrets.CHANGERADAR_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -63,10 +64,11 @@ jobs:
             exit 1
           fi
           fail=0
+          failed=""
           for t in $TASKS; do
             case "$t" in
               radar|sources|fournisseurs|retards|maintenance|resume|presse|procedures|brevets|veille) ;;
-              *) echo "Tâche inconnue : $t"; fail=1; continue ;;
+              *) echo "Tâche inconnue : $t"; fail=1; failed="$failed $t"; continue ;;
             esac
             ok=0
             # Deux essais : une collecte interrompue par la limite de durée reprend là où elle s'est arrêtée.
@@ -78,6 +80,19 @@ jobs:
               if [ "$code" = "200" ]; then ok=1; break; fi
               sleep 30
             done
-            [ "$ok" = 1 ] || fail=1
+            if [ "$ok" != 1 ]; then fail=1; failed="$failed $t"; fi
           done
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
           exit "$fail"
+
+      # Si le site lui-même est hors service, cet appel échoue aussi : l'exécution reste en échec dans GitHub.
+      - name: Alerte en cas d'échec
+        if: failure()
+        env:
+          APP_URL: ${{ secrets.CHANGERADAR_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          FAILED: ${{ steps.run.outputs.failed }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body=$(jq -n --arg tasks "${FAILED:-inconnue}" --arg url "$RUN_URL" '{tasks: $tasks, url: $url}')
+          curl -sS --max-time 30 -X POST -H "Authorization: Bearer $CRON_SECRET" -H "Content-Type: application/json" -d "$body" "$APP_URL/api/tasks/echec"

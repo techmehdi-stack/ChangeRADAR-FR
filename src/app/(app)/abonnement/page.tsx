@@ -52,11 +52,11 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
                   {(plans ?? []).map((p) => <option key={p.code} value={p.code}>{p.name} — {p.max_users} utilisateurs, {p.max_sources} sources suivies</option>)}
                 </Select>
               </Field>
-              <Field label="Message (facultatif)" hint="Nombre de sites, thèmes de veille souhaités, questions sur le tarif…">
+              <Field label="Message (facultatif)" hint="Nombre de sites, thèmes de veille souhaités, questions…">
                 <Textarea name="message" rows={4} maxLength={2000} />
               </Field>
               <Button type="submit">Envoyer la demande</Button>
-              <p className="text-xs text-ink-muted">Le tarif vous est communiqué avant toute activation.</p>
+              <p className="text-xs text-ink-muted">Nous vous recontactons avant toute activation.</p>
             </form>
           ) : (
             <p className="text-sm text-ink-muted">Seul un administrateur de votre organisation peut demander l&apos;activation de l&apos;abonnement.</p>

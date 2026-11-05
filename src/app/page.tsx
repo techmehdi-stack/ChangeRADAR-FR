@@ -146,8 +146,8 @@ export default function Home() {
               <a href="#fournisseurs" className="hover:text-white">Fournisseurs</a>
               <a href="#marches" className="hover:text-white">Matières et marchés</a>
               <a href="#exemples" className="hover:text-white">Exemples</a>
-              <a href="#tarifs" className="hover:text-white">Tarifs</a>
               <a href="#faq" className="hover:text-white">FAQ</a>
+              <Link href={QUOTE} className="hover:text-white">Demander un devis</Link>
             </nav>
             <div className="flex items-center gap-2">
               <Link href="/connexion" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-white/85 hover:text-white xl:inline-flex">Se connecter</Link>
@@ -490,22 +490,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ================= Tarifs : sur devis ================= */}
-        <section id="tarifs" className="scroll-mt-20 bg-[#f4f7fc] py-20">
-          <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-            <SectionTitle eyebrow="Tarifs" title="Un tarif adapté à votre entreprise" intro="Le prix dépend du nombre d'utilisateurs, de sites et de modules suivis. Commencez par l'essai gratuit, ou demandez un devis : nous vous répondons rapidement." />
-            <ul className="mx-auto mt-8 grid max-w-2xl gap-3 text-left text-sm text-zinc-700 sm:grid-cols-2">
-              {["14 jours d'essai, toutes fonctions ouvertes", "Sans carte bancaire ni engagement", "Devis selon vos utilisateurs, sites et modules", "Aucun prélèvement automatique"].map((i) => (
-                <li key={i} className="flex gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3"><IconCheck width={16} height={16} className="mt-0.5 shrink-0 text-emerald-600" />{i}</li>
-              ))}
-            </ul>
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">Essai gratuit 14 jours <IconArrow width={16} height={16} /></Link>
-              <Link href={QUOTE} className="inline-flex items-center justify-center rounded-full border border-zinc-300 bg-white px-6 py-3 text-sm font-semibold text-navy-900 hover:bg-zinc-50">Demander un devis</Link>
-            </div>
-          </div>
-        </section>
-
         {/* ================= FAQ ================= */}
         <section id="faq" className="scroll-mt-20 mx-auto max-w-3xl px-4 py-20 sm:px-6">
           <SectionTitle eyebrow="FAQ" title="Questions fréquentes" />
@@ -534,6 +518,7 @@ export default function Home() {
                 Démarrer l'essai gratuit de 14 jours <IconArrow width={16} height={16} />
               </Link>
               <Link href={DEMO} className="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Demander une démonstration</Link>
+              <Link href={QUOTE} className="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Demander un devis</Link>
             </div>
           </div>
         </section>

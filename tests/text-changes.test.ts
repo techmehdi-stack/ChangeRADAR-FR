@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { articleLabel, diffArticle, extractArticleRefs, modifiedBy, normalizeArticle } from "@/lib/radar/changes";
+import { articleLabel, diffArticle, extractArticleRefs, hasChanges, modifiedBy, normalizeArticle, orderPending } from "@/lib/radar/changes";
 
 const CODES = ["code de la défense", "code du travail", "code de l'environnement", "code général des impôts"];
 
@@ -46,5 +46,18 @@ describe("ce qui change : attribution au bon texte", () => {
     expect(modifiedBy(links, "JORFTEXT000000648213")).toBe(false);
     expect(modifiedBy(links, "JORFTEXT999")).toBe(false);
     expect(modifiedBy(null, "x")).toBe(false);
+  });
+});
+
+describe("ce qui change : calcul à l'avance", () => {
+  const t = (id: string, date: string, ref = "JORFTEXT000000000001") => ({ id, external_reference: ref, published_at: date });
+  it("textes importants d'abord, puis les plus récents ; déjà comparés et autres références écartés", () => {
+    const list = [t("a", "2026-11-01"), t("b", "2026-11-03"), t("c", "2026-10-01"), t("d", "2026-11-04"), t("e", "2026-11-04", "LEGITEXT1")];
+    expect(orderPending(list, new Set(["d"]), new Set(["c"])).map((x) => x.id)).toEqual(["c", "b", "a"]);
+  });
+  it("une comparaison vide ne donne pas de pastille", () => {
+    expect(hasChanges([])).toBe(false);
+    expect(hasChanges(null)).toBe(false);
+    expect(hasChanges([{ num: "L1" }])).toBe(true);
   });
 });

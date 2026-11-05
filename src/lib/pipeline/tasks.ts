@@ -16,6 +16,7 @@ import { checkWatchedCompanies } from "@/lib/watch/run";
 import { runSupplierIntelligence } from "@/lib/supplier-intel/run";
 import { runImmediateAlerts } from "@/lib/immediate-alerts";
 import { runSupplyBriefs } from "@/lib/supply-alerts/ai";
+import { precomputeTextChanges } from "@/lib/radar/changes-fetch";
 
 /** Alertes immédiates après une collecte ; une erreur d'envoi n'échoue pas la collecte. */
 async function alertsAfter<T extends object>(result: T): Promise<T & { alertes: unknown }> {
@@ -42,7 +43,9 @@ export const TASKS = {
       } catch (e) {
         prices = { error: (e as Error).message };
       }
-      return alertsAfter({ collections, prices });
+      // Avant les alertes : un e-mail sur un texte important peut ainsi signaler son avant/après.
+      const comparaisons = await precomputeTextChanges(createAdminClient(), 45_000).catch((e: Error) => ({ error: e.message }));
+      return alertsAfter({ collections, prices, comparaisons });
     },
   },
   sources: { label: "Vérification des sources suivies (détection de changements, alertes)", run: async () => { const r = await runDueChecks(); return { checked: r.length, results: r }; } },
@@ -60,7 +63,14 @@ export const TASKS = {
       return alertsAfter({ checked: r.length, results: r, watched });
     },
   },
-  retards: { label: "Notifications des actions en retard", run: () => notifyOverdueActions(createAdminClient()) },
+  retards: {
+    label: "Notifications des actions en retard, puis comparaison avant/après des textes restants",
+    run: async () => {
+      const overdue = await notifyOverdueActions(createAdminClient());
+      const comparaisons = await precomputeTextChanges(createAdminClient(), 200_000).catch((e: Error) => ({ error: e.message }));
+      return { overdue, comparaisons };
+    },
+  },
   maintenance: {
     label: "Purge des données expirées, fin des essais et rappels J-7 / J-1, recalcul après évolution du moteur",
     run: async () => {

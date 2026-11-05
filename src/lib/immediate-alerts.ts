@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultMailer, type Email, type Mailer } from "@/lib/email";
 import { loadSupplyAlerts, orgsWithStock } from "@/lib/supply-alerts/load";
+import { textsWithChanges } from "@/lib/radar/changes-fetch";
 
 /**
  * Alertes immédiates : un événement d'importance critique n'attend pas le résumé du lundi. Après chaque collecte, les
@@ -124,6 +125,8 @@ async function urgentItems(db: SupabaseClient, since: string, now: Date): Promis
       .in("level", ["critique", "eleve"]).in("match_level", ["exacte", "forte"]).neq("status", "ecartee").gte("external_events.effective_at", today).lte("external_events.effective_at", in7).limit(500),
   ]);
   for (const r of [news, signals, analyses, deadlines]) if (r.error) throw new Error(r.error.message);
+  const compared = await textsWithChanges(db, [...new Set([...(analyses.data ?? []), ...(deadlines.data ?? [])].map((a) => a.event_id as string))]);
+  const changeNote = (eventId: string) => (compared.has(eventId) ? "Avant / après disponible : les articles modifiés sont comparés mot à mot." : null);
   return [
     ...(news.data ?? []).map((n) => {
       const s = n.suppliers as unknown as { name: string } | null;
@@ -137,11 +140,11 @@ async function urgentItems(db: SupabaseClient, since: string, now: Date): Promis
     // Rappel du calendrier : entrée en vigueur dans les 7 jours d'un texte important qui concerne directement l'entreprise.
     ...(deadlines.data ?? []).map((a) => {
       const e = a.external_events as unknown as { title: string; effective_at: string };
-      return { orgId: a.organization_id, ref: `echeance:${a.id}`, kind: "reglementation" as const, title: `Entrée en vigueur le ${e.effective_at.slice(8, 10)}/${e.effective_at.slice(5, 7)} : ${e.title}`, detail: null, link: `/radar/${a.event_id}` };
+      return { orgId: a.organization_id, ref: `echeance:${a.id}`, kind: "reglementation" as const, title: `Entrée en vigueur le ${e.effective_at.slice(8, 10)}/${e.effective_at.slice(5, 7)} : ${e.title}`, detail: changeNote(a.event_id), link: `/radar/${a.event_id}` };
     }),
     ...(analyses.data ?? []).map((a) => {
       const e = a.external_events as unknown as { title: string } | null;
-      return { orgId: a.organization_id, ref: `analyse:${a.id}`, kind: "reglementation" as const, title: e?.title ?? "Texte officiel", detail: null, link: `/radar/${a.event_id}` };
+      return { orgId: a.organization_id, ref: `analyse:${a.id}`, kind: "reglementation" as const, title: e?.title ?? "Texte officiel", detail: changeNote(a.event_id), link: `/radar/${a.event_id}` };
     }),
   ];
 }

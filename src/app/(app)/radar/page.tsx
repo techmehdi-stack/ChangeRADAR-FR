@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { textsWithChanges } from "@/lib/radar/changes-fetch";
 import { Badge, Button, ButtonLink, Card, EmptyState, Field, Flash, Input, PageHeader, Select } from "@/components/ui";
 import { requireProfile } from "@/lib/supabase/server";
 import { readFlash, type Search } from "@/lib/flash";
@@ -65,6 +67,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
     events = (r.data ?? []) as Row[];
     count = r.count ?? 0;
   }
+  const compared = await textsWithChanges(createAdminClient(), (events ?? []).map((e) => (e as unknown as { id: string }).id));
   const [{ data: sources }, { data: priorities }] = await Promise.all([
     supabase.from("external_sources").select("id, name, last_status, last_checked_at"),
     supabase
@@ -203,6 +206,7 @@ export default async function RadarPage({ searchParams }: { searchParams: Search
                           <span>{src}</span>
                           <span>· publié le {formatDate(e.published_at, false)}</span>
                           {e.effective_at && <span>· effet le {formatDate(e.effective_at, false)}</span>}
+                          {compared.has(e.id) && <Badge color="green">Avant / après disponible</Badge>}
                           {e.version > 1 && <Badge color="amber">Modifié (v{e.version})</Badge>}
                         </div>
                         <p className="mt-2 font-medium leading-snug text-navy-900">{e.title}</p>

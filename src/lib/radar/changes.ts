@@ -113,3 +113,12 @@ type VersionLink = { textCid?: string; linkType?: string };
 /** La version a-t-elle été produite par ce texte ? `lienModifications` de Légifrance, pas une supposition sur les dates. */
 export const modifiedBy = (links: VersionLink[] | null | undefined, textCid: string) =>
   (links ?? []).some((l) => l.textCid === textCid && /MODIFIE|ABROGE|SUBSTITUTION/i.test(l.linkType ?? ""));
+
+export type PendingText = { id: string; external_reference: string; published_at: string | null };
+/** Textes à comparer (fonction pure, testée) : ceux qui comptent pour un client d'abord, puis les plus récents. */
+export function orderPending(texts: PendingText[], done: Set<string>, priority: Set<string>): PendingText[] {
+  return texts.filter((t) => !done.has(t.id) && /^JORFTEXT\d+$/.test(t.external_reference))
+    .sort((a, b) => Number(priority.has(b.id)) - Number(priority.has(a.id)) || (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+}
+/** Vrai si une comparaison conservée contient au moins un article modifié. */
+export const hasChanges = (changes: unknown) => Array.isArray(changes) && changes.length > 0;

@@ -1,4 +1,4 @@
-/** Logo ChangeRadar. `tone="light"` pour les fonds sombres. */
+/** Logo ShiftScope. `tone="light"` pour les fonds sombres. */
 export function Logo({ className = "", tone = "dark", size = "md" }: { className?: string; tone?: "dark" | "light"; size?: "md" | "lg" }) {
   const px = size === "lg" ? 34 : 26;
   return (
@@ -14,7 +14,7 @@ export function Logo({ className = "", tone = "dark", size = "md" }: { className
         <circle cx="16" cy="16" r="7.5" fill="none" stroke="url(#cr-g)" strokeWidth="2.5" strokeDasharray="34 13" strokeLinecap="round" transform="rotate(130 16 16)" />
         <circle cx="16" cy="16" r="2.6" fill="#126bfa" />
       </svg>
-      <span>Change<span className={tone === "light" ? "text-brand-400" : "text-brand-600"}>Radar</span></span>
+      <span>Shift<span className={tone === "light" ? "text-brand-400" : "text-brand-600"}>Scope</span></span>
     </span>
   );
 }

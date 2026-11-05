@@ -28,8 +28,8 @@ export function digestEmail(p: { to: string; org: string; week: string; prio: Pr
   const now3 = p.prio.now.slice(0, 5).map(line);
   const watch = p.prio.watch.slice(0, 3).map(line);
   const subject = now3.length
-    ? `[ChangeRadar] ${now3.length} point${now3.length > 1 ? "s" : ""} à traiter cette semaine`
-    : "[ChangeRadar] Votre veille de la semaine : rien d'urgent";
+    ? `[ShiftScope] ${now3.length} point${now3.length > 1 ? "s" : ""} à traiter cette semaine`
+    : "[ShiftScope] Votre veille de la semaine : rien d'urgent";
   const text = [
     `Veille de la semaine — ${p.org}`,
     "",

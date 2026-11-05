@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   const report = await buildReport(supabase, profile.organization_id, period, today);
   await audit({ organizationId: profile.organization_id, userId: user.id, email: profile.email, action: "report.export", targetType: "report", details: { format, period: period.short } });
 
-  const filename = `changeradar-synthese-${period.short}`;
+  const filename = `shiftscope-synthese-${period.short}`;
   if (format === "pdf") {
     const pdf = await reportToPdf(report);
     return new Response(new Uint8Array(pdf), {

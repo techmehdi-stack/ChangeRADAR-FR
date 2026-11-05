@@ -12,7 +12,7 @@ const SEC = "https://www.sec.gov";
 const DATA = "https://data.sec.gov";
 export const EDGAR_SOURCE = "SEC EDGAR (États-Unis)";
 export const edgarConfigured = () => !!process.env.SEC_CONTACT_EMAIL;
-const userAgent = () => `ChangeRadar veille-fournisseurs ${process.env.SEC_CONTACT_EMAIL}`;
+const userAgent = () => `ShiftScope veille-fournisseurs ${process.env.SEC_CONTACT_EMAIL}`;
 
 /** Rubriques des formulaires 8-K, traduites (les plus utiles à un acheteur). */
 export const ITEM_8K: Record<string, string> = {

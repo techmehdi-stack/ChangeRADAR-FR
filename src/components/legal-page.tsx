@@ -39,7 +39,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
           {children}
         </div>
       </main>
-      <footer className="border-t border-zinc-200 py-6 text-center text-xs text-zinc-500">ChangeRadar · veille informative, ne constitue pas un conseil juridique.</footer>
+      <footer className="border-t border-zinc-200 py-6 text-center text-xs text-zinc-500">ShiftScope · veille informative, ne constitue pas un conseil juridique.</footer>
     </div>
   );
 }

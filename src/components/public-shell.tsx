@@ -31,7 +31,7 @@ export function PublicShell({ crumbs, children }: { crumbs: Array<{ href?: strin
       </main>
       <footer className="border-t border-zinc-200 bg-zinc-50">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-6 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="max-w-xl">Informations publiques, à vérifier à la source citée ; ChangeRadar ne constitue pas un conseil juridique ni un conseil d&apos;achat.</p>
+          <p className="max-w-xl">Informations publiques, à vérifier à la source citée ; ShiftScope ne constitue pas un conseil juridique ni un conseil d&apos;achat.</p>
           <nav className="flex flex-wrap gap-4" aria-label="Informations légales">
             <Link href="/mentions-legales" className="hover:text-zinc-800">Mentions légales</Link>
             <Link href="/confidentialite" className="hover:text-zinc-800">Confidentialité</Link>

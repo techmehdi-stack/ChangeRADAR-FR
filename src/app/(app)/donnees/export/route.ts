@@ -60,7 +60,7 @@ export async function GET(request: Request) {
   });
   const cols = COLUMNS[type];
   const label = TABS.find((t) => t.id === type)!.label;
-  const filename = `changeradar-${type}-${stamp}`;
+  const filename = `shiftscope-${type}-${stamp}`;
 
   if (format === "csv") {
     const lines = [csvLine(cols.map((c) => c.label)), ...rows.map((r) => csvLine(cols.map((c) => neutralize(display(c, r[c.key])))))];
@@ -70,7 +70,7 @@ export async function GET(request: Request) {
   }
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = "ChangeRadar";
+  wb.creator = "ShiftScope";
   const ws = wb.addWorksheet(label.slice(0, 31));
   ws.addRow(cols.map((c) => c.label));
   ws.getRow(1).font = { bold: true };

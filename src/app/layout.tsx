@@ -5,8 +5,8 @@ import { SiteAnalytics } from "@/components/site-analytics";
 
 export const metadata: Metadata = {
   // Adresse du site pour les liens canoniques des pages publiques (APP_URL : domaine de production).
-  metadataBase: new URL(process.env.APP_URL ?? "https://www.changeradar.fr"),
-  title: { default: "ChangeRadar — veille réglementaire pour PME", template: "%s · ChangeRadar" },
+  metadataBase: new URL(process.env.APP_URL ?? "https://www.shiftscope.fr"),
+  title: { default: "ShiftScope — veille réglementaire pour PME", template: "%s · ShiftScope" },
   description: "Suivez les évolutions réglementaires et documentaires qui concernent votre PME, avec preuve et lien vers la source.",
 };
 

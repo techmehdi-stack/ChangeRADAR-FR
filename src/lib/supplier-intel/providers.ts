@@ -57,7 +57,7 @@ const PROVIDERS: Provider[] = [
     query: gdeltNamesQuery,
     search: async (names, days) => {
       const params = new URLSearchParams({ query: gdeltNamesQuery(names), mode: "artlist", maxrecords: "100", format: "json", timespan: `${days}d`, sort: "datedesc" });
-      const call = () => fetch(`${GDELT_URL}?${params}`, { headers: { "User-Agent": "ChangeRadar/1.0 (veille fournisseurs)" }, signal: AbortSignal.timeout(60_000), cache: "no-store" });
+      const call = () => fetch(`${GDELT_URL}?${params}`, { headers: { "User-Agent": "ShiftScope/1.0 (veille fournisseurs)" }, signal: AbortSignal.timeout(60_000), cache: "no-store" });
       let res = await call();
       // GDELT refuse souvent un premier appel depuis une adresse partagée (constaté le 03/11/2026) : un nouvel essai.
       if (res.status === 429) {

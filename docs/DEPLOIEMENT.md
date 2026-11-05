@@ -1,4 +1,4 @@
-# Déploiement de ChangeRadar
+# Déploiement de ShiftScope
 
 Cible recommandée par le cahier des charges : **Vercel** (application), **Supabase** (base, authentification, fichiers),
 **n8n** (facultatif, planification). Chaque service est potentiellement payant : vérifiez les offres avant de créer les
@@ -116,8 +116,8 @@ les analyses produites par l'ancienne version.
 ## 8. Sauvegarde, restauration, réversibilité
 
 - **Sauvegardes** : celles de Supabase (quotidiennes, PITR selon l'offre). Pour une copie indépendante :
-  `pg_dump "$DATABASE_URL" --format=custom --file=changeradar-$(date +%F).dump`, à conserver chiffrée hors de Supabase.
-- **Restauration (test)** : `pg_restore --clean --no-owner --dbname "$DATABASE_URL_TEST" changeradar-AAAA-MM-JJ.dump`
+  `pg_dump "$DATABASE_URL" --format=custom --file=shiftscope-$(date +%F).dump`, à conserver chiffrée hors de Supabase.
+- **Restauration (test)** : `pg_restore --clean --no-owner --dbname "$DATABASE_URL_TEST" shiftscope-AAAA-MM-JJ.dump`
   sur un projet de test, puis `select public.security_report();`.
 - **Export par le client** : *Paramètres → Données de l'organisation → Télécharger l'export (JSON)* (administrateurs).
 - **Suppression par le client** : même écran ; nom de l'organisation à saisir, suppression définitive des données,

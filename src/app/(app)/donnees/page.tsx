@@ -49,7 +49,7 @@ export default async function DataPage({ searchParams }: { searchParams: Search 
     <>
       <PageHeader
         title="Intelligence interne"
-        description="Vos fournisseurs, articles, stocks, achats et sites : le contexte auquel ChangeRadar rapporte chaque événement externe."
+        description="Vos fournisseurs, articles, stocks, achats et sites : le contexte auquel ShiftScope rapporte chaque événement externe."
         actions={isAdmin && <ButtonLink href={`/donnees/importer?type=${tab === "imports" ? "fournisseurs" : tab}`}>Importer un fichier</ButtonLink>}
       />
       <Flash error={error ?? loadError ?? undefined} ok={ok} />

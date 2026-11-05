@@ -1,5 +1,5 @@
 /** Analyse minimale de robots.txt : règles Disallow/Allow pour notre robot ou « * ». */
-export function isPathAllowed(robotsTxt: string, path: string, agent = "changeradarbot"): boolean {
+export function isPathAllowed(robotsTxt: string, path: string, agent = "shiftscopebot"): boolean {
   type Group = { agents: string[]; rules: Array<{ allow: boolean; path: string }> };
   const groups: Group[] = [];
   let current: Group | null = null;

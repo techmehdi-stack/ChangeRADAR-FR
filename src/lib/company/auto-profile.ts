@@ -47,7 +47,7 @@ export type ApiCompany = {
 };
 type GeoInstallation = { siret?: string; commune?: string | null; regime?: string | null; statutSeveso?: string | null };
 
-/** Tranche d'effectif INSEE → tranche ChangeRadar. « NN » (non employeur), « 00 » ou absente → inconnue. */
+/** Tranche d'effectif INSEE → tranche ShiftScope. « NN » (non employeur), « 00 » ou absente → inconnue. */
 export function employeeRangeFromInsee(code: string | null | undefined): string | null {
   const map: Record<string, string> = {
     "01": "1-9", "02": "1-9", "03": "1-9", "11": "10-49", "12": "10-49", "21": "50-249", "22": "50-249", "31": "50-249",
@@ -56,7 +56,7 @@ export function employeeRangeFromInsee(code: string | null | undefined): string 
   return map[code ?? ""] ?? null;
 }
 
-/** Code NAF (« 22.29A ») → secteur ChangeRadar ; null hors des secteurs suivis (à choisir par l'utilisateur). */
+/** Code NAF (« 22.29A ») → secteur ShiftScope ; null hors des secteurs suivis (à choisir par l'utilisateur). */
 export function sectorFromNaf(naf: string | null | undefined): string | null {
   const m = /^(\d{2})\.(\d)/.exec(naf ?? "");
   if (!m) return null;

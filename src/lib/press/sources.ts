@@ -127,7 +127,7 @@ export async function fetchGdelt(groupId: string): Promise<PressArticle[]> {
   if (!q || !g) return [];
   const params = new URLSearchParams({ query: q, mode: "artlist", maxrecords: "250", format: "json", timespan: "7d", sort: "datedesc" });
   // 90 s : une réponse de 250 articles dépasse parfois 40 s (constaté : « fetch failed »).
-  const res = await fetch(`${GDELT_URL}?${params}`, { headers: { "User-Agent": "ChangeRadar/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(90_000), cache: "no-store" });
+  const res = await fetch(`${GDELT_URL}?${params}`, { headers: { "User-Agent": "ShiftScope/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(90_000), cache: "no-store" });
   if (res.status === 429) throw new RateLimited("GDELT : trop de requêtes, nouvel essai plus tard.");
   if (!res.ok) throw new Error(`GDELT : HTTP ${res.status}`);
   const text = await res.text();
@@ -170,7 +170,7 @@ export function parseGdeltSector(sectorId: string, keywords: string[], json: { a
 
 export async function fetchGdeltSector(sectorId: string, keywords: string[]): Promise<PressArticle[]> {
   const params = new URLSearchParams({ query: gdeltSectorQuery(keywords), mode: "artlist", maxrecords: "150", format: "json", timespan: "30d", sort: "datedesc" });
-  const res = await fetch(`${GDELT_URL}?${params}`, { headers: { "User-Agent": "ChangeRadar/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(60_000), cache: "no-store" });
+  const res = await fetch(`${GDELT_URL}?${params}`, { headers: { "User-Agent": "ShiftScope/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(60_000), cache: "no-store" });
   if (res.status === 429) throw new RateLimited("GDELT : trop de requêtes, nouvel essai plus tard.");
   if (!res.ok) throw new Error(`GDELT : HTTP ${res.status}`);
   const text = await res.text();
@@ -218,7 +218,7 @@ export async function fetchOfficialFeeds(): Promise<{ articles: PressArticle[]; 
   const errors: string[] = [];
   for (const feed of OFFICIAL_FEEDS) {
     try {
-      const res = await fetch(feed.url, { headers: { "User-Agent": "ChangeRadar/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(30_000), cache: "no-store" });
+      const res = await fetch(feed.url, { headers: { "User-Agent": "ShiftScope/1.0 (veille industrielle)" }, signal: AbortSignal.timeout(30_000), cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       articles.push(...parseFeed(await res.text(), feed));
     } catch (e) {

@@ -119,7 +119,7 @@ describe("à traiter maintenant", () => {
     expect(isoWeek(new Date("2026-10-31"))).toBe("2026-W44");
     const prio = buildPriorities([row("<b>", 87, "critique", "exacte")]);
     const m = digestEmail({ to: "dg@exemple.test", org: "PME", week: "2026-W44", prio, overdue: 2, appUrl: "https://app.test", now: new Date("2026-10-31") });
-    expect(m.subject).toBe("[ChangeRadar] 1 point à traiter cette semaine");
+    expect(m.subject).toBe("[ShiftScope] 1 point à traiter cette semaine");
     expect(m.text).toContain("Pourquoi vous : Raison <b>");
     expect(m.html).toContain("Texte &lt;b&gt;");
     expect(m.text).toContain("2 actions en retard");

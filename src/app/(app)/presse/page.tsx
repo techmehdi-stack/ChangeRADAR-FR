@@ -74,7 +74,7 @@ export default async function PressPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title="Presse" description="Actualité des matières et des marchés, à partir de sources gratuites dont la réutilisation est autorisée." />
       <p className="mb-4 rounded-lg bg-vigilance-50 px-4 py-3 text-sm text-vigilance-700">
-        <strong>Information non vérifiée par ChangeRadar.</strong> Titres et liens seulement : lisez l&apos;article d&apos;origine. La presse ne déclenche aucune alerte et ne modifie aucun score.
+        <strong>Information non vérifiée par ShiftScope.</strong> Titres et liens seulement : lisez l&apos;article d&apos;origine. La presse ne déclenche aucune alerte et ne modifie aucun score.
         Les textes officiels qui s&apos;appliquent à vous restent dans le <Link href="/radar" className="underline">Radar</Link>.
         {" "}Actualité fournie notamment par <a href="https://newsdata.io" target="_blank" rel="noopener noreferrer" className="underline">NewsData.io</a>.
       </p>

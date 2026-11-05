@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const PASSWORD_RULES = "12 caractères minimum, avec au moins une minuscule, une majuscule et un chiffre.";
 
-const COMMON = ["motdepasse", "password", "azerty", "qwerty", "changeradar", "123456", "admin", "bonjour", "soleil"];
+const COMMON = ["motdepasse", "password", "azerty", "qwerty", "shiftscope", "changeradar", "123456", "admin", "bonjour", "soleil"];
 
 /** Politique de mot de passe (alignée sur supabase/config.toml : 12 caractères, minuscule, majuscule, chiffre). */
 export const passwordSchema = z

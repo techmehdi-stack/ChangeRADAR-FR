@@ -4,7 +4,7 @@
 export function LaptopDashboard() {
   const bars = [22, 30, 18, 42, 35, 48, 40, 56];
   return (
-    <div className="relative mx-auto w-full max-w-[560px]" role="img" aria-label="Illustration d'un tableau de bord ChangeRadar (données fictives)">
+    <div className="relative mx-auto w-full max-w-[560px]" role="img" aria-label="Illustration d'un tableau de bord ShiftScope (données fictives)">
       <div className="rounded-t-2xl border border-white/10 bg-navy-800 p-3 shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
         <div className="rounded-lg bg-white p-4">
           <div className="mb-3 flex items-center justify-between">

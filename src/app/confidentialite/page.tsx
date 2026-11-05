@@ -8,11 +8,11 @@ export default function PrivacyPage() {
   const e = LEGAL.editor;
   return (
     <LegalPage title="Politique de confidentialité">
-      <p>Cette politique explique quelles données personnelles ChangeRadar traite, pourquoi, combien de temps, et comment exercer vos droits, conformément au règlement (UE) 2016/679 (RGPD) et à la loi n° 78-17 du 6 janvier 1978 « Informatique et libertés ».</p>
+      <p>Cette politique explique quelles données personnelles ShiftScope traite, pourquoi, combien de temps, et comment exercer vos droits, conformément au règlement (UE) 2016/679 (RGPD) et à la loi n° 78-17 du 6 janvier 1978 « Informatique et libertés ».</p>
 
       <h2>1. Qui est responsable ?</h2>
       <p><strong>Responsable de traitement</strong> pour les comptes utilisateurs, la relation commerciale, les demandes de démonstration et la sécurité du service : <Fill value={e.name} label="raison sociale" />, <Fill value={e.address} label="adresse du siège" />. Contact données personnelles : <Fill value={LEGAL.privacyEmail} label="e-mail données personnelles" />.</p>
-      <p><strong>Sous-traitant</strong> (article 28 du RGPD) pour les données que nos clients importent ou saisissent dans leur espace (fournisseurs, articles, actions, noms des responsables, commentaires…) : le client en reste responsable de traitement, et ChangeRadar ne les traite que pour fournir le service, selon l&apos;annexe des <Link href="/cgv#annexe" className="text-brand-700 underline">conditions générales</Link>.</p>
+      <p><strong>Sous-traitant</strong> (article 28 du RGPD) pour les données que nos clients importent ou saisissent dans leur espace (fournisseurs, articles, actions, noms des responsables, commentaires…) : le client en reste responsable de traitement, et ShiftScope ne les traite que pour fournir le service, selon l&apos;annexe des <Link href="/cgv#annexe" className="text-brand-700 underline">conditions générales</Link>.</p>
 
       <h2>2. Quelles données, pour quoi faire, sur quelle base ?</h2>
       <table>

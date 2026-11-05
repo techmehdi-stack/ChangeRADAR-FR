@@ -40,7 +40,7 @@ export async function runTrialMaintenance(db: SupabaseClient, mailer: Mailer = d
       try {
         await mailer({
           to: a.email,
-          subject: `[ChangeRadar] ${title}`,
+          subject: `[ShiftScope] ${title}`,
           text: `${title} (${org.name}).\n\nVos données sont conservées. Pour garder l'accès, demandez l'activation de votre abonnement :\n${url}\n\nAucun prélèvement n'est effectué sans votre accord.`,
           html: `<div style="font-family:Arial,sans-serif;max-width:600px"><h2 style="font-size:18px">${esc(title)}</h2><p>Organisation : ${esc(org.name)}. Vos données sont conservées.</p><p><a href="${esc(url)}">Demander l'activation de l'abonnement</a></p><p style="color:#64748b;font-size:12px">Aucun prélèvement n'est effectué sans votre accord.</p></div>`,
         });
@@ -61,10 +61,10 @@ export type CheckinStep = { label: string; hint: string; url: string };
  */
 export function checkinEmail(p: { to: string; org: string; steps: CheckinStep[]; appUrl: string; signer: string; replyTo?: string }): Email {
   const done = !p.steps.length;
-  const subject = done ? "[ChangeRadar] Votre veille est en place : un point de 15 minutes ?" : "[ChangeRadar] 3 jours d'essai : ce qu'il reste pour une veille complète";
+  const subject = done ? "[ShiftScope] Votre veille est en place : un point de 15 minutes ?" : "[ShiftScope] 3 jours d'essai : ce qu'il reste pour une veille complète";
   const intro = done
     ? "Votre veille est en place : textes officiels, fournisseurs et matières. Bravo."
-    : "Vous testez ChangeRadar depuis trois jours. Pour que la veille vous soit vraiment utile, il reste :";
+    : "Vous testez ShiftScope depuis trois jours. Pour que la veille vous soit vraiment utile, il reste :";
   const text = [
     "Bonjour,",
     "",
@@ -74,7 +74,7 @@ export function checkinEmail(p: { to: string; org: string; steps: CheckinStep[];
     "Si vous le souhaitez, je vous montre en 15 minutes comment l'adapter à votre activité : répondez simplement à cet e-mail avec vos disponibilités.",
     "",
     p.signer,
-    "ChangeRadar",
+    "ShiftScope",
     "",
     `Votre essai gratuit dure ${TRIAL_DAYS} jours, sans carte bancaire. Ne plus recevoir ces e-mails : ${p.appUrl}/parametres`,
   ].join("\n");
@@ -82,7 +82,7 @@ export function checkinEmail(p: { to: string; org: string; steps: CheckinStep[];
 <p>Bonjour,</p><p>${esc(intro)}</p>
 ${p.steps.length ? `<ul style="padding-left:18px">${p.steps.map((s) => `<li style="margin-bottom:8px"><a href="${esc(p.appUrl + s.url)}" style="color:#0a1633;font-weight:bold">${esc(s.label)}</a><br><span style="color:#52525b">${esc(s.hint)}</span></li>`).join("")}</ul>` : ""}
 <p>Si vous le souhaitez, je vous montre en 15 minutes comment l'adapter à votre activité : <strong>répondez simplement à cet e-mail</strong> avec vos disponibilités.</p>
-<p>${esc(p.signer)}<br>ChangeRadar</p>
+<p>${esc(p.signer)}<br>ShiftScope</p>
 <p style="font-size:12px;color:#71717a">Votre essai gratuit dure ${TRIAL_DAYS} jours, sans carte bancaire. <a href="${esc(p.appUrl)}/parametres" style="color:#71717a">Ne plus recevoir ces e-mails</a>.</p></div>`;
   return { to: p.to, subject, text, html, ...(p.replyTo ? { replyTo: p.replyTo } : {}) };
 }
@@ -105,7 +105,7 @@ async function missingSteps(db: SupabaseClient, orgId: string): Promise<CheckinS
 /** Envoie l'e-mail du 3e jour aux administrateurs (une notification par administrateur : jamais deux envois). */
 async function sendCheckin(db: SupabaseClient, mailer: Mailer, appUrl: string, org: { id: string; name: string }): Promise<number> {
   const { data: admins } = await db.from("profiles").select("id, email, notification_preferences").eq("organization_id", org.id).eq("role", "admin");
-  const rows = (admins ?? []).map((a) => ({ organization_id: org.id, user_id: a.id, type: "trial_reminder", title: "Bien démarrer avec ChangeRadar", message: "Les étapes qui rendent votre veille complète.", link: "/tableau-de-bord", ref_key: `${org.id}:accompagnement` }));
+  const rows = (admins ?? []).map((a) => ({ organization_id: org.id, user_id: a.id, type: "trial_reminder", title: "Bien démarrer avec ShiftScope", message: "Les étapes qui rendent votre veille complète.", link: "/tableau-de-bord", ref_key: `${org.id}:accompagnement` }));
   if (!rows.length) return 0;
   const { data: created, error } = await db.from("notifications").upsert(rows, { onConflict: "user_id,type,ref_key", ignoreDuplicates: true }).select("user_id");
   if (error) throw new Error(error.message);
@@ -116,7 +116,7 @@ async function sendCheckin(db: SupabaseClient, mailer: Mailer, appUrl: string, o
     const a = (admins ?? []).find((x) => x.id === c.user_id);
     if (!a || a.notification_preferences?.email_alerts === false) continue;
     try {
-      await mailer(checkinEmail({ to: a.email, org: org.name, steps, appUrl, signer: LEGAL.editor.publicationDirector || "L'équipe ChangeRadar", replyTo: LEGAL.editor.email || undefined }));
+      await mailer(checkinEmail({ to: a.email, org: org.name, steps, appUrl, signer: LEGAL.editor.publicationDirector || "L'équipe ShiftScope", replyTo: LEGAL.editor.email || undefined }));
       sent += 1;
     } catch (e) {
       console.error("[essai] e-mail d'accompagnement impossible :", (e as Error).message);

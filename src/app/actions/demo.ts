@@ -49,7 +49,7 @@ export async function requestDemo(formData: FormData) {
   if (notify) {
     const d = parsed.data;
     const text = `Nouvelle demande de ${quote ? "devis" : "démonstration"}\n\n${d.full_name} — ${d.company}\n${d.email}\nFonction : ${d.job_function ?? "—"} · Taille : ${d.company_size ?? "—"} · Secteur : ${d.industry ?? "—"}\n\n${d.message ?? ""}`;
-    await defaultMailer({ to: notify, subject: `[ChangeRadar] Demande de ${quote ? "devis" : "démo"} — ${d.company}`, text, html: `<pre style="font-family:Arial,sans-serif">${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</pre>` }).catch(() => undefined);
+    await defaultMailer({ to: notify, subject: `[ShiftScope] Demande de ${quote ? "devis" : "démo"} — ${d.company}`, text, html: `<pre style="font-family:Arial,sans-serif">${text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</pre>` }).catch(() => undefined);
   }
   back(P, "ok", quote ? "Merci ! Votre demande de devis est enregistrée : nous vous recontactons rapidement." : "Merci ! Votre demande est enregistrée : nous vous recontactons pour organiser la démonstration.");
 }

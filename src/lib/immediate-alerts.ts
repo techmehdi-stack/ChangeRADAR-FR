@@ -67,8 +67,8 @@ export function immediateEmail(p: { to: string; org: string; items: UrgentItem[]
   const synthesis = alertSynthesis(p.items);
   const notice = "Événements d'importance critique détectés depuis la dernière collecte. Un même thème n'est signalé qu'une fois par semaine pour un même sujet ; le reste est dans l'application. Information à vérifier à la source.";
   const subject = shown.length === 1
-    ? `[ChangeRadar] Alerte : ${shown[0].title}`.slice(0, 160)
-    : `[ChangeRadar] ${p.items.length} alertes importantes à regarder aujourd'hui`;
+    ? `[ShiftScope] Alerte : ${shown[0].title}`.slice(0, 160)
+    : `[ShiftScope] ${p.items.length} alertes importantes à regarder aujourd'hui`;
   const text = [
     `Alerte immédiate — ${p.org}`,
     "",

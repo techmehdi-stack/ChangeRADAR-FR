@@ -28,13 +28,13 @@ function sheet(wb: ExcelJS.Workbook, name: string, headers: Array<{ label: strin
 
 export async function reportToXlsx(r: Report): Promise<ArrayBuffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "ChangeRadar";
+  wb.creator = "ShiftScope";
   wb.created = new Date(r.generatedAt);
   const k = r.kpis;
   const DATE = "dd/mm/yyyy";
 
   const s = wb.addWorksheet("Synthèse");
-  s.addRow([`ChangeRadar — synthèse ${r.period.kind === "semaine" ? "hebdomadaire" : "mensuelle"}`]).font = { bold: true, size: 14 };
+  s.addRow([`ShiftScope — synthèse ${r.period.kind === "semaine" ? "hebdomadaire" : "mensuelle"}`]).font = { bold: true, size: 14 };
   s.addRow([safe(r.organization)]);
   s.addRow([r.period.label]);
   s.addRow([`Généré le ${new Date(r.generatedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`]);

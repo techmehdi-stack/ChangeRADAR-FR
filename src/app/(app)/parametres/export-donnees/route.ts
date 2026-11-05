@@ -41,7 +41,7 @@ export async function GET() {
   await audit({ organizationId: profile.organization_id, userId: user.id, email: profile.email, action: "organization.export", details: { tables: TABLES.length, errors: Object.keys(errors) } });
 
   const body = JSON.stringify({
-    format: "changeradar-export",
+    format: "shiftscope-export",
     version: 1,
     exported_at: new Date().toISOString(),
     organization_id: profile.organization_id,
@@ -55,6 +55,6 @@ export async function GET() {
   }, null, 2);
   const stamp = new Date().toISOString().slice(0, 10);
   return new Response(body, {
-    headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="changeradar-export-${stamp}.json"`, "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="shiftscope-export-${stamp}.json"`, "Cache-Control": "no-store" },
   });
 }

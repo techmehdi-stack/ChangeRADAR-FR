@@ -7,7 +7,7 @@ describe("inscription réservée aux adresses professionnelles", () => {
   });
 
   it("accepte les domaines d'entreprise", () => {
-    for (const e of ["achats@plastivaloire.com", "qhse@axereal.com", "contact@changeradar.fr"]) expect(isAllowedSignupEmail(e, ""), e).toBe(true);
+    for (const e of ["achats@plastivaloire.com", "qhse@axereal.com", "contact@shiftscope.fr"]) expect(isAllowedSignupEmail(e, ""), e).toBe(true);
   });
 
   it("exception pour l'adresse du fondateur et ses alias de démonstration", () => {

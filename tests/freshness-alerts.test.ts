@@ -36,14 +36,14 @@ describe("alertes immédiates", () => {
   const item = (n: number): UrgentItem => ({ orgId: "o", ref: `news:${n}`, kind: "fournisseur", title: `Incident <cokerie> ${n}`, detail: "ArcelorMittal", link: "/fournisseurs/veille/s1" });
   it("un seul événement : il est dans l'objet, le HTML est échappé", () => {
     const m = immediateEmail({ to: "a@b.fr", org: "PME", items: [item(1)], appUrl: "https://app" });
-    expect(m.subject).toBe("[ChangeRadar] Alerte : Incident <cokerie> 1");
+    expect(m.subject).toBe("[ShiftScope] Alerte : Incident <cokerie> 1");
     expect(m.html).toContain("Incident &lt;cokerie&gt; 1");
     expect(m.text).toContain("https://app/fournisseurs/veille/s1");
     expect(m.text).toContain("https://app/parametres");
   });
   it("plusieurs événements : un e-mail, au plus 10, le reste renvoie vers l'application", () => {
     const m = immediateEmail({ to: "a@b.fr", org: "PME", items: Array.from({ length: 13 }, (_, i) => item(i)), appUrl: "https://app" });
-    expect(m.subject).toBe("[ChangeRadar] 13 alertes importantes à regarder aujourd'hui");
+    expect(m.subject).toBe("[ShiftScope] 13 alertes importantes à regarder aujourd'hui");
     expect(m.text.match(/Incident/g)).toHaveLength(MAX_PER_EMAIL);
     expect(m.text).toContain("Et 3 autres");
   });

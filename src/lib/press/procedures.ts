@@ -9,7 +9,7 @@ import type { PressArticle } from "./sources";
  */
 export const BODACC_URL = "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
 
-/** Code NAF (rév. 2) → secteur de ChangeRadar, par préfixe (le plus long l'emporte). */
+/** Code NAF (rév. 2) → secteur de ShiftScope, par préfixe (le plus long l'emporte). */
 export const SECTOR_NAF: Record<string, string[]> = {
   "Chimie et plasturgie": ["20.1", "20.2", "20.3", "20.4", "20.5", "20.6", "22."],
   "Automobile": ["29.", "45.3"],

@@ -6,7 +6,7 @@ import type { NewsQuery } from "./newsapi-ai";
 
 /**
  * Actualité du secteur d'activité : une recherche par secteur (français et anglais, dans le titre), pour chacun des
- * secteurs de ChangeRadar. Seuls les secteurs des espaces existants sont interrogés (budget de requêtes). Termes
+ * secteurs de ShiftScope. Seuls les secteurs des espaces existants sont interrogés (budget de requêtes). Termes
  * choisis pour viser l'actualité économique du métier, pas les produits (« carmakers » plutôt que « cars »).
  */
 export const SECTOR_NEWS: Record<string, string[]> = {

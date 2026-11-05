@@ -1,5 +1,5 @@
 /**
- * Vérifie qu'une page peut être suivie par ChangeRadar AVANT de l'ajouter au catalogue :
+ * Vérifie qu'une page peut être suivie par ShiftScope AVANT de l'ajouter au catalogue :
  *  1. robots.txt autorise notre robot sur ce chemin ;
  *  2. la page répond (pas de blocage 403/429, pas de défi anti-robot) avec un type texte/HTML ;
  *  3. le texte extrait est substantiel (pas une coquille JavaScript vide) ;

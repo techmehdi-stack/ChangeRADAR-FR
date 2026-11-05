@@ -23,7 +23,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Searc
         <Button className="w-full" type="submit">Démarrer mon essai gratuit</Button>
       </form>
       <p className="mt-4 text-xs text-zinc-500">
-        ChangeRadar fournit une veille informative. Il ne constitue pas un conseil juridique et ne garantit pas la conformité réglementaire.
+        ShiftScope fournit une veille informative. Il ne constitue pas un conseil juridique et ne garantit pas la conformité réglementaire.
       </p>
     </AuthShell>
   );

@@ -14,7 +14,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Sea
 
   return (
     <>
-      <PageHeader title="Donner mon avis" description="Un problème, une idée, une question ? Votre message est lu par l'équipe ChangeRadar." />
+      <PageHeader title="Donner mon avis" description="Un problème, une idée, une question ? Votre message est lu par l'équipe ShiftScope." />
       <Flash error={error} ok={ok} />
       <Card className="max-w-2xl">
         <form action={sendFeedback} className="space-y-4">

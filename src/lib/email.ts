@@ -52,5 +52,5 @@ Synthèse informative, à vérifier dans le texte officiel ; ne constitue pas un
 <p><a href="${escapeHtml(p.alertUrl)}" style="background:#1e3a8a;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Voir l'alerte</a></p>
 ${p.sourceUrl ? `<p>Source : <a href="${escapeHtml(p.sourceUrl)}">${escapeHtml(p.sourceUrl)}</a></p>` : ""}
 <p style="font-size:12px;color:#71717a">Synthèse informative, à vérifier dans le texte officiel ; ne constitue pas un conseil juridique.</p></div>`;
-  return { to: p.to, subject: `[ChangeRadar] ${p.title}`, text, html };
+  return { to: p.to, subject: `[ShiftScope] ${p.title}`, text, html };
 }

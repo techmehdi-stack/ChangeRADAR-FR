@@ -22,7 +22,7 @@ export type SafeFetchResult = { status: number; body: string; contentType: strin
 const DEFAULTS = { maxBytes: 2_000_000, timeoutMs: 15_000, maxRedirects: 3 };
 
 export function userAgent(): string {
-  return `ChangeRadarBot/0.1 (+${process.env.APP_URL ?? "http://localhost:3000"})`;
+  return `ShiftScopeBot/0.1 (+${process.env.APP_URL ?? "http://localhost:3000"})`;
 }
 
 /** Valide une URL de collecte : http(s) uniquement, ports standard, pas d'identifiants, pas d'IP privée. */

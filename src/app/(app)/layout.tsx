@@ -159,7 +159,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         )}
         <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><Freshness runs={taskRuns ?? []} />{children}</main>
         <footer className="mx-auto max-w-7xl px-4 pb-8 text-xs text-zinc-500 sm:px-6">
-          Synthèses informatives, à vérifier dans les textes officiels ; ChangeRadar ne constitue pas un conseil juridique.
+          Synthèses informatives, à vérifier dans les textes officiels ; ShiftScope ne constitue pas un conseil juridique.
           {" · "}<Link href="/mentions-legales" className="hover:underline">Mentions légales</Link>
           {" · "}<Link href="/confidentialite" className="hover:underline">Confidentialité</Link>
           {" · "}<Link href="/cgv" className="hover:underline">CGV</Link>

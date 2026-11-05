@@ -44,6 +44,6 @@ describe("robots.txt", () => {
     expect(isPathAllowed(robots, "/textes/1")).toBe(true);
   });
   it("applique un groupe spécifique à notre robot", () => {
-    expect(isPathAllowed("User-agent: ChangeRadarBot\nDisallow: /\n", "/x")).toBe(false);
+    expect(isPathAllowed("User-agent: ShiftScopeBot\nDisallow: /\n", "/x")).toBe(false);
   });
 });

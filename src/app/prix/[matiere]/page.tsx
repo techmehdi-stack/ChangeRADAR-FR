@@ -102,7 +102,7 @@ export default async function MaterialPricePage({ params }: Params) {
         </>
       )}
 
-      <TrialCta title="Soyez prévenu quand le prix de vos matières bouge" text="ChangeRadar suit chaque mois le prix des matières que vous achetez, vous signale toute variation de plus de 10 % sur 3 mois et relie chaque hausse aux textes officiels et à l'actualité de vos fournisseurs." />
+      <TrialCta title="Soyez prévenu quand le prix de vos matières bouge" text="ShiftScope suit chaque mois le prix des matières que vous achetez, vous signale toute variation de plus de 10 % sur 3 mois et relie chaque hausse aux textes officiels et à l'actualité de vos fournisseurs." />
 
       {!!siblings.length && (
         <>

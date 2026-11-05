@@ -55,7 +55,7 @@ export default async function ImportDetailPage({ params, searchParams }: { param
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="text-xs uppercase tracking-wide text-ink-muted">
-                  <tr><th className="py-2 pr-4 font-medium">Champ ChangeRadar</th><th className="py-2 pr-4 font-medium">Colonne du fichier</th><th className="py-2 font-medium">Exemple (1re ligne)</th></tr>
+                  <tr><th className="py-2 pr-4 font-medium">Champ ShiftScope</th><th className="py-2 pr-4 font-medium">Colonne du fichier</th><th className="py-2 font-medium">Exemple (1re ligne)</th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {def.fields.map((f) => {

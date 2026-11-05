@@ -9,7 +9,7 @@ export const LEGAL = {
   updatedAt: "3 novembre 2026",
   editor: {
     /** Raison sociale ou nom de l'entrepreneur individuel. */
-    name: "Mehdi Dalhi EI, sous le nom commercial ChangeRadar",
+    name: "Mehdi Dalhi EI, sous le nom commercial ShiftScope",
     /** Forme juridique : SAS, SARL, EI… */
     legalForm: "Entrepreneur individuel (micro-entreprise)",
     /** Capital social (sociétés). */
@@ -27,11 +27,11 @@ export const LEGAL = {
     publicationDirector: "Mehdi Dalhi",
     /** Adresse de contact générale. */
     // Boîte du domaine (OVH), active depuis le 03/11/2026.
-    email: "contact@changeradar.fr",
+    email: "contact@shiftscope.fr",
     phone: "",
   },
   /** Contact pour les demandes relatives aux données personnelles (DPO si désigné, sinon le responsable). */
-  privacyEmail: "contact@changeradar.fr",
+  privacyEmail: "contact@shiftscope.fr",
   /** Ville du tribunal de commerce compétent (en principe celle du siège). */
   courtCity: "Tours",
   /** Hébergeurs : adresses à reprendre des contrats de service (mention obligatoire, LCEN art. 6). */

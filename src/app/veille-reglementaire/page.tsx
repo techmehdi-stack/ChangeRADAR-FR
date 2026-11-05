@@ -15,7 +15,7 @@ export default async function WatchIndexPage() {
     <PublicShell crumbs={[{ href: "/", label: "Accueil" }, { label: "Veille réglementaire" }]}>
       <h1 className="text-3xl font-semibold tracking-tight text-navy-900">Veille réglementaire</h1>
       <p className="mt-3 max-w-3xl text-zinc-600">
-        Chaque jour, ChangeRadar lit le Journal officiel, les conventions collectives, le BOFiP et le Journal officiel de l&apos;Union européenne.
+        Chaque jour, ShiftScope lit le Journal officiel, les conventions collectives, le BOFiP et le Journal officiel de l&apos;Union européenne.
         Voici les textes récents classés par thème, avec un lien vers chaque texte officiel.
       </p>
       <div className="mt-8 grid gap-5 md:grid-cols-2">

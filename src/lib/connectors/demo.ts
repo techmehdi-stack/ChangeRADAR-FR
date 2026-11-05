@@ -4,7 +4,7 @@
  * Permet de vérifier le parcours complet sans dépendre d'une source externe.
  * Ce texte est FICTIF et ne reproduit aucun texte officiel.
  */
-export const DEMO_V1 = `NOTE DE DÉMONSTRATION CHANGERADAR — DOCUMENT FICTIF
+export const DEMO_V1 = `NOTE DE DÉMONSTRATION SHIFTSCOPE — DOCUMENT FICTIF
 Référentiel interne fictif « Traçabilité des lots » — version 1
 Article 1 — Objet
 Le présent référentiel décrit les règles de traçabilité des lots de fabrication.
@@ -13,7 +13,7 @@ Chaque lot fait l'objet d'un enregistrement papier conservé 3 ans.
 Article 3 — Contrôle
 Un contrôle documentaire est réalisé une fois par an par le responsable qualité.`;
 
-export const DEMO_V2 = `NOTE DE DÉMONSTRATION CHANGERADAR — DOCUMENT FICTIF
+export const DEMO_V2 = `NOTE DE DÉMONSTRATION SHIFTSCOPE — DOCUMENT FICTIF
 Référentiel interne fictif « Traçabilité des lots » — version 2
 Article 1 — Objet
 Le présent référentiel décrit les règles de traçabilité des lots de fabrication.

@@ -47,9 +47,9 @@ describe("adresse de réponse des e-mails", async () => {
   it("par défaut, la boîte de contact de l'éditeur", () => {
     const before = process.env.EMAIL_REPLY_TO;
     delete process.env.EMAIL_REPLY_TO;
-    expect(defaultReplyTo()).toBe("contact@changeradar.fr");
-    process.env.EMAIL_REPLY_TO = "support@changeradar.fr";
-    expect(defaultReplyTo()).toBe("support@changeradar.fr");
+    expect(defaultReplyTo()).toBe("contact@shiftscope.fr");
+    process.env.EMAIL_REPLY_TO = "support@shiftscope.fr";
+    expect(defaultReplyTo()).toBe("support@shiftscope.fr");
     if (before === undefined) delete process.env.EMAIL_REPLY_TO; else process.env.EMAIL_REPLY_TO = before;
   });
 });

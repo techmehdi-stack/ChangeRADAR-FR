@@ -32,7 +32,7 @@ describe("pilotage de la plateforme", () => {
 
 describe("mesure d'audience sans donnée client", () => {
   it("chemin seul, sans paramètres, identifiants masqués", () => {
-    expect(cleanUrl("https://www.changeradar.fr/fournisseurs/veille/0f8c3a1e-1234-4abc-9def-1234567890ab?tri=date")).toBe("https://www.changeradar.fr/fournisseurs/veille/[id]");
-    expect(cleanUrl("https://www.changeradar.fr/fournisseurs/veille/ajouter?q=Vallourec")).toBe("https://www.changeradar.fr/fournisseurs/veille/ajouter");
+    expect(cleanUrl("https://www.shiftscope.fr/fournisseurs/veille/0f8c3a1e-1234-4abc-9def-1234567890ab?tri=date")).toBe("https://www.shiftscope.fr/fournisseurs/veille/[id]");
+    expect(cleanUrl("https://www.shiftscope.fr/fournisseurs/veille/ajouter?q=Vallourec")).toBe("https://www.shiftscope.fr/fournisseurs/veille/ajouter");
   });
 });

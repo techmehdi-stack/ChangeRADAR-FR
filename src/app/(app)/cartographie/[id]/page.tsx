@@ -55,7 +55,7 @@ export default async function NodePage({ params, searchParams }: { params: Promi
                   );
                 })}
               </ul>
-            ) : <p className="text-sm text-amber-800">Élément isolé : reliez-le pour que ChangeRadar puisse indiquer où regarder.</p>}
+            ) : <p className="text-sm text-amber-800">Élément isolé : reliez-le pour que ShiftScope puisse indiquer où regarder.</p>}
             {isAdmin && (
               <form action={addLink.bind(null, id)} className="mt-4 grid gap-2 border-t border-zinc-100 pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <Field label="Relation"><Input name="relation" defaultValue="lié à" maxLength={60} /></Field>

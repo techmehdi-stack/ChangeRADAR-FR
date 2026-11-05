@@ -44,7 +44,7 @@ export default async function ThemeWatchPage({ params }: Params) {
         <p className="mt-6 rounded-lg bg-zinc-50 px-4 py-3 text-sm text-zinc-600">Aucun texte sur ce thème ces 30 derniers jours.</p>
       )}
 
-      <TrialCta title="Seulement les textes qui concernent votre entreprise" text="Tapez le nom de votre entreprise : ChangeRadar retrouve votre secteur, votre convention collective et vos installations, écarte les textes sans lien avec vous et explique pour chacun pourquoi vous êtes concerné et ce qu'il faut faire." />
+      <TrialCta title="Seulement les textes qui concernent votre entreprise" text="Tapez le nom de votre entreprise : ShiftScope retrouve votre secteur, votre convention collective et vos installations, écarte les textes sans lien avec vous et explique pour chacun pourquoi vous êtes concerné et ce qu'il faut faire." />
 
       <h2 className="mt-10 text-lg font-semibold text-navy-900">Les autres thèmes</h2>
       <ul className="mt-3 flex flex-wrap gap-2">

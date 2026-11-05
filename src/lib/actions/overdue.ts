@@ -46,7 +46,7 @@ export async function notifyOverdueActions(db: SupabaseClient, mailer: Mailer = 
       const text = `Vous avez ${items.length} action(s) en retard :\n\n${items.map((i) => `• ${i.message}\n  ${appUrl}${i.link}`).join("\n")}\n\nCentre d'actions : ${appUrl}/actions?vue=retard`;
       const html = `<div style="font-family:Arial,sans-serif;max-width:600px"><h2 style="font-size:18px">Actions en retard</h2><ul>${items.map((i) => `<li><a href="${escapeHtml(appUrl + i.link)}">${escapeHtml(i.message ?? "")}</a></li>`).join("")}</ul><p><a href="${escapeHtml(appUrl)}/actions?vue=retard">Ouvrir le centre d'actions</a></p></div>`;
       try {
-        await mailer({ to: p.email, subject: `[ChangeRadar] ${items.length} action(s) en retard`, text, html });
+        await mailer({ to: p.email, subject: `[ShiftScope] ${items.length} action(s) en retard`, text, html });
         emailed += 1;
       } catch (e) {
         console.error("[retards] e-mail impossible :", (e as Error).message);

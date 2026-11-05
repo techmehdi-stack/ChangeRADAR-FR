@@ -9,12 +9,12 @@ import {
 } from "@/components/landing/icons";
 
 export const metadata: Metadata = {
-  title: "ChangeRadar — Veille réglementaire, fournisseurs et marchés pour les PME",
+  title: "ShiftScope — Veille réglementaire, fournisseurs et marchés pour les PME",
   description:
     "Veille réglementaire et marché pour les PME de l'industrie, du transport et du BTP : textes officiels triés selon votre profil, prix des matières premières, presse de votre secteur, concurrents et clients.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "ChangeRadar — Anticipez les changements qui impactent votre entreprise",
+    title: "ShiftScope — Anticipez les changements qui impactent votre entreprise",
     description: "Les textes qui s'appliquent à votre entreprise, le prix de vos matières, l'actualité de votre secteur et de vos concurrents. Essai gratuit 14 jours.",
     locale: "fr_FR",
     type: "website",
@@ -48,12 +48,12 @@ function SectionTitle({ eyebrow, title, intro }: { eyebrow?: string; title: stri
 }
 
 const FAQ = [
-  { q: "ChangeRadar remplace-t-il un juriste ou un organisme certificateur ?", a: "Non. ChangeRadar vous aide à ne pas manquer une évolution, à savoir où regarder et à tracer vos décisions. Les synthèses sont informatives et doivent être vérifiées dans le texte officiel ; elles ne constituent pas un conseil juridique et ne garantissent pas votre conformité." },
+  { q: "ShiftScope remplace-t-il un juriste ou un organisme certificateur ?", a: "Non. ShiftScope vous aide à ne pas manquer une évolution, à savoir où regarder et à tracer vos décisions. Les synthèses sont informatives et doivent être vérifiées dans le texte officiel ; elles ne constituent pas un conseil juridique et ne garantissent pas votre conformité." },
   { q: "Comment savoir si le résumé et la fiche d'impact sont fiables ?", a: "Chaque alerte affiche la comparaison avant/après et le lien vers le document d'origine. Le résumé ne s'appuie que sur le texte récupéré, et chaque élément de la fiche d'impact est justifié par le passage qui l'a déclenché ou par un lien de votre cartographie." },
   { q: "Quelles sources sont surveillées ?", a: "Le Journal officiel de la République française et les accords de conventions collectives (via l'API officielle Légifrance), les actualités de la doctrine fiscale (BOFiP) et le Journal officiel de l'Union européenne (EUR-Lex), collectés chaque jour ; la situation légale de vos fournisseurs, concurrents et clients (Sirene, BODACC, Géorisques) et les marchés publics qu'ils remportent (BOAMP) ; les prix des matières (INSEE, Commission européenne, office statistique allemand) ; la presse (titres et liens uniquement). Vous pouvez y ajouter des pages publiques précises à suivre (INRS, AIDA…)." },
   { q: "Comment fonctionne la veille fournisseurs ?", a: "Vous importez votre référentiel (Excel ou CSV, plusieurs milliers de fournisseurs) ou tapez le nom d'un fournisseur. Chaque jour, les nouveaux articles de presse et communiqués officiels sont rapprochés de vos fournisseurs, de leurs marques et filiales. Les homonymes sont filtrés : un nom courant n'est retenu qu'avec un mot de contexte. Tout événement est conservé, positif ou négatif, et qualifié par domaine. Deux indicateurs : l'importance de l'événement (gravité, portée, récence, fiabilité) et son impact potentiel pour vous (criticité, part des achats, fournisseur unique, délai). Les faits publiés sont séparés des hypothèses, l'impact est toujours présenté comme potentiel ; une analyse par IA peut compléter l'analyse automatique. Titres et liens seulement : l'article se lit chez l'éditeur." },
   { q: "Les prix des matières sont-ils en temps réel ?", a: "Non. Ce sont des indices et cours officiels, mensuels pour la plupart (INSEE, office statistique allemand) et hebdomadaires pour les céréales (Commission européenne) : de quoi suivre les tendances, préparer une négociation ou appliquer une clause d'indexation, pas d'acheter au jour le jour. Les cours en direct des bourses sont soumis à licence." },
-  { q: "Comment ChangeRadar sait-il qu'un texte me concerne ?", a: "Grâce à votre profil (thèmes suivis, convention collective, effectif, installations classées, substances, flotte, régime fiscal) et, si vous les importez, à vos fournisseurs, articles et achats. Chaque rapprochement est expliqué ; un lien seulement possible est signalé « à vérifier » et ne peut jamais être classé critique." },
+  { q: "Comment ShiftScope sait-il qu'un texte me concerne ?", a: "Grâce à votre profil (thèmes suivis, convention collective, effectif, installations classées, substances, flotte, régime fiscal) et, si vous les importez, à vos fournisseurs, articles et achats. Chaque rapprochement est expliqué ; un lien seulement possible est signalé « à vérifier » et ne peut jamais être classé critique." },
   { q: "Faut-il une carte bancaire pour essayer ?", a: "Non. L'essai dure 14 jours (prolongeable sur demande), toutes fonctions ouvertes, sans carte bancaire ni engagement. À la fin, vos données sont conservées : vous demandez l'activation de l'abonnement si vous souhaitez continuer. Rien n'est prélevé automatiquement." },
   { q: "Mes données sont-elles isolées de celles des autres clients ?", a: "Oui. Chaque organisation dispose d'un espace cloisonné au niveau de la base de données, testé automatiquement. Votre cartographie et vos fiches d'impact ne sont visibles que de votre équipe." },
   { q: "Faut-il importer mes données pour commencer ?", a: "Non. Le profil suffit pour les thèmes travail, fiscalité, environnement, transport et juridique. L'import Excel ou CSV de vos fournisseurs, articles, stocks et achats (facultatif) ajoute l'analyse de votre exposition sur les achats." },
@@ -93,7 +93,7 @@ const PILLARS = [
   { title: "Concurrents et presse", href: "#marches", icon: <IconRadio />, chip: "bg-sky-50 text-sky-700", text: "Concurrents et clients, marchés publics remportés, presse de votre secteur et géopolitique." },
 ];
 
-/** Au-delà de la réglementation : les modules qui distinguent ChangeRadar (veille marché, concurrents, obligations). */
+/** Au-delà de la réglementation : les modules qui distinguent ShiftScope (veille marché, concurrents, obligations). */
 const MARKET_CARDS = [
   { title: "Prix des matières premières", icon: <IconEuro />, chip: "bg-amber-50 text-amber-700", text: "Métaux, plastiques, énergie, papier, bois, céréales : plus de 70 indices officiels, avec les variations sur 3 et 12 mois et les événements qui peuvent les faire bouger (droits de douane, sanctions, mer Noire, OPEP). Avec les brevets récents sur vos matières, pour suivre l'innovation.", source: "INSEE, Commission européenne, office statistique allemand, Office européen des brevets" },
   { title: "Presse de vos marchés", icon: <IconRadio />, chip: "bg-sky-50 text-sky-700", text: "L'actualité de vos matières, de votre secteur et de la géopolitique, en tête ce qui touche vos achats. Titres et liens vers les articles d'origine.", source: "Presse française et internationale, communiqués officiels" },
@@ -140,7 +140,7 @@ export default function Home() {
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_72%_38%,rgba(18,107,250,0.30),transparent_58%)]" />
         <header className="sticky top-0 z-30 border-b border-white/5 bg-navy-900/90 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-            <Link href="/" aria-label="ChangeRadar, accueil"><Logo tone="light" /></Link>
+            <Link href="/" aria-label="ShiftScope, accueil"><Logo tone="light" /></Link>
             <nav aria-label="Navigation de la page" className="hidden items-center gap-7 whitespace-nowrap text-sm text-white/75 lg:flex">
               <a href="#themes" className="hover:text-white">Réglementation</a>
               <a href="#fournisseurs" className="hover:text-white">Fournisseurs</a>
@@ -214,7 +214,7 @@ export default function Home() {
                 <li key={n} className="text-[15px] font-semibold text-zinc-400">{n}</li>
               ))}
             </ul>
-            <p className="mt-5 text-center text-xs text-zinc-400">ChangeRadar n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs. <Link href="/sources-donnees" className="underline hover:text-zinc-600">Toutes les sources et leurs licences</Link></p>
+            <p className="mt-5 text-center text-xs text-zinc-400">ShiftScope n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs. <Link href="/sources-donnees" className="underline hover:text-zinc-600">Toutes les sources et leurs licences</Link></p>
           </div>
         </section>
 
@@ -262,7 +262,7 @@ export default function Home() {
               <Eyebrow>Votre profil de veille</Eyebrow>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Des centaines de textes par semaine. Seuls ceux qui vous concernent.</h2>
               <p className="mt-4 text-lg leading-8 text-zinc-600">
-                Tapez le nom de votre entreprise : son profil est retrouvé dans les registres publics, ChangeRadar écarte le reste et explique, pour chaque texte retenu, pourquoi il vous concerne et quoi vérifier.
+                Tapez le nom de votre entreprise : son profil est retrouvé dans les registres publics, ShiftScope écarte le reste et explique, pour chaque texte retenu, pourquoi il vous concerne et quoi vérifier.
               </p>
               <ul className="mt-6 space-y-3 text-[15px] text-zinc-700">
                 {[
@@ -307,7 +307,7 @@ export default function Home() {
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Sachez avant les autres ce qui arrive à vos fournisseurs</h2>
               <p className="mt-2 text-sm font-medium text-brand-700">Intelligence économique et industrielle à 360° : risques, opportunités et signaux faibles.</p>
               <p className="mt-4 text-lg leading-8 text-zinc-600">
-                Importez votre référentiel ou tapez le nom d&apos;un fournisseur : ChangeRadar rapproche chaque jour l&apos;actualité de vos fournisseurs,
+                Importez votre référentiel ou tapez le nom d&apos;un fournisseur : ShiftScope rapproche chaque jour l&apos;actualité de vos fournisseurs,
                 de leurs marques et de leurs filiales, et vous dit ce qui peut toucher vos achats et votre production.
               </p>
               <ul className="mt-6 space-y-3 text-[15px] text-zinc-700">
@@ -373,7 +373,7 @@ export default function Home() {
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Pas seulement « un texte a changé » : où regarder dans votre entreprise</h2>
               <p className="mt-4 text-lg leading-8 text-zinc-600">
                 Importez votre fichier de fournisseurs, familles d&apos;achats, produits, processus, sites et flux. À chaque changement,
-                ChangeRadar établit une fiche d&apos;impact opérationnel.
+                ShiftScope établit une fiche d&apos;impact opérationnel.
               </p>
               <ul className="mt-6 space-y-3 text-[15px] text-zinc-700">
                 {["Familles d'achats, fournisseurs, sites et flux potentiellement concernés", "Chaque rapprochement justifié par le passage du texte qui le déclenche", "Actions à vérifier, avec responsable et échéance", "L'analyse s'appuie sur votre propre chaîne d'approvisionnement"].map((p) => (
@@ -416,14 +416,14 @@ export default function Home() {
         {/* ================= Exemples concrets (et vidéo) ================= */}
         <section id="exemples" className="scroll-mt-20 bg-[#f4f7fc] py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <SectionTitle eyebrow="Exemples concrets" title="Ce que ChangeRadar change, en trois situations" />
+            <SectionTitle eyebrow="Exemples concrets" title="Ce que ShiftScope change, en trois situations" />
             <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-ink-muted">
-              Exemples illustratifs : les entreprises sont fictives ; les textes, les indices de prix et les sources sont ceux que ChangeRadar suit réellement.
+              Exemples illustratifs : les entreprises sont fictives ; les textes, les indices de prix et les sources sont ceux que ShiftScope suit réellement.
             </p>
             {/^\/[A-Za-z0-9/_.-]+\.(mp4|webm)$/.test(LANDING_VIDEO) && (
               <figure className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-navy-950 shadow-sm">
-                <video src={LANDING_VIDEO} controls preload="metadata" className="aspect-video w-full" aria-label="ChangeRadar en 90 secondes" />
-                <figcaption className="bg-white px-4 py-2 text-center text-xs text-ink-muted">ChangeRadar en 90 secondes</figcaption>
+                <video src={LANDING_VIDEO} controls preload="metadata" className="aspect-video w-full" aria-label="ShiftScope en 90 secondes" />
+                <figcaption className="bg-white px-4 py-2 text-center text-xs text-ink-muted">ShiftScope en 90 secondes</figcaption>
               </figure>
             )}
             <div className="mt-10 grid gap-5 lg:grid-cols-3">
@@ -434,7 +434,7 @@ export default function Home() {
                   <dl className="mt-4 space-y-3 text-sm">
                     <div><dt className="font-medium text-navy-900">La situation</dt><dd className="text-ink-muted">{s.before}</dd></div>
                     <div><dt className="font-medium text-navy-900">Le signal</dt><dd className="text-ink-muted">{s.signal}</dd></div>
-                    <div><dt className="font-medium text-navy-900">Avec ChangeRadar</dt><dd className="text-ink-muted">{s.after}</dd></div>
+                    <div><dt className="font-medium text-navy-900">Avec ShiftScope</dt><dd className="text-ink-muted">{s.after}</dd></div>
                   </dl>
                 </article>
               ))}
@@ -543,7 +543,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-white/10 px-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <Logo tone="light" />
           <p className="max-w-xl text-xs">
-            ChangeRadar fournit une veille informative. Il ne constitue pas un conseil juridique et ne garantit pas la conformité réglementaire.
+            ShiftScope fournit une veille informative. Il ne constitue pas un conseil juridique et ne garantit pas la conformité réglementaire.
             Les noms des sources citées appartiennent à leurs éditeurs respectifs.
           </p>
           <nav className="flex gap-4 text-xs" aria-label="Informations légales">

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Logo } from "@/components/logo";
 import { SOURCES, type CommercialUse, type Retention } from "@/lib/sources/registry";
 
-export const metadata: Metadata = { title: "Sources des données — ChangeRadar", description: "Origine, licence et conditions de réutilisation des données utilisées par ChangeRadar." };
+export const metadata: Metadata = { title: "Sources des données — ShiftScope", description: "Origine, licence et conditions de réutilisation des données utilisées par ShiftScope." };
 
 const USE: Record<CommercialUse, string> = {
   autorise: "Réutilisation commerciale autorisée",
@@ -23,16 +23,16 @@ export default function DataSourcesPage() {
     <div className="min-h-screen bg-white text-zinc-900">
       <header className="border-b border-zinc-200">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-          <Link href="/" aria-label="ChangeRadar, accueil"><Logo /></Link>
+          <Link href="/" aria-label="ShiftScope, accueil"><Logo /></Link>
           <Link href="/" className="text-sm text-brand-700">← Accueil</Link>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
         <h1 className="text-3xl font-semibold tracking-tight text-navy-900">Sources des données</h1>
         <p className="mt-3 max-w-3xl text-zinc-600">
-          ChangeRadar n&apos;utilise que des sources dont la réutilisation dans un service professionnel est permise : données publiques
+          ShiftScope n&apos;utilise que des sources dont la réutilisation dans un service professionnel est permise : données publiques
           sous licence ouverte, services souscrits sous licence commerciale, ou éditeurs ayant donné leur accord. Pour la presse,
-          seuls le titre, la date et le lien sont conservés : l&apos;article se lit chez l&apos;éditeur. ChangeRadar n&apos;est affilié à aucun de ces organismes.
+          seuls le titre, la date et le lien sont conservés : l&apos;article se lit chez l&apos;éditeur. ShiftScope n&apos;est affilié à aucun de ces organismes.
         </p>
         {domains.map((d) => (
           <section key={d} className="mt-10">

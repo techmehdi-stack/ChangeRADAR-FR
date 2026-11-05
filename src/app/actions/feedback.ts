@@ -32,7 +32,7 @@ export async function sendFeedback(formData: FormData) {
   if (to) {
     const { data: org } = await supabase.from("organizations").select("name").single();
     const lines = [`Type : ${FEEDBACK_KINDS[d.kind]}`, `Organisation : ${org?.name ?? "?"}`, `Utilisateur : ${profile.email}`, `Page : ${d.page ?? "—"}`, "", d.message];
-    await defaultMailer({ to, subject: `[ChangeRadar] Avis — ${FEEDBACK_KINDS[d.kind]} — ${org?.name ?? ""}`, text: lines.join("\n"), html: `<p>${lines.map(esc).join("<br>")}</p>` }).catch(() => undefined);
+    await defaultMailer({ to, subject: `[ShiftScope] Avis — ${FEEDBACK_KINDS[d.kind]} — ${org?.name ?? ""}`, text: lines.join("\n"), html: `<p>${lines.map(esc).join("<br>")}</p>` }).catch(() => undefined);
   }
-  back(P, "ok", "Merci ! Votre avis a bien été transmis à l'équipe ChangeRadar.");
+  back(P, "ok", "Merci ! Votre avis a bien été transmis à l'équipe ShiftScope.");
 }

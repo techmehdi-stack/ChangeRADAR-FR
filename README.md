@@ -1,10 +1,10 @@
-# ChangeRadar V1.0
+# ShiftScope V1.0
 
 SaaS B2B d'intelligence réglementaire et supply chain pour PME et ETI industrielles. L'outil détecte les changements
 externes (textes officiels, mesures commerciales, signaux fournisseurs), les croise avec les données internes
 (fournisseurs, articles, stocks, achats, sites) et produit des analyses explicables, des actions suivies et des rapports.
 
-> Synthèses informatives, à vérifier dans les textes officiels. ChangeRadar ne constitue pas un conseil juridique.
+> Synthèses informatives, à vérifier dans les textes officiels. ShiftScope ne constitue pas un conseil juridique.
 
 **Documentation** :
 - [Fonctions opérationnelles et éléments à connecter](docs/FONCTIONNALITES.md)

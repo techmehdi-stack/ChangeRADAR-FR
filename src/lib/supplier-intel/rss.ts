@@ -36,7 +36,7 @@ export function parseRss(xml: string): FeedItem[] {
 }
 
 export async function fetchFeed(url: string): Promise<FeedItem[]> {
-  const res = await fetch(url, { headers: { "User-Agent": "ChangeRadar/1.0 (veille fournisseurs)", Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" }, signal: AbortSignal.timeout(30_000), cache: "no-store" });
+  const res = await fetch(url, { headers: { "User-Agent": "ShiftScope/1.0 (veille fournisseurs)", Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" }, signal: AbortSignal.timeout(30_000), cache: "no-store" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return parseRss(await res.text());
 }

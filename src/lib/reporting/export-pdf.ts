@@ -26,7 +26,7 @@ const money = (n: number | null) => (n == null ? "-" : `${Math.round(n).toLocale
 type Col = { label: string; width: number; align?: "left" | "right" };
 
 export async function reportToPdf(r: Report): Promise<Buffer> {
-  const doc = new PDFDocument({ size: "A4", margins: { top: 50, bottom: 60, left: 45, right: 45 }, bufferPages: true, info: { Title: pdfText(`ChangeRadar - ${r.period.label}`), Author: "ChangeRadar" } });
+  const doc = new PDFDocument({ size: "A4", margins: { top: 50, bottom: 60, left: 45, right: 45 }, bufferPages: true, info: { Title: pdfText(`ShiftScope - ${r.period.label}`), Author: "ShiftScope" } });
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on("end", () => resolve(Buffer.concat(chunks))));
@@ -64,7 +64,7 @@ export async function reportToPdf(r: Report): Promise<Buffer> {
   }
 
   // En-tête
-  doc.font("Helvetica-Bold").fontSize(9).fillColor("#2456eb").text("CHANGERADAR", left, 50);
+  doc.font("Helvetica-Bold").fontSize(9).fillColor("#2456eb").text("SHIFTSCOPE", left, 50);
   doc.font("Helvetica-Bold").fontSize(18).fillColor(NAVY).text(pdfText(`Synthèse ${r.period.kind === "semaine" ? "hebdomadaire" : "mensuelle"}`), left, doc.y + 4);
   doc.font("Helvetica").fontSize(11).fillColor("#111827").text(pdfText(`${r.organization} — ${r.period.label}`));
   muted(`Généré le ${new Date(r.generatedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })} à partir des données de l'organisation.`);
@@ -166,7 +166,7 @@ export async function reportToPdf(r: Report): Promise<Buffer> {
 
   h2("Méthode et limites");
   r.notes.forEach((n) => { muted(`• ${n}`); doc.moveDown(0.2); });
-  muted("Synthèse informative, à vérifier dans les textes officiels ; ChangeRadar ne constitue pas un conseil juridique.");
+  muted("Synthèse informative, à vérifier dans les textes officiels ; ShiftScope ne constitue pas un conseil juridique.");
 
   // Pied de page numéroté
   const range = doc.bufferedPageRange();
@@ -176,7 +176,7 @@ export async function reportToPdf(r: Report): Promise<Buffer> {
     doc.page.margins.bottom = 0;
     const y = doc.page.height - 40;
     doc.font("Helvetica").fontSize(7.5).fillColor(MUTED)
-      .text(pdfText(`ChangeRadar — ${r.organization} — ${r.period.label}`), left, y, { width: width - 60, lineBreak: false, height: 10 })
+      .text(pdfText(`ShiftScope — ${r.organization} — ${r.period.label}`), left, y, { width: width - 60, lineBreak: false, height: 10 })
       .text(`Page ${i + 1} / ${range.count}`, left + width - 60, y, { width: 60, align: "right", lineBreak: false, height: 10 });
   }
   doc.end();

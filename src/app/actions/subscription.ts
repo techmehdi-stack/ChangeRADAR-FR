@@ -36,10 +36,10 @@ export async function requestSubscription(formData: FormData) {
   if (to) {
     const lines = [`Organisation : ${org?.name ?? "?"} (${org?.industry ?? "secteur non précisé"}, ${org?.employee_count ?? "taille non précisée"})`, `Demandeur : ${profile.email}`, `Formule : ${plan.name}`, `Message : ${parsed.data.message ?? "—"}`];
     try {
-      await defaultMailer({ to, subject: `[ChangeRadar] Demande d'abonnement — ${org?.name ?? ""}`, text: lines.join("\n"), html: `<p>${lines.map((l) => l.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!)).join("<br>")}</p>` });
+      await defaultMailer({ to, subject: `[ShiftScope] Demande d'abonnement — ${org?.name ?? ""}`, text: lines.join("\n"), html: `<p>${lines.map((l) => l.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!)).join("<br>")}</p>` });
     } catch (e) {
       console.error("[abonnement] e-mail impossible :", (e as Error).message);
     }
   }
-  back(P, "ok", "Demande envoyée : l'équipe ChangeRadar vous recontacte pour activer votre abonnement.");
+  back(P, "ok", "Demande envoyée : l'équipe ShiftScope vous recontacte pour activer votre abonnement.");
 }

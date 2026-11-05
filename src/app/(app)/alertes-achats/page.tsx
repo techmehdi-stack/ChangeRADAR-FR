@@ -39,7 +39,7 @@ export default async function SupplyAlertsPage({ searchParams }: { searchParams:
       {withStock === 0 && (
         <Card className="mb-6">
           <h2 className="font-semibold text-navy-900">Renseignez votre stock pour des alertes chiffrées</h2>
-          <p className="mt-1 text-sm text-ink-muted">Avec le stock disponible, la consommation mensuelle et le délai de vos articles, ChangeRadar calcule vos jours de couverture et la date limite de commande. Sans ces données, seuls les signaux de marché s&apos;affichent.</p>
+          <p className="mt-1 text-sm text-ink-muted">Avec le stock disponible, la consommation mensuelle et le délai de vos articles, ShiftScope calcule vos jours de couverture et la date limite de commande. Sans ces données, seuls les signaux de marché s&apos;affichent.</p>
           <ButtonLink href="/donnees" className="mt-3">Importer mes données d&apos;achats</ButtonLink>
         </Card>
       )}

@@ -4,7 +4,7 @@ import { subscriptionState } from "@/lib/subscription";
  * Pilotage de la plateforme (page réservée à l'éditeur) : qui a accès, et indicateurs de suivi commercial (fonctions
  * pures, testées). Les mots de passe ne sont jamais lisibles : Supabase n'en garde qu'une empreinte.
  */
-const DEFAULT_ADMINS = ["tech.mehdi@gmail.com", "contact@changeradar.fr"];
+const DEFAULT_ADMINS = ["tech.mehdi@gmail.com", "contact@shiftscope.fr", "contact@changeradar.fr"];
 
 /** Adresses autorisées : PLATFORM_ADMIN_EMAILS (séparées par des virgules), sinon l'éditeur. */
 export function platformAdmins(env: Record<string, string | undefined> = process.env): string[] {

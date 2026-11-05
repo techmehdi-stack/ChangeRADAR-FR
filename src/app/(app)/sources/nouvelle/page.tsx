@@ -63,7 +63,7 @@ export default async function NewSourcePage({ searchParams }: { searchParams: Se
         {unavailable.length > 0 && (
           <details className="mt-6 rounded-lg border border-zinc-200 bg-white p-4">
             <summary className="cursor-pointer text-sm font-medium">Sources non disponibles pour l&apos;instant ({unavailable.length})</summary>
-            <p className="mt-2 text-xs text-zinc-500">Ces sites refusent la collecte automatique ou nécessitent un accès officiel (API). ChangeRadar ne contourne pas ces protections.</p>
+            <p className="mt-2 text-xs text-zinc-500">Ces sites refusent la collecte automatique ou nécessitent un accès officiel (API). ShiftScope ne contourne pas ces protections.</p>
             <ul className="mt-3 space-y-2 text-sm">
               {unavailable.map((t) => (
                 <li key={t.id}><span className="font-medium">{t.name}</span> <Badge>Indisponible</Badge><span className="block text-xs text-zinc-600">{t.description}</span></li>

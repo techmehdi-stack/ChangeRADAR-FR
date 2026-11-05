@@ -50,7 +50,7 @@ export default async function PricesIndexPage() {
           </table>
         </section>
       ))}
-      <TrialCta title="Suivez seulement les matières que vous achetez" text="Importez vos achats : ChangeRadar reconnaît vos matières, vous alerte au-delà de 10 % de variation sur 3 mois et relie chaque mouvement aux textes officiels (antidumping, sanctions) et à vos fournisseurs." />
+      <TrialCta title="Suivez seulement les matières que vous achetez" text="Importez vos achats : ShiftScope reconnaît vos matières, vous alerte au-delà de 10 % de variation sur 3 mois et relie chaque mouvement aux textes officiels (antidumping, sanctions) et à vos fournisseurs." />
       <p className="mt-8 text-xs text-zinc-500">
         Sources : INSEE (Licence Ouverte), Statistisches Bundesamt – Destatis (Datenlizenz Deutschland – Namensnennung 2.0), Commission européenne (CC BY 4.0).
         Un indice donne une tendance, pas le prix négocié avec vos fournisseurs.

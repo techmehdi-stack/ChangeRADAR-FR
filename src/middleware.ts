@@ -13,7 +13,7 @@ export async function middleware(request: NextRequest) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) {
     const missing = [!url && "NEXT_PUBLIC_SUPABASE_URL", !anonKey && "NEXT_PUBLIC_SUPABASE_ANON_KEY"].filter(Boolean).join(", ");
-    return new NextResponse(`ChangeRadar : configuration incomplète. Variable(s) d'environnement absente(s) : ${missing}. Ajoutez-la(les) dans l'hébergeur, puis redéployez.`, {
+    return new NextResponse(`ShiftScope : configuration incomplète. Variable(s) d'environnement absente(s) : ${missing}. Ajoutez-la(les) dans l'hébergeur, puis redéployez.`, {
       status: 503,
       headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
     });

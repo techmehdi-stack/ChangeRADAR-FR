@@ -182,7 +182,7 @@ must(await db.from("action_plans").insert(P.actions.map(([title, priority, statu
 
 // 8. Source de démonstration (document fictif versionné, pour montrer la détection de changements)
 must(await db.from("sources").insert({
-  organization_id: O, template_id: "demo", name: "Document de démonstration ChangeRadar", connector: "demo", url: "demo://reglement-qhse", category: "Démonstration", status: "active",
+  organization_id: O, template_id: "demo", name: "Document de démonstration ShiftScope", connector: "demo", url: "demo://reglement-qhse", category: "Démonstration", status: "active",
 }), "source");
 
 console.log(`Démonstration « ${PROFILE} » prête : ${EMAIL}${local ? ` / ${PASSWORD} (local uniquement)` : " (mot de passe : DEMO_PASSWORD)"}`);

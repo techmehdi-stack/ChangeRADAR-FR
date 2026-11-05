@@ -9,11 +9,11 @@ export default function TermsPage() {
   return (
     <LegalPage title="Conditions générales de vente et d'utilisation">
       <h2>1. Objet et acceptation</h2>
-      <p>Les présentes conditions régissent l&apos;accès au service en ligne ChangeRadar (le « Service »), édité par <Fill value={e.name} label="raison sociale" /> (l&apos;« Éditeur »), par les entreprises qui y souscrivent (le « Client ») et les personnes qu&apos;elles autorisent (les « Utilisateurs »). Elles sont acceptées lors de la création du compte et prévalent sur tout autre document, sauf conditions particulières signées par les deux parties (bon de commande, devis).</p>
+      <p>Les présentes conditions régissent l&apos;accès au service en ligne ShiftScope (le « Service »), édité par <Fill value={e.name} label="raison sociale" /> (l&apos;« Éditeur »), par les entreprises qui y souscrivent (le « Client ») et les personnes qu&apos;elles autorisent (les « Utilisateurs »). Elles sont acceptées lors de la création du compte et prévalent sur tout autre document, sauf conditions particulières signées par les deux parties (bon de commande, devis).</p>
       <p>Le Service est <strong>réservé aux professionnels</strong> agissant dans le cadre de leur activité. Les dispositions du Code de la consommation relatives au droit de rétractation ne s&apos;appliquent pas.</p>
 
       <h2>2. Description du Service</h2>
-      <p>ChangeRadar collecte des publications officielles et des informations publiques (Journal officiel, EUR-Lex, BODACC, Sirene, sources choisies par le Client), les classe, les rapproche des données que le Client importe, calcule des indicateurs de priorité et permet de suivre des actions et de produire des rapports. Une option d&apos;assistant fondé sur l&apos;intelligence artificielle peut être proposée.</p>
+      <p>ShiftScope collecte des publications officielles et des informations publiques (Journal officiel, EUR-Lex, BODACC, Sirene, sources choisies par le Client), les classe, les rapproche des données que le Client importe, calcule des indicateurs de priorité et permet de suivre des actions et de produire des rapports. Une option d&apos;assistant fondé sur l&apos;intelligence artificielle peut être proposée.</p>
       <p><strong>Le Service est un outil d&apos;information et d&apos;aide à la décision. Il ne constitue pas un conseil juridique, fiscal, social ou douanier</strong> et ne garantit ni l&apos;exhaustivité de la veille ni la conformité du Client. Les synthèses, classements, scores et réponses générées sont indicatifs : seuls les textes officiels font foi, et toute décision reste de la responsabilité du Client, le cas échéant après avis d&apos;un professionnel qualifié.</p>
 
       <h2>3. Essai gratuit</h2>

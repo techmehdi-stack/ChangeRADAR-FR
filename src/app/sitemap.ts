@@ -4,7 +4,7 @@ import { THEME_PAGES, materialSlug } from "@/lib/public-pages";
 
 /** Plan du site pour les moteurs de recherche : pages publiques seulement (l'application est privée). */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = (process.env.APP_URL ?? "https://www.changeradar.fr").replace(/\/$/, "");
+  const base = (process.env.APP_URL ?? "https://www.shiftscope.fr").replace(/\/$/, "");
   const now = new Date();
   return [
     { url: `${base}/`, lastModified: now, changeFrequency: "weekly", priority: 1 },

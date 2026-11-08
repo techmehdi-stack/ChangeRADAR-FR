@@ -190,18 +190,18 @@ export default function Home() {
             </div>
             <p className="mt-4 text-sm text-white/55">14 jours gratuits · Sans carte bancaire · Sans engagement{demoConfigured() ? " · Démo en un clic, données fictives" : ""}</p>
 
-            <dl className="mt-10 grid max-w-xl grid-cols-1 gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
+            <ul className="mt-10 grid max-w-xl grid-cols-1 gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
               {[
                 [<IconRadio key="i" width={22} height={22} />, "Chaque jour", "textes officiels, prix des matières et presse mis à jour"],
                 [<IconShield key="i" width={22} height={22} />, "360°", "réglementation, fournisseurs, matières premières, presse et concurrents"],
                 [<IconClock key="i" width={22} height={22} />, "14 jours", "d'essai gratuit, sans carte bancaire"],
               ].map(([icon, v, l], i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <span className="mt-0.5 text-brand-300">{icon}</span>
-                  <div><dt className="text-lg font-semibold">{v}</dt><dd className="text-xs text-white/60">{l}</dd></div>
-                </div>
+                <li key={i} className="flex items-start gap-3">
+                  <span className="mt-0.5 text-brand-300" aria-hidden="true">{icon}</span>
+                  <div><p className="text-lg font-semibold">{v}</p><p className="text-xs text-white/60">{l}</p></div>
+                </li>
               ))}
-            </dl>
+            </ul>
           </div>
           <HeroVisual />
         </section>
@@ -215,7 +215,7 @@ export default function Home() {
             <p id="sources-title" className="text-center text-sm text-zinc-500">Des sources officielles, collectées et triées chaque jour</p>
             <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-center sm:grid-cols-4 lg:grid-cols-8">
               {["Journal officiel", "EUR-Lex", "BODACC", "Sirene", "BOAMP", "INSEE", "Office européen des brevets", "Presse sous licence"].map((n) => (
-                <li key={n} className="text-[15px] font-semibold text-zinc-400">{n}</li>
+                <li key={n} className="text-[15px] font-semibold text-zinc-600">{n}</li>
               ))}
             </ul>
             <p className="mt-5 text-center text-xs text-zinc-400">ShiftScope n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs. <Link href="/sources-donnees" className="underline hover:text-zinc-600">Toutes les sources et leurs licences</Link></p>

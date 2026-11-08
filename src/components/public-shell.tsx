@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "./logo";
+import { JsonLd } from "./json-ld";
+import { breadcrumbLd, siteBase } from "@/lib/structured-data";
 
 /** Gabarit des pages publiques (prix des matières, veille par thème) : en-tête, fil d'Ariane, appel à l'essai, pied. */
 export function PublicShell({ crumbs, children }: { crumbs: Array<{ href?: string; label: string }>; children: ReactNode }) {
@@ -16,6 +18,7 @@ export function PublicShell({ crumbs, children }: { crumbs: Array<{ href?: strin
           </nav>
         </div>
       </header>
+      <JsonLd graph={[breadcrumbLd(siteBase(), crumbs)]} />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <nav aria-label="Fil d'Ariane" className="mb-4 text-sm text-zinc-500">
           <ol className="flex flex-wrap gap-1">

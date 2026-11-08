@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { JsonLd } from "@/components/json-ld";
+import { LEGAL } from "@/lib/legal";
+import { faqLd, organizationLd, siteBase, softwareLd, websiteLd } from "@/lib/structured-data";
 import type { Metadata } from "next";
 import { Logo } from "@/components/logo";
 import { demoConfigured } from "@/lib/public-demo";
@@ -204,6 +207,7 @@ export default function Home() {
         </section>
       </div>
 
+      <JsonLd graph={[organizationLd(siteBase(), LEGAL.editor.email), websiteLd(siteBase()), softwareLd(siteBase(), "Les textes qui s'appliquent à votre entreprise, le prix de vos matières, l'actualité de votre secteur et de vos concurrents. Essai gratuit 14 jours."), faqLd(FAQ)]} />
       <main>
         {/* ================= Sources ================= */}
         <section aria-labelledby="sources-title" className="border-b border-zinc-100 bg-white">

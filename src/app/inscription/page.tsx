@@ -5,7 +5,7 @@ import { Button, Field, Flash, Input } from "@/components/ui";
 import { readFlash, type Search } from "@/lib/flash";
 import { PASSWORD_RULES } from "@/lib/security/password";
 
-export const metadata = { title: "Essai gratuit de 14 jours" };
+export const metadata = { title: "Essai gratuit de 14 jours", description: "Créez votre espace ShiftScope en quelques minutes : tapez le nom de votre entreprise, votre veille réglementaire et marché est prête. Sans carte bancaire." };
 
 export default async function SignUpPage({ searchParams }: { searchParams: Search }) {
   const { error, ok } = await readFlash(searchParams);

@@ -37,7 +37,7 @@ function PrimaryCta({ children = "Essayer gratuitement", className = "" }: { chi
 }
 
 function Eyebrow({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
-  return <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${dark ? "text-brand-300" : "text-brand-600"}`}>{children}</p>;
+  return <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${dark ? "text-brand-300" : "text-brand-700"}`}>{children}</p>;
 }
 
 function SectionTitle({ eyebrow, title, intro }: { eyebrow?: string; title: string; intro?: string }) {
@@ -218,7 +218,7 @@ export default function Home() {
                 <li key={n} className="text-[15px] font-semibold text-zinc-600">{n}</li>
               ))}
             </ul>
-            <p className="mt-5 text-center text-xs text-zinc-400">ShiftScope n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs. <Link href="/sources-donnees" className="underline hover:text-zinc-600">Toutes les sources et leurs licences</Link></p>
+            <p className="mt-5 text-center text-xs text-zinc-500">ShiftScope n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs. <Link href="/sources-donnees" className="underline hover:text-zinc-600">Toutes les sources et leurs licences</Link></p>
           </div>
         </section>
 
@@ -293,7 +293,7 @@ export default function Home() {
                       {x.kept ? <IconCheck width={14} height={14} strokeWidth={3} /> : <IconX width={14} height={14} strokeWidth={3} />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block font-medium ${x.kept ? "text-navy-900" : "text-zinc-400 line-through"}`}>{x.title}</span>
+                      <span className={`block font-medium ${x.kept ? "text-navy-900" : "text-zinc-500 line-through"}`}>{x.title}</span>
                       <span className="block text-xs text-zinc-500">{x.why}</span>
                     </span>
                   </li>
@@ -421,12 +421,12 @@ export default function Home() {
         <section id="exemples" className="scroll-mt-20 bg-[#f4f7fc] py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionTitle eyebrow="Exemples concrets" title="Ce que ShiftScope change, en trois situations" />
-            <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-ink-muted">
+            <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-slate-600">
               Exemples illustratifs : les entreprises sont fictives ; les textes, les indices de prix et les sources sont ceux que ShiftScope suit réellement.
             </p>
             {/^\/[A-Za-z0-9/_.-]+\.(mp4|webm)$/.test(LANDING_VIDEO) && (
               <figure className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-navy-950 shadow-sm">
-                <video src={`${LANDING_VIDEO}#t=1`} controls preload="metadata" className="aspect-video w-full" aria-label="ShiftScope en 90 secondes" />
+                <video src={LANDING_VIDEO} poster="/video/shiftscope-90s-apercu.jpg" controls preload="none" className="aspect-video w-full" aria-label="ShiftScope en 90 secondes" />
                 <figcaption className="bg-white px-4 py-2 text-center text-xs text-ink-muted">ShiftScope en 90 secondes</figcaption>
               </figure>
             )}

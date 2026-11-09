@@ -3,7 +3,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { buildCsp, newNonce } from "@/lib/security/csp";
 import { hardenCookie } from "@/lib/security/cookies";
 
-const PUBLIC_PATHS = ["/", "/connexion", "/inscription", "/mot-de-passe-oublie", "/auth", "/demande-demo", "/demo", "/prix", "/veille-reglementaire", "/sitemap.xml", "/robots.txt", "/mentions-legales", "/confidentialite", "/cgv", "/sources-donnees"];
+const PUBLIC_PATHS = ["/", "/connexion", "/inscription", "/mot-de-passe-oublie", "/auth", "/demande-demo", "/demo", "/prix", "/veille-reglementaire", "/sitemap.xml", "/robots.txt", "/llms.txt", "/mentions-legales", "/confidentialite", "/cgv", "/sources-donnees"];
 
 /** Rafraîchit la session Supabase, protège les pages de l'application et pose la CSP. */
 export async function middleware(request: NextRequest) {

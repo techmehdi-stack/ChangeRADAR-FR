@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fill, LegalPage } from "@/components/legal-page";
 import { LEGAL } from "@/lib/legal";
 
-export const metadata = { title: "Conditions générales de vente et d'utilisation" };
+export const metadata = { title: "Conditions générales de vente et d'utilisation", description: "Conditions générales de vente et d'utilisation du service ShiftScope : essai, abonnement, responsabilités et données." };
 
 export default function TermsPage() {
   const e = LEGAL.editor;

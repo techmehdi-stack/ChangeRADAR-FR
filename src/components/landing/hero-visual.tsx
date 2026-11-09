@@ -8,7 +8,7 @@ function FloatCard({ icon, label, title, meta, tone, className }: { icon: React.
     <div className={`flex w-full max-w-[21rem] items-center gap-3 rounded-xl bg-white p-3 shadow-[0_12px_30px_rgba(5,13,36,0.35)] ${className}`}>
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${chip}`}>{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{label}</span>
+        <span className="block text-[10px] font-semibold uppercase tracking-wide text-zinc-500">{label}</span>
         <span className="block text-[13px] font-semibold leading-snug text-zinc-900">{title}</span>
         <span className="block text-[11px] text-zinc-500">{meta}</span>
       </span>

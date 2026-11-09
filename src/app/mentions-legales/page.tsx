@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fill, LegalPage } from "@/components/legal-page";
 import { LEGAL } from "@/lib/legal";
 
-export const metadata = { title: "Mentions légales" };
+export const metadata = { title: "Mentions légales", description: "Éditeur, hébergeurs et propriété intellectuelle du site ShiftScope." };
 
 export default function LegalNoticePage() {
   const e = LEGAL.editor;

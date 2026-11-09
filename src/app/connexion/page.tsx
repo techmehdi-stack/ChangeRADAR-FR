@@ -4,7 +4,7 @@ import { AuthShell } from "@/components/auth-shell";
 import { Button, Field, Flash, Input } from "@/components/ui";
 import { readFlash, type Search } from "@/lib/flash";
 
-export const metadata = { title: "Connexion" };
+export const metadata = { title: "Connexion", description: "Connectez-vous à votre espace ShiftScope : veille réglementaire, prix des matières, fournisseurs et appels d'offres." };
 
 export default async function LoginPage({ searchParams }: { searchParams: Search }) {
   const { error, ok, sp, one } = await readFlash(searchParams);

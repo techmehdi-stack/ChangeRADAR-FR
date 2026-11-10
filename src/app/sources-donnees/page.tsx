@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Logo } from "@/components/logo";
 import { SOURCES, type CommercialUse, type Retention } from "@/lib/sources/registry";
 
-export const metadata: Metadata = { title: "Sources des données — ShiftScope", description: "Origine, licence et conditions de réutilisation des données utilisées par ShiftScope." };
+export const metadata: Metadata = { title: "Sources des données", description: "Origine, licence et conditions de réutilisation des données utilisées par ShiftScope." };
 
 const USE: Record<CommercialUse, string> = {
   autorise: "Réutilisation commerciale autorisée",

@@ -16,10 +16,11 @@ export const materialSlug = (m: Material) => m.id.replace(/_/g, "-");
 export const materialBySlug = (slug: string) => MATERIALS.find((m) => materialSlug(m) === slug) ?? null;
 
 /** Thèmes de veille : adresse lisible et intitulé de recherche. */
-export const THEME_PAGES: Array<{ slug: string; id: ThemeId; title: string; intro: string }> = [
+/** `seoTitle` : titre plus court pour Google, quand le titre affiché dépasse la longueur lue dans les résultats. */
+export const THEME_PAGES: Array<{ slug: string; id: ThemeId; title: string; intro: string; seoTitle?: string }> = [
   { slug: "environnement-qhse", id: "environnement_qhse", title: "Veille réglementaire environnement et QHSE", intro: "Installations classées, déchets, substances chimiques (REACH, CLP), santé et sécurité au travail, sécurité des produits : les textes officiels publiés récemment." },
   { slug: "droit-du-travail-rh", id: "travail_rh", title: "Veille réglementaire droit du travail et RH", intro: "Conventions collectives et avenants étendus, salaires minima, formation, temps de travail, cotisations : les textes officiels publiés récemment." },
-  { slug: "achats-commerce-international", id: "supply_chain", title: "Veille réglementaire achats et commerce international", intro: "Mesures antidumping, enregistrement des importations, sanctions et gels d'avoirs, douane et origine des produits : les textes officiels publiés récemment." },
+  { slug: "achats-commerce-international", id: "supply_chain", title: "Veille réglementaire achats et commerce international", seoTitle: "Veille réglementaire achats et import-export", intro: "Mesures antidumping, enregistrement des importations, sanctions et gels d'avoirs, douane et origine des produits : les textes officiels publiés récemment." },
   { slug: "transport", id: "transport", title: "Veille réglementaire transport et logistique", intro: "Transport routier, temps de conduite, marchandises dangereuses, véhicules lourds, ferroviaire et maritime : les textes officiels publiés récemment." },
   { slug: "fiscalite-comptabilite", id: "fiscalite", title: "Veille réglementaire fiscalité et comptabilité", intro: "TVA, impôt sur les sociétés, taxes, facturation électronique, crédits d'impôt et normes comptables : les textes officiels publiés récemment." },
   { slug: "juridique-entreprise", id: "juridique", title: "Veille juridique des entreprises", intro: "Droit des sociétés, entreprises en difficulté, délais de paiement, données personnelles, cybersécurité et concurrence : les textes officiels publiés récemment." },

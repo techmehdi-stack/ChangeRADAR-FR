@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clip, DESCRIPTION_MAX, PAGE_TITLE_MAX } from "@/lib/seo-text";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { PublicShell, TrialCta } from "@/components/public-shell";
@@ -9,11 +10,10 @@ type Params = { params: Promise<{ theme: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const t = themeBySlug((await params).theme);
   if (!t) return {};
-  return { title: `${t.title} : textes officiels des 30 derniers jours`, description: t.intro, alternates: { canonical: `/veille-reglementaire/${t.slug}` } };
+  return { title: clip(t.seoTitle ?? t.title, PAGE_TITLE_MAX), description: clip(t.intro, DESCRIPTION_MAX), alternates: { canonical: `/veille-reglementaire/${t.slug}` } };
 }
 
 const date = (d: string | null) => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "UTC" }) : "");
-const clip = (s: string, n = 240) => (s.length > n ? `${s.slice(0, n).replace(/\s+\S*$/, "")}…` : s);
 
 export default async function ThemeWatchPage({ params }: Params) {
   const t = themeBySlug((await params).theme);
@@ -36,7 +36,7 @@ export default async function ThemeWatchPage({ params }: Params) {
             <li key={x.id} className="py-4">
               <a href={x.source_url} target="_blank" rel="noopener noreferrer" className="font-medium text-navy-900 hover:text-brand-700 hover:underline">{x.title}</a>
               <p className="mt-1 text-xs text-zinc-500">{SOURCE_LABEL[x.source_id]}{x.published_at ? ` · publié le ${date(x.published_at)}` : ""}</p>
-              {x.summary && x.summary !== x.title && <p className="mt-1.5 text-sm text-zinc-600">{clip(x.summary)}</p>}
+              {x.summary && x.summary !== x.title && <p className="mt-1.5 text-sm text-zinc-600">{clip(x.summary, 240)}</p>}
             </li>
           ))}
         </ol>

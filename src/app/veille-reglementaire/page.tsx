@@ -4,8 +4,8 @@ import { PublicShell, TrialCta } from "@/components/public-shell";
 import { THEME_PAGES, loadThemeTexts } from "@/lib/public-pages";
 
 export const metadata: Metadata = {
-  title: "Veille réglementaire pour les PME industrielles : textes officiels par thème",
-  description: "Les textes officiels publiés ces 30 derniers jours, classés par thème : environnement et QHSE, droit du travail, achats et commerce international, transport, fiscalité, droit des entreprises. Sources : Légifrance, EUR-Lex.",
+  title: "Veille réglementaire des PME industrielles",
+  description: "Les textes officiels des 30 derniers jours, par thème : environnement et QHSE, travail, achats, transport, fiscalité, droit des entreprises.",
   alternates: { canonical: "/veille-reglementaire" },
 };
 
@@ -13,7 +13,7 @@ export default async function WatchIndexPage() {
   const counts = await Promise.all(THEME_PAGES.map(async (t) => ({ t, texts: await loadThemeTexts(t.id, 30, 3) })));
   return (
     <PublicShell crumbs={[{ href: "/", label: "Accueil" }, { label: "Veille réglementaire" }]}>
-      <h1 className="text-3xl font-semibold tracking-tight text-navy-900">Veille réglementaire</h1>
+      <h1 className="text-3xl font-semibold tracking-tight text-navy-900">Veille réglementaire des PME industrielles</h1>
       <p className="mt-3 max-w-3xl text-zinc-600">
         Chaque jour, ShiftScope lit le Journal officiel, les conventions collectives, le BOFiP et le Journal officiel de l&apos;Union européenne.
         Voici les textes récents classés par thème, avec un lien vers chaque texte officiel.

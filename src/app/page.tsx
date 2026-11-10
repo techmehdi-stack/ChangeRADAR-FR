@@ -12,9 +12,9 @@ import {
 } from "@/components/landing/icons";
 
 export const metadata: Metadata = {
-  title: "ShiftScope — Veille réglementaire, fournisseurs et marchés pour les PME",
+  title: { absolute: "ShiftScope : veille réglementaire et marché des PME" },
   description:
-    "Veille réglementaire et marché pour les PME de l'industrie, du transport et du BTP : textes officiels triés selon votre profil, prix des matières premières, presse de votre secteur, concurrents et clients.",
+    "Veille réglementaire, prix des matières, fournisseurs et appels d'offres pour les PME industrielles : seulement ce qui vous concerne. Essai gratuit.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "ShiftScope — Anticipez les changements qui impactent votre entreprise",
@@ -166,6 +166,7 @@ export default function Home() {
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Réglementation · fournisseurs · matières · presse — industrie, transport, BTP
             </p>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.3rem]">
+              <span className="mb-3 block text-sm font-semibold uppercase tracking-[0.14em] text-brand-300 sm:text-base">Veille réglementaire et marché des PME</span>
               Anticipez les changements qui impactent votre <span className="text-brand-400">entreprise</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-white/75">

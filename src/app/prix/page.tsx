@@ -5,8 +5,8 @@ import { MATERIALS, type Material } from "@/lib/prices/catalog";
 import { loadAllMaterials, materialSlug, monthLabel, pctLabel } from "@/lib/public-pages";
 
 export const metadata: Metadata = {
-  title: "Prix des matières premières : indices officiels et évolution",
-  description: "Prix de plus de 70 matières premières (métaux, plastiques, énergie, bois, papier, céréales…) d'après les indices officiels de l'INSEE, de Destatis et de la Commission européenne : dernier relevé et variation sur 3 et 12 mois.",
+  title: "Prix des matières premières : indices officiels",
+  description: "Prix de plus de 70 matières premières (métaux, plastiques, énergie, bois, céréales…) d'après les indices officiels : dernier relevé et variations.",
   alternates: { canonical: "/prix" },
 };
 

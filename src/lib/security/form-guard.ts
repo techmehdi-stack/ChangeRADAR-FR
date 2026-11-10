@@ -8,13 +8,21 @@ export const MIN_FILL_MS = 3_000;
 /** Formulaire affiché depuis plus d'un jour : jeton périmé (page laissée ouverte ou rejouée). */
 const MAX_FILL_MS = 86_400_000;
 
-/** Vrai si le formulaire a été rempli à une vitesse humaine. Sans jeton lisible : faux. */
-export function humanTiming(renderedAt: unknown, now = Date.now()): boolean {
+/**
+ * Délai de remplissage : « ok », « too_fast » (envoi plus rapide qu'une personne, ou remplissage automatique du navigateur
+ * très rapide), « expired » (page affichée depuis plus d'un jour), « invalid » (jeton absent ou illisible : envoi direct
+ * par un robot, sans afficher la page).
+ */
+export function fillTiming(renderedAt: unknown, now = Date.now()): "ok" | "too_fast" | "expired" | "invalid" {
   const t = Number(renderedAt);
-  if (!Number.isFinite(t) || t <= 0) return false;
+  if (renderedAt == null || renderedAt === "" || !Number.isFinite(t) || t <= 0) return "invalid";
   const elapsed = now - t;
-  return elapsed >= MIN_FILL_MS && elapsed <= MAX_FILL_MS;
+  if (elapsed > MAX_FILL_MS) return "expired";
+  return elapsed >= MIN_FILL_MS ? "ok" : "too_fast";
 }
+
+export const TOO_FAST_MESSAGE = "Merci de relire votre demande, puis de l'envoyer à nouveau.";
+export const EXPIRED_MESSAGE = "La page était ouverte depuis longtemps : merci d'envoyer à nouveau votre demande.";
 
 /** Lien ou adresse de site dans un texte libre (« https://… », « www.… », « exemple.online/… »). */
 const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.[a-z]{2,}\/)/i;

@@ -122,3 +122,18 @@ export function orderPending(texts: PendingText[], done: Set<string>, priority: 
 }
 /** Vrai si une comparaison conservée contient au moins un article modifié. */
 export const hasChanges = (changes: unknown) => Array.isArray(changes) && changes.length > 0;
+
+/** Légifrance injoignable ou saturé : rien ne doit être conservé, et plusieurs de suite arrêtent le passage. */
+export class LegifranceUnavailable extends Error {}
+/** Texte trop long à comparer dans le temps imparti : mis de côté pour de bon. */
+export class TextTooLong extends Error {}
+
+/**
+ * Suite à donner à un échec de comparaison (fonction pure, testée) : « store_empty » conserve « rien à comparer » pour ne
+ * plus réessayer, « stop_count » compte une indisponibilité de Légifrance, « skip » réessaie au passage suivant.
+ */
+export function failureOutcome(e: unknown): "store_empty" | "stop_count" | "skip" {
+  if (e instanceof TextTooLong) return "store_empty";
+  if (e instanceof LegifranceUnavailable) return "stop_count";
+  return "skip";
+}

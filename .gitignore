@@ -13,3 +13,6 @@ supabase/.branches/
 .deck-build/
 .DS_Store
 Thumbs.db
+
+# Outils tiers clonés à part (jamais dans ce dépôt)
+/sellbird/

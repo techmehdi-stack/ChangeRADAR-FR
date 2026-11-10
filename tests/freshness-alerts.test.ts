@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ago, freshnessFor, isStale } from "@/lib/freshness";
-import { MAX_PER_EMAIL, alertSynthesis, immediateEmail, oncePerRef, weekKey, type UrgentItem } from "@/lib/immediate-alerts";
+import { MAX_PER_EMAIL, alertSynthesis, immediateEmail, oncePerRef, weekKey, weeklyRef, type UrgentItem } from "@/lib/immediate-alerts";
 
 const now = new Date("2026-11-02T12:00:00Z");
 const runs = [
@@ -80,4 +80,18 @@ describe("alertes critiques : une fois par semaine, avec une synthèse", () => {
     expect(m.html).toContain("&lt;Fournisseur&gt;");
     expect(m.text).toContain("une fois par semaine");
   });
+});
+
+describe("alertes critiques : pas de doublon en changement de semaine", () => {
+  it("la clé suit la semaine de détection, pas celle de l'envoi", () => {
+    const detected = "2026-11-08T22:00:00Z"; // dimanche soir
+    const sunday = weeklyRef("news", "s1", "economie_finance", detected);
+    const monday = weeklyRef("news", "s1", "economie_finance", detected);
+    expect(sunday).toBe(monday);
+    expect(sunday).toBe("news:s1:economie_finance:2026-W45");
+  });
+  it("un autre événement du même thème la semaine suivante a une nouvelle clé", () => {
+    expect(weeklyRef("news", "s1", "economie_finance", "2026-11-09T08:00:00Z")).toBe("news:s1:economie_finance:2026-W46");
+  });
+  it("thème inconnu : clé stable", () => expect(weeklyRef("signal", "c1", null, "2026-11-04T08:00:00Z")).toBe("signal:c1:autre:2026-W45"));
 });

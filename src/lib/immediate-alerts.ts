@@ -28,6 +28,13 @@ export function weekKey(d: Date): string {
   return `${t.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
+/**
+ * Clé d'alerte d'un événement : une par sujet (fournisseur, entreprise), par thème et par semaine. La semaine est celle de la
+ * détection de l'événement, pas celle de l'envoi : un événement relevé le dimanche soir et revu le lundi garde la même clé
+ * et n'est pas envoyé deux fois.
+ */
+export const weeklyRef = (prefix: string, subject: string, theme: string | null, detectedAt: string) => `${prefix}:${subject}:${theme ?? "autre"}:${weekKey(new Date(detectedAt))}`;
+
 /** Un seul élément par clé et par organisation dans un même passage : le premier de la liste. */
 export function oncePerRef(items: UrgentItem[]): UrgentItem[] {
   const seen = new Set<string>();
@@ -114,11 +121,10 @@ async function urgentItems(db: SupabaseClient, since: string, now: Date): Promis
   const recent = new Date(now.getTime() - 3 * 86_400_000).toISOString();
   const today = now.toISOString().slice(0, 10);
   const in7 = new Date(now.getTime() + 7 * 86_400_000).toISOString().slice(0, 10);
-  const week = weekKey(now);
   const [news, signals, analyses, deadlines] = await Promise.all([
-    db.from("supplier_news").select("id, organization_id, supplier_id, event_domain, suppliers(name), news_articles!inner(title, published_at)")
+    db.from("supplier_news").select("id, organization_id, supplier_id, event_domain, created_at, suppliers(name), news_articles!inner(title, published_at)")
       .eq("importance_level", "critique").eq("match_status", "confirme").neq("user_status", "ecarte").gte("created_at", since).gte("news_articles.published_at", recent).limit(500),
-    db.from("company_signals").select("id, organization_id, company_id, kind, event_domain, title, watched_companies(name)").eq("severity", "critique").neq("user_status", "ecarte").gte("created_at", since).gte("event_date", recent.slice(0, 10)).limit(500),
+    db.from("company_signals").select("id, organization_id, company_id, kind, event_domain, created_at, title, watched_companies(name)").eq("severity", "critique").neq("user_status", "ecarte").gte("created_at", since).gte("event_date", recent.slice(0, 10)).limit(500),
     db.from("impact_analyses").select("id, organization_id, event_id, external_events!inner(title, published_at)")
       .eq("level", "critique").in("match_level", ["exacte", "forte"]).neq("status", "ecartee").gte("created_at", since).gte("external_events.published_at", recent).limit(500),
     db.from("impact_analyses").select("id, organization_id, event_id, external_events!inner(title, effective_at)")
@@ -131,11 +137,11 @@ async function urgentItems(db: SupabaseClient, since: string, now: Date): Promis
     ...(news.data ?? []).map((n) => {
       const s = n.suppliers as unknown as { name: string } | null;
       const a = n.news_articles as unknown as { title: string } | null;
-      return { orgId: n.organization_id, ref: `news:${n.supplier_id}:${n.event_domain}:${week}`, kind: "fournisseur" as const, title: a?.title ?? "Actualité", detail: s?.name ?? null, link: `/fournisseurs/veille/${n.supplier_id}` };
+      return { orgId: n.organization_id, ref: weeklyRef("news", n.supplier_id, n.event_domain, n.created_at), kind: "fournisseur" as const, title: a?.title ?? "Actualité", detail: s?.name ?? null, link: `/fournisseurs/veille/${n.supplier_id}` };
     }),
     ...(signals.data ?? []).map((g) => {
       const c = g.watched_companies as unknown as { name: string } | null;
-      return { orgId: g.organization_id, ref: `signal:${g.company_id}:${g.event_domain ?? g.kind}:${week}`, kind: "entreprise" as const, title: g.title, detail: c?.name ?? null, link: `/concurrents/${g.company_id}` };
+      return { orgId: g.organization_id, ref: weeklyRef("signal", g.company_id, g.event_domain ?? g.kind, g.created_at), kind: "entreprise" as const, title: g.title, detail: c?.name ?? null, link: `/concurrents/${g.company_id}` };
     }),
     // Rappel du calendrier : entrée en vigueur dans les 7 jours d'un texte important qui concerne directement l'entreprise.
     ...(deadlines.data ?? []).map((a) => {

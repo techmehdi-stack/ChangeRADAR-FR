@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { back } from "@/lib/flash";
 import { allowByIp, TOO_MANY } from "@/lib/security/rate-limit";
 import { defaultMailer } from "@/lib/email";
-import { containsLink, freeDomainEmail, humanTiming, LINK_MESSAGE } from "@/lib/security/form-guard";
+import { containsLink, EXPIRED_MESSAGE, fillTiming, freeDomainEmail, LINK_MESSAGE, TOO_FAST_MESSAGE } from "@/lib/security/form-guard";
 import { isAllowedSignupEmail, PRO_EMAIL_MESSAGE } from "@/lib/security/pro-email";
 import { EMPLOYEE_RANGES, JOB_FUNCTIONS, SECTORS } from "@/lib/labels";
 
@@ -28,8 +28,12 @@ export async function requestDemo(formData: FormData) {
   // Champ piège invisible : rempli uniquement par les robots.
   const quote = formData.get("type") === "devis";
   const P = quote ? `${PAGE}?type=devis` : PAGE;
-  // Champ piège rempli, ou envoi plus rapide qu'une personne : réponse normale, rien n'est enregistré ni envoyé.
-  if (String(formData.get("website") ?? "") || !humanTiming(formData.get("ts"))) back(P, "ok", "Merci, votre demande a bien été enregistrée.");
+  // Champ piège rempli, ou envoi sans afficher la page : robot, réponse normale, rien n'est enregistré ni envoyé.
+  const timing = fillTiming(formData.get("ts"));
+  if (String(formData.get("website") ?? "") || timing === "invalid") back(P, "ok", "Merci, votre demande a bien été enregistrée.");
+  // Envoi très rapide (remplissage automatique) ou page ancienne : une personne peut renvoyer, rien n'est perdu en silence.
+  if (timing === "too_fast") back(P, "erreur", TOO_FAST_MESSAGE);
+  if (timing === "expired") back(P, "erreur", EXPIRED_MESSAGE);
   const parsed = DemoRequest.safeParse({
     full_name: formData.get("full_name"),
     email: formData.get("email"),

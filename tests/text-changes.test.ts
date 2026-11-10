@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { articleLabel, diffArticle, extractArticleRefs, hasChanges, modifiedBy, normalizeArticle, orderPending } from "@/lib/radar/changes";
+import { articleLabel, diffArticle, extractArticleRefs, failureOutcome, hasChanges, LegifranceUnavailable, modifiedBy, normalizeArticle, orderPending, TextTooLong } from "@/lib/radar/changes";
 
 const CODES = ["code de la défense", "code du travail", "code de l'environnement", "code général des impôts"];
 
@@ -60,4 +60,10 @@ describe("ce qui change : calcul à l'avance", () => {
     expect(hasChanges(null)).toBe(false);
     expect(hasChanges([{ num: "L1" }])).toBe(true);
   });
+});
+
+describe("ce qui change : suite donnée à un échec", () => {
+  it("un texte trop long est mis de côté pour de bon", () => expect(failureOutcome(new TextTooLong("x"))).toBe("store_empty"));
+  it("une indisponibilité de Légifrance compte pour l'arrêt du passage", () => expect(failureOutcome(new LegifranceUnavailable("x"))).toBe("stop_count"));
+  it("un texte introuvable est réessayé plus tard, sans bloquer les autres", () => expect(failureOutcome(new Error("introuvable"))).toBe("skip"));
 });

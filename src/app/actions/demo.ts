@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { back } from "@/lib/flash";
 import { allowByIp, TOO_MANY } from "@/lib/security/rate-limit";
 import { defaultMailer } from "@/lib/email";
+import { containsLink, freeDomainEmail, humanTiming, LINK_MESSAGE } from "@/lib/security/form-guard";
+import { isAllowedSignupEmail, PRO_EMAIL_MESSAGE } from "@/lib/security/pro-email";
 import { EMPLOYEE_RANGES, JOB_FUNCTIONS, SECTORS } from "@/lib/labels";
 
 const PAGE = "/demande-demo";
@@ -26,7 +28,8 @@ export async function requestDemo(formData: FormData) {
   // Champ piège invisible : rempli uniquement par les robots.
   const quote = formData.get("type") === "devis";
   const P = quote ? `${PAGE}?type=devis` : PAGE;
-  if (String(formData.get("website") ?? "")) back(P, "ok", "Merci, votre demande a bien été enregistrée.");
+  // Champ piège rempli, ou envoi plus rapide qu'une personne : réponse normale, rien n'est enregistré ni envoyé.
+  if (String(formData.get("website") ?? "") || !humanTiming(formData.get("ts"))) back(P, "ok", "Merci, votre demande a bien été enregistrée.");
   const parsed = DemoRequest.safeParse({
     full_name: formData.get("full_name"),
     email: formData.get("email"),
@@ -38,6 +41,9 @@ export async function requestDemo(formData: FormData) {
     consent: formData.get("consent") === "on",
   });
   if (!parsed.success) back(P, "erreur", parsed.error.issues[0].message);
+  // Même règle qu'à l'inscription : adresse professionnelle, ni messagerie grand public ni domaine gratuit.
+  if (!isAllowedSignupEmail(parsed.data.email) || freeDomainEmail(parsed.data.email)) back(P, "erreur", PRO_EMAIL_MESSAGE);
+  if (containsLink(parsed.data.message, parsed.data.full_name, parsed.data.company)) back(P, "erreur", LINK_MESSAGE);
   if (!(await allowByIp("demo"))) back(P, "erreur", TOO_MANY);
 
   // Devis : même table que les démonstrations, repéré par le préfixe du message (pas de colonne dédiée).

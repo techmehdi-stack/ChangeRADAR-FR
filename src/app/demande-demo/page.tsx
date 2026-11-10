@@ -37,6 +37,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Search 
           {/* Champ piège pour les robots, invisible pour les personnes et les lecteurs d'écran. */}
           <div className="absolute -left-[9999px]" aria-hidden="true">
             <label>Site web <input name="website" tabIndex={-1} autoComplete="off" /></label>
+            <input type="hidden" name="ts" value={Date.now()} />
           </div>
           <label className="flex items-start gap-2 text-xs text-ink-muted sm:col-span-2">
             <input type="checkbox" name="consent" required className="mt-0.5" />

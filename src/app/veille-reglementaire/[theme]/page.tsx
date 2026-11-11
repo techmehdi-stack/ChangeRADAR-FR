@@ -3,6 +3,7 @@ import { clip, DESCRIPTION_MAX, PAGE_TITLE_MAX } from "@/lib/seo-text";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { PublicShell, TrialCta } from "@/components/public-shell";
+import { guidesForTheme } from "@/lib/guides";
 import { SOURCE_LABEL, SOURCE_LICENCE, THEME_PAGES, loadThemeTexts, themeBySlug } from "@/lib/public-pages";
 
 type Params = { params: Promise<{ theme: string }> };
@@ -42,6 +43,15 @@ export default async function ThemeWatchPage({ params }: Params) {
         </ol>
       ) : (
         <p className="mt-6 rounded-lg bg-zinc-50 px-4 py-3 text-sm text-zinc-600">Aucun texte sur ce thème ces 30 derniers jours.</p>
+      )}
+
+      {guidesForTheme(t.slug).length > 0 && (
+        <section className="mt-8 rounded-xl border border-zinc-200 p-5">
+          <h2 className="text-lg font-semibold text-navy-900">Guide pratique</h2>
+          <ul className="mt-2 space-y-1">
+            {guidesForTheme(t.slug).map((g) => <li key={g.slug}><Link href={`/guides/${g.slug}`} className="text-brand-700 hover:underline">{g.title}</Link></li>)}
+          </ul>
+        </section>
       )}
 
       <TrialCta title="Seulement les textes qui concernent votre entreprise" text="Tapez le nom de votre entreprise : ShiftScope retrouve votre secteur, votre convention collective et vos installations, écarte les textes sans lien avec vous et explique pour chacun pourquoi vous êtes concerné et ce qu'il faut faire." />

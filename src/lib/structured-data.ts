@@ -39,6 +39,21 @@ export function faqLd(items: Array<{ q: string; a: string }>) {
   return { "@type": "FAQPage", mainEntity: items.map((i) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: i.a } })) };
 }
 
+/** Article de fond (guide) : titre, description et date de mise à jour visibles sur la page. */
+export function articleLd(base: string, a: { path: string; title: string; description: string; updated: string }) {
+  return {
+    "@type": "Article",
+    headline: a.title,
+    description: a.description,
+    url: `${base}${a.path}`,
+    mainEntityOfPage: `${base}${a.path}`,
+    dateModified: a.updated,
+    inLanguage: "fr-FR",
+    author: { "@id": `${base}/#organisation` },
+    publisher: { "@id": `${base}/#organisation` },
+  };
+}
+
 /** Fil d'Ariane : la dernière étape (la page elle-même) n'a pas de lien, comme à l'écran. */
 export function breadcrumbLd(base: string, crumbs: Crumb[]) {
   return {

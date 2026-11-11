@@ -1,4 +1,5 @@
 import { THEME_PAGES } from "@/lib/public-pages";
+import { GUIDES } from "@/lib/guides";
 import { siteBase } from "@/lib/structured-data";
 
 /**
@@ -24,6 +25,10 @@ export function GET() {
     "## Veille réglementaire par thème",
     "",
     ...THEME_PAGES.map((t) => `- [${t.title}](${b}/veille-reglementaire/${t.slug})`),
+    "",
+    "## Guides pratiques",
+    "",
+    ...GUIDES.map((g) => `- [${g.title}](${b}/guides/${g.slug}) : ${g.description}`),
     "",
     "## Contact",
     "",

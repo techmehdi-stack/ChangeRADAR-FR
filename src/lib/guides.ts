@@ -7,9 +7,14 @@
  */
 import { CBAM } from "@/content/guides/cbam";
 import { EUDR } from "@/content/guides/eudr";
+import { ISO14001 } from "@/content/guides/iso-14001";
+import { MACHINES } from "@/content/guides/machines";
 import { PPWR } from "@/content/guides/ppwr";
 import { REACH } from "@/content/guides/reach";
 import { VEILLE } from "@/content/guides/veille-reglementaire";
+import type { GuideQuiz } from "@/lib/guide-quiz";
+
+export { quizVerdict, type GuideQuiz } from "@/lib/guide-quiz";
 
 export type GuideBlock =
   | { type: "p"; text: string }
@@ -36,6 +41,10 @@ export type Guide = {
   themeSlug: string;
   /** Réponse directe en tête de page : définition puis l'essentiel. */
   intro: GuideBlock[];
+  /** Encadré « L'essentiel en 30 secondes », sous l'introduction. */
+  essentiel: { concerne: string; quand: string; quoiFaire: string; risque: string };
+  /** Test « Suis-je concerné ? » : questions oui/non. any = concerné dès un oui ; all = concerné si tout est oui. */
+  quiz: GuideQuiz;
   sections: GuideSection[];
   faq: Array<{ q: string; a: string }>;
   sources: Array<{ label: string; url: string }>;
@@ -43,7 +52,7 @@ export type Guide = {
   cta: { title: string; text: string };
 };
 
-export const GUIDES: Guide[] = [PPWR, REACH, CBAM, EUDR, VEILLE];
+export const GUIDES: Guide[] = [PPWR, REACH, CBAM, EUDR, MACHINES, ISO14001, VEILLE];
 
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug) ?? null;
 export const guidesForTheme = (themeSlug: string) => GUIDES.filter((g) => g.themeSlug === themeSlug);
@@ -68,7 +77,8 @@ export function guideText(g: Guide): string {
         return `${b.text} ${b.cite}`;
     }
   };
-  return [g.title, ...g.intro.map(block), ...g.sections.flatMap((s) => [s.title, ...s.blocks.map(block)]), ...g.faq.flatMap((f) => [f.q, f.a])].join(" ");
+  const e = g.essentiel;
+  return [g.title, ...g.intro.map(block), e.concerne, e.quand, e.quoiFaire, e.risque, ...g.sections.flatMap((s) => [s.title, ...s.blocks.map(block)]), ...g.faq.flatMap((f) => [f.q, f.a])].join(" ");
 }
 
 /** Morceaux d'une ligne de texte : texte simple, **gras** ou [lien](adresse). */

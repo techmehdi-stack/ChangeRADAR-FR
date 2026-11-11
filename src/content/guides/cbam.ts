@@ -23,6 +23,22 @@ export const CBAM: Guide = {
       text: "La phase de déclaration seule s'est terminée fin 2025. **Depuis le 1er janvier 2026, le régime définitif s'applique** : seul un déclarant MACF autorisé peut importer ces marchandises, avec une déclaration annuelle et des certificats à restituer, pour la première fois en 2027. Un seuil de 50 tonnes par an exempte les petits importateurs.",
     },
   ],
+  essentiel: {
+    concerne: "Les importateurs de ciment, fer et acier, aluminium, engrais, électricité et hydrogène produits hors de l'Union, au-delà de 50 tonnes par an.",
+    quand: "Régime définitif depuis le 1er janvier 2026. Certificats vendus à partir du 1er février 2027. Première déclaration annuelle au 30 septembre 2027.",
+    quoiFaire: "Lister vos importations hors Union par code douanier, calculer votre masse nette annuelle, désigner le déclarant autorisé, demander les données d'émissions à vos fournisseurs.",
+    risque: "Une amende pour chaque certificat non restitué, alignée sur l'amende pour émissions excédentaires du système européen de quotas (article 26).",
+  },
+  quiz: {
+    rule: "all",
+    questions: [
+      "Importez-vous depuis un pays hors de l'Union du ciment, de la fonte, du fer, de l'acier, de l'aluminium, des engrais ou de l'hydrogène, y compris sous forme de produits (tubes, vis, profilés…) ?",
+      "Ces importations dépassent-elles 50 tonnes au total sur l'année ?",
+    ],
+    yes: "Le CBAM vous concerne pleinement : vous, ou votre représentant en douane, devez être déclarant MACF autorisé, déclarer vos importations chaque année et restituer des certificats à partir de 2027.",
+    partial: "Vous êtes sans doute exempté par le seuil de 50 tonnes par an. Surveillez vos volumes : au-delà, toutes les importations de l'année deviennent soumises au CBAM.",
+    no: "Le CBAM ne vous concerne pas directement. Vos fournisseurs qui importent ces matières pourront toutefois en répercuter le coût dans leurs prix.",
+  },
   sections: [
     {
       id: "produits",

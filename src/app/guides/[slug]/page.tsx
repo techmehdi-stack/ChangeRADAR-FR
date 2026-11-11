@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GuideBlockView } from "@/components/guide-blocks";
+import { GuideQuiz } from "@/components/guide-quiz";
 import { JsonLd } from "@/components/json-ld";
 import { PublicShell, TrialCta } from "@/components/public-shell";
 import { GUIDES, guideBySlug, guideDate } from "@/lib/guides";
@@ -43,14 +44,29 @@ export default async function GuidePage({ params }: Params) {
 
         <div className="mt-6">{g.intro.map((b, i) => <GuideBlockView key={i} block={b} />)}</div>
 
+        <aside aria-labelledby="essentiel" className="mt-6 rounded-xl border border-brand-200 bg-brand-50/60 p-5">
+          <h2 id="essentiel" className="text-base font-semibold text-navy-900">L&apos;essentiel en 30 secondes</h2>
+          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+            {([["Qui est concerné", g.essentiel.concerne], ["Quand", g.essentiel.quand], ["Que faire", g.essentiel.quoiFaire], ["Ce que vous risquez", g.essentiel.risque]] as const).map(([k, v]) => (
+              <div key={k}><dt className="font-semibold text-navy-900">{k}</dt><dd className="mt-0.5 text-zinc-700">{v}</dd></div>
+            ))}
+          </dl>
+        </aside>
+
         <nav aria-label="Sommaire" className="mt-8 rounded-xl border border-zinc-200 p-5">
           <p className="text-sm font-semibold text-navy-900">Sommaire</p>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
+            <li><a href="#suis-je-concerne" className="text-brand-700 hover:underline">Suis-je concerné ?</a></li>
             {g.sections.map((s) => <li key={s.id}><a href={`#${s.id}`} className="text-brand-700 hover:underline">{s.title}</a></li>)}
             <li><a href="#questions" className="text-brand-700 hover:underline">Questions fréquentes</a></li>
             <li><a href="#sources" className="text-brand-700 hover:underline">Sources</a></li>
           </ol>
         </nav>
+
+        <section id="suis-je-concerne" className="scroll-mt-6">
+          <h2 className="mt-10 text-xl font-semibold text-navy-900">Suis-je concerné ? Le test en {g.quiz.questions.length} questions</h2>
+          <GuideQuiz quiz={g.quiz} />
+        </section>
 
         {g.sections.map((s) => (
           <section key={s.id} id={s.id} className="scroll-mt-6">

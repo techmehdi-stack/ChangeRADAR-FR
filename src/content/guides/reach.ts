@@ -23,6 +23,22 @@ export const REACH: Guide = {
       text: "Son principe tient en une phrase : **« pas de données, pas de marché »** (article 5). Une substance fabriquée ou importée à 1 tonne ou plus par an doit être enregistrée avant d'être mise sur le marché.",
     },
   ],
+  essentiel: {
+    concerne: "Toute entreprise qui fabrique, importe ou utilise des produits chimiques, et tout fabricant ou importateur d'articles (pièces, emballages, produits finis).",
+    quand: "En vigueur depuis 2007. La liste des substances très préoccupantes est mise à jour régulièrement : chaque ajout peut créer une obligation d'information.",
+    quoiFaire: "Repérer vos achats hors Union, appliquer les fiches de données de sécurité, demander à vos fournisseurs les substances très préoccupantes présentes au-delà de 0,1 % et informer vos clients.",
+    risque: "Sanctions fixées par chaque État membre, effectives, proportionnées et dissuasives (article 126), et substances interdites de marché faute d'enregistrement (article 5).",
+  },
+  quiz: {
+    rule: "any",
+    questions: [
+      "Importez-vous des produits chimiques, des mélanges ou des matières depuis un pays hors de l'Union ?",
+      "Utilisez-vous des produits chimiques dans votre production (peintures, solvants, huiles, colles, bains de traitement) ?",
+      "Fabriquez-vous ou importez-vous des articles : pièces, composants, emballages ou produits finis ?",
+    ],
+    yes: "REACH vous concerne. Selon votre rôle : enregistrement dès 1 tonne par an pour vos importations hors Union, respect des fiches de données de sécurité, ou information de vos clients sur les substances très préoccupantes au-delà de 0,1 % dans vos articles.",
+    no: "REACH vous concerne peu directement. Vos fournisseurs restent tenus de vous transmettre les informations utiles sur leurs produits.",
+  },
   sections: [
     {
       id: "qui-est-concerne",

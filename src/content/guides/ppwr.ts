@@ -24,6 +24,23 @@ export const PPWR: Guide = {
       text: "L'essentiel en quatre points pour une PME industrielle : les PFAS sont déjà limités dans les emballages alimentaires ; les fabricants doivent tenir une documentation technique et une déclaration UE de conformité ; une étiquette harmonisée arrive en 2028 ; recyclabilité, plastique recyclé, réemploi et formats interdits s'appliquent en 2030.",
     },
   ],
+  essentiel: {
+    concerne: "Toute entreprise qui fabrique, remplit, importe, distribue ou expédie des emballages : de vente, groupés ou de transport, quel que soit le matériau.",
+    quand: "Applicable depuis le 12 août 2026. Étiquette harmonisée le 12 août 2028 ; recyclabilité, plastique recyclé et formats interdits le 1er janvier 2030.",
+    quoiFaire: "Inventorier vos emballages, demander les preuves PFAS à vos fournisseurs, préparer la documentation technique si vous fabriquez des emballages, viser le plastique recyclé de 2030.",
+    risque: "Sanctions fixées par chaque État membre au plus tard le 12 février 2027, dont des amendes administratives pour les règles des articles 24 à 29 (article 68).",
+  },
+  quiz: {
+    rule: "any",
+    questions: [
+      "Fabriquez-vous des emballages, ou les faites-vous fabriquer sous votre nom ou votre marque ?",
+      "Remplissez-vous des emballages avec vos produits (produits alimentaires, cosmétiques, chimiques…) ?",
+      "Importez-vous des emballages ou des produits emballés depuis un pays hors de l'Union ?",
+      "Expédiez-vous vos produits sur palettes, en cartons, en caisses ou sous film ?",
+    ],
+    yes: "Le PPWR vous concerne : au minimum pour vos emballages de transport, et pour toutes les obligations de conformité si vous fabriquez ou remplissez des emballages. Commencez par l'inventaire décrit plus bas.",
+    no: "Vous êtes probablement peu concerné par le PPWR. Vos fournisseurs d'emballages devront toutefois le respecter : vérifiez avec eux ce qui change.",
+  },
   sections: [
     {
       id: "qui-est-concerne",

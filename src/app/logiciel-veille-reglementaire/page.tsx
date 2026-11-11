@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: "Logiciel de veille réglementaire pour PME",
   description: DESCRIPTION,
   alternates: { canonical: "/logiciel-veille-reglementaire" },
-  openGraph: { title: "Logiciel de veille réglementaire pour PME industrielles", description: DESCRIPTION, url: "/logiciel-veille-reglementaire" },
+  openGraph: { title: "Logiciel de veille réglementaire pour PME industrielles", description: DESCRIPTION, url: "/logiciel-veille-reglementaire", images: "/opengraph-image" },
 };
 
 const PRODUCT_FAQ = [

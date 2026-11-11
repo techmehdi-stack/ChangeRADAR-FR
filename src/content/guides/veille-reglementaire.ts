@@ -24,6 +24,23 @@ export const VEILLE: Guide = {
       text: "Pour une PME industrielle, elle touche l'environnement (installations classées, déchets, substances), la santé et la sécurité au travail, le droit social, la fiscalité, les produits vendus et les achats. Elle se fait en six étapes : définir son périmètre, choisir ses sources, trier, analyser, agir et tracer.",
     },
   ],
+  essentiel: {
+    concerne: "Toutes les entreprises : un texte publié au Journal officiel s'applique dès son entrée en vigueur. Les entreprises certifiées ISO 14001 ou ISO 45001 doivent en plus le démontrer.",
+    quand: "En continu : au moins une lecture hebdomadaire des journaux officiels français et européen.",
+    quoiFaire: "Définir son périmètre, choisir ses sources, trier les textes applicables, analyser leur impact, agir et tracer le tout dans un registre de conformité.",
+    risque: "Mise en demeure, amende, arrêt d'activité ou produit bloqué, et non-conformité lors de l'audit de certification.",
+  },
+  quiz: {
+    rule: "any",
+    questions: [
+      "Êtes-vous certifié ISO 14001 ou ISO 45001, ou en cours de certification ?",
+      "Exploitez-vous une installation classée (ICPE) ou utilisez-vous des produits chimiques ?",
+      "Vos clients vous demandent-ils des preuves de conformité (questionnaires, déclarations, audits) ?",
+      "Achetez-vous des matières ou des produits hors de l'Union ?",
+    ],
+    yes: "Vous avez besoin d'une veille réglementaire structurée, avec un registre de conformité à jour. La méthode en 6 étapes ci-dessous vous donne la marche à suivre.",
+    no: "Votre veille peut rester légère, mais elle reste nécessaire : droit du travail, fiscalité et sécurité des produits évoluent pour toutes les entreprises.",
+  },
   sections: [
     {
       id: "pourquoi",
@@ -50,7 +67,7 @@ export const VEILLE: Guide = {
             ["Fiscalité", "TVA, impôts et taxes, facturation électronique, crédits d'impôt"],
           ],
         },
-        { type: "p", text: "Voir les guides détaillés : [règlement PPWR](/guides/ppwr-reglement-emballages), [règlement REACH](/guides/reach-reglement-substances-chimiques), [CBAM](/guides/cbam-mecanisme-ajustement-carbone-frontieres) et [EUDR](/guides/eudr-reglement-deforestation)." },
+        { type: "p", text: "Voir les guides détaillés : [règlement PPWR](/guides/ppwr-reglement-emballages), [règlement REACH](/guides/reach-reglement-substances-chimiques), [CBAM](/guides/cbam-mecanisme-ajustement-carbone-frontieres), [EUDR](/guides/eudr-reglement-deforestation), [règlement machines](/guides/reglement-machines-2023-1230) et [veille réglementaire ISO 14001](/guides/veille-reglementaire-iso-14001)." },
       ],
     },
     {

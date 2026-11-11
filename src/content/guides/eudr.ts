@@ -23,6 +23,22 @@ export const EUDR: Guide = {
       text: "Après deux reports, le règlement s'applique **à partir du 30 décembre 2026**, et **à partir du 30 juin 2027 pour les micro et petites entreprises** établies au 31 décembre 2024, sauf pour les produits du bois déjà couverts par l'ancien règlement bois (article 38).",
     },
   ],
+  essentiel: {
+    concerne: "Les entreprises qui mettent sur le marché de l'Union, transforment, revendent ou exportent du bois, du papier, du caoutchouc, du soja, de l'huile de palme, du cacao, du café, des bovins ou des produits qui en sont issus.",
+    quand: "À partir du 30 décembre 2026 ; le 30 juin 2027 pour les micro et petites entreprises établies au 31 décembre 2024 (hors produits du bois de l'ancien règlement bois).",
+    quoiFaire: "Repérer vos produits visés par code douanier, identifier votre rôle (opérateur, opérateur en aval, commerçant), demander les numéros de déclaration à vos fournisseurs et tout conserver 5 ans.",
+    risque: "Sanctions fixées par chaque État membre : amende maximale d'au moins 4 % du chiffre d'affaires dans l'Union, confiscation, exclusion des marchés publics jusqu'à 12 mois (article 25).",
+  },
+  quiz: {
+    rule: "all",
+    questions: [
+      "Achetez-vous, transformez-vous ou vendez-vous du bois, du papier ou carton, du caoutchouc naturel, du soja, de l'huile de palme, du cacao, du café, de la viande bovine, ou des produits qui en contiennent (meubles, caisses en bois, pneus, chocolat…) ?",
+      "Ces produits sont-ils mis sur le marché de l'Union ou exportés par votre entreprise ?",
+    ],
+    yes: "L'EUDR vous concerne. Vos obligations dépendent de votre rôle : diligence raisonnée si vous mettez le produit le premier sur le marché, sinon conservation pendant 5 ans des informations sur vos fournisseurs et vos clients.",
+    partial: "Vous manipulez des produits visés : vérifiez avec vos fournisseurs et vos clients qui les met sur le marché. Si c'est vous, l'EUDR s'applique.",
+    no: "L'EUDR ne vous concerne probablement pas. Vérifiez tout de même vos emballages et palettes en bois, visés dans certaines conditions par l'annexe I.",
+  },
   sections: [
     {
       id: "produits",

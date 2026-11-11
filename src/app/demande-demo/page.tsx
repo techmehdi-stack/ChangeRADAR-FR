@@ -5,7 +5,7 @@ import { Button, Field, Flash, Input, Select, Textarea } from "@/components/ui";
 import { readFlash, type Search } from "@/lib/flash";
 import { EMPLOYEE_RANGES, JOB_FUNCTIONS, SECTORS } from "@/lib/labels";
 
-export const metadata = { title: "Demander une démonstration ou un devis", description: "Découvrez ShiftScope en 30 minutes ou recevez une offre adaptée à votre PME : réglementation, matières premières, fournisseurs et appels d'offres." };
+export const metadata = { title: "Demander une démonstration ou un devis", description: "Découvrez ShiftScope en 30 minutes ou recevez une offre adaptée à votre PME : réglementation, matières premières, fournisseurs et appels d'offres.", alternates: { canonical: "/demande-demo" } };
 
 export default async function DemoPage({ searchParams }: { searchParams: Search }) {
   const { error, ok, sp, one } = await readFlash(searchParams);

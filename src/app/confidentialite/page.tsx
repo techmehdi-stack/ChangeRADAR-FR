@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fill, LegalPage } from "@/components/legal-page";
 import { LEGAL } from "@/lib/legal";
 
-export const metadata = { title: "Politique de confidentialité", description: "Quelles données personnelles ShiftScope traite, pourquoi, combien de temps, et comment exercer vos droits." };
+export const metadata = { title: "Politique de confidentialité", description: "Quelles données personnelles ShiftScope traite, pourquoi, combien de temps, et comment exercer vos droits.", alternates: { canonical: "/confidentialite" } };
 
 export default function PrivacyPage() {
   const e = LEGAL.editor;

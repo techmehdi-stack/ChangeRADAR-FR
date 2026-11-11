@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { clip, DESCRIPTION_MAX, PAGE_TITLE_MAX, shortMaterial } from "@/lib/seo-text";
+import { clip, DESCRIPTION_MAX, priceTitle } from "@/lib/seo-text";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { PriceChart, PublicShell, TrialCta } from "@/components/public-shell";
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const m = materialBySlug((await params).matiere);
   if (!m) return {};
   return {
-    title: clip(`Prix ${shortMaterial(m.label)} : évolution et indice officiel`, PAGE_TITLE_MAX),
+    title: priceTitle(m.label),
     description: clip(`${m.label} : dernier relevé, variation sur 3 et 12 mois, courbe sur deux ans et textes officiels qui font bouger le prix. Source : ${sourceOf(m.idbank).label}.`, DESCRIPTION_MAX),
     alternates: { canonical: `/prix/${materialSlug(m)}` },
   };

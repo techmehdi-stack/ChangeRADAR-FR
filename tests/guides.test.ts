@@ -1,38 +1,75 @@
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
-import { GUIDES, guideBySlug, guideDate, guidesForTheme } from "@/lib/guides";
+import { GUIDES, guideBySlug, guideDate, guidesForTheme, guideText, parseInline } from "@/lib/guides";
 import { THEME_PAGES } from "@/lib/public-pages";
 import { clip, DESCRIPTION_MAX, PAGE_TITLE_MAX } from "@/lib/seo-text";
 import { articleLd, faqLd } from "@/lib/structured-data";
 
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
 describe("guides pratiques", () => {
   it("chaque guide a un titre et une description à la longueur lue par Google", () => {
     for (const g of GUIDES) {
-      expect(g.seoTitle).toBe(clip(g.seoTitle, PAGE_TITLE_MAX));
-      expect(g.description).toBe(clip(g.description, DESCRIPTION_MAX));
+      expect(g.seoTitle, g.slug).toBe(clip(g.seoTitle, PAGE_TITLE_MAX));
+      expect(g.description, g.slug).toBe(clip(g.description, DESCRIPTION_MAX));
     }
   });
-  it("chaque guide est relié à un thème existant, cite une source officielle et a une FAQ", () => {
+  it("chaque guide vise ses recherches dans le titre, la description et le texte", () => {
     for (const g of GUIDES) {
+      const main = fold(g.targets[0]);
+      expect(fold(g.seoTitle), g.slug).toContain(main);
+      expect(fold(g.title), g.slug).toContain(main);
+      expect(fold(g.description), g.slug).toContain(main);
+      expect(fold(g.intro[0].type === "p" ? g.intro[0].text : ""), g.slug).toContain(main);
+      expect(guideText(g).split(/\s+/).length, g.slug).toBeGreaterThan(900);
+    }
+    expect(fold(guideBySlug("ppwr-reglement-emballages")!.seoTitle)).toContain("reglement ppwr");
+  });
+  it("chaque guide est relié à un thème, cite des sources officielles et a une FAQ", () => {
+    const slugs = new Set<string>();
+    for (const g of GUIDES) {
+      expect(slugs.has(g.slug)).toBe(false);
+      slugs.add(g.slug);
       expect(THEME_PAGES.some((t) => t.slug === g.themeSlug)).toBe(true);
-      expect(g.source.url).toMatch(/^https:\/\/eur-lex\.europa\.eu\/|^https:\/\/www\.legifrance\.gouv\.fr\//);
-      expect(g.faq.length).toBeGreaterThanOrEqual(3);
-      expect(/^\d{4}-\d{2}-\d{2}$/.test(g.updated)).toBe(true);
+      expect(g.sources.length).toBeGreaterThanOrEqual(2);
+      for (const s of g.sources) expect(s.url).toMatch(/^https:\/\//);
+      expect(g.faq.length).toBeGreaterThanOrEqual(5);
+      expect(/^\d{4}-\d{2}-\d{2}$/.test(g.published) && g.updated >= g.published).toBe(true);
+      expect(new Set(g.sections.map((s) => s.id)).size).toBe(g.sections.length);
     }
     expect(guidesForTheme("environnement-qhse").map((g) => g.slug)).toContain("ppwr-reglement-emballages");
     expect(guideBySlug("inconnu")).toBeNull();
   });
-  it("le guide PPWR reprend les valeurs du règlement (UE) 2025/40", () => {
-    const text = guideBySlug("ppwr-reglement-emballages")!.faq.map((f) => f.a).join(" ");
-    for (const v of ["12 août 2026", "25 ppb", "250 ppb", "50 ppm", "30 %", "10 %", "35 %", "1 000 kg"]) expect(text).toContain(v);
+  it("les guides reprennent les valeurs des textes officiels relus", () => {
+    const t = (slug: string) => guideText(guideBySlug(slug)!);
+    for (const v of ["12 août 2026", "25 ppb", "250 ppb", "50 ppm", "30 %", "10 %", "35 %", "1 000 kg"]) expect(t("ppwr-reglement-emballages")).toContain(v);
+    for (const v of ["1 tonne", "0,1 %", "45 jours", "annexe XIV", "annexe XVII"]) expect(t("reach-reglement-substances-chimiques")).toContain(v);
+    for (const v of ["50 tonnes", "1er janvier 2026", "1er février 2027", "30 septembre"]) expect(t("cbam-mecanisme-ajustement-carbone-frontieres")).toContain(v);
+    for (const v of ["30 décembre 2026", "30 juin 2027", "31 décembre 2020", "4 %"]) expect(t("eudr-reglement-deforestation")).toContain(v);
     expect(guideDate("2026-11-11")).toBe("11 novembre 2026");
   });
-  it("les guides sont dans le plan du site et décrits pour les moteurs de recherche", () => {
+  it("le texte des guides n'a que du gras et des liens valides", () => {
+    expect(parseInline("a **b** [c](/d) e")).toEqual([
+      { kind: "text", value: "a " },
+      { kind: "bold", value: "b" },
+      { kind: "text", value: " " },
+      { kind: "link", value: "c", href: "/d" },
+      { kind: "text", value: " e" },
+    ]);
+    const known = new Set([...GUIDES.map((g) => `/guides/${g.slug}`), "/logiciel-veille-reglementaire", "/veille-reglementaire", ...THEME_PAGES.map((x) => `/veille-reglementaire/${x.slug}`)]);
+    for (const g of GUIDES) {
+      for (const p of parseInline(guideText(g)).filter((x) => x.kind === "link")) {
+        const href = (p as { href: string }).href;
+        expect(href.startsWith("https://") || known.has(href), `${g.slug} ${href}`).toBe(true);
+      }
+      expect(((guideText(g).match(/\*\*/g) ?? []).length) % 2, `${g.slug} : gras non refermé`).toBe(0);
+    }
+  });
+  it("les guides et la page produit sont dans le plan du site et décrits pour les moteurs de recherche", () => {
     const urls = sitemap().map((u) => u.url);
-    expect(urls.some((u) => u.endsWith("/guides"))).toBe(true);
-    for (const g of GUIDES) expect(urls.some((u) => u.endsWith(`/guides/${g.slug}`))).toBe(true);
-    const a = articleLd("https://www.shiftscope.fr", { path: "/guides/x", title: "T", description: "D", updated: "2026-11-11" });
-    expect(a).toMatchObject({ "@type": "Article", url: "https://www.shiftscope.fr/guides/x", dateModified: "2026-11-11" });
+    for (const p of ["/guides", "/logiciel-veille-reglementaire", ...GUIDES.map((g) => `/guides/${g.slug}`)]) expect(urls.some((u) => u.endsWith(p)), p).toBe(true);
+    const a = articleLd("https://www.shiftscope.fr", { path: "/guides/x", title: "T", description: "D", published: "2026-11-11", updated: "2026-11-12" });
+    expect(a).toMatchObject({ "@type": "Article", url: "https://www.shiftscope.fr/guides/x", datePublished: "2026-11-11", dateModified: "2026-11-12" });
     expect(faqLd(GUIDES[0].faq).mainEntity).toHaveLength(GUIDES[0].faq.length);
   });
 });

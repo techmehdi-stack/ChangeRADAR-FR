@@ -18,6 +18,10 @@ export default async function WatchIndexPage() {
         Chaque jour, ShiftScope lit le Journal officiel, les conventions collectives, le BOFiP et le Journal officiel de l&apos;Union européenne.
         Voici les textes récents classés par thème, avec un lien vers chaque texte officiel.
       </p>
+      <p className="mt-2 max-w-3xl text-sm text-zinc-600">
+        Pour mettre en place votre propre veille : <Link href="/guides/veille-reglementaire-pme" className="text-brand-700 hover:underline">la méthode en 6 étapes</Link>
+        {" · "}<Link href="/logiciel-veille-reglementaire" className="text-brand-700 hover:underline">le logiciel de veille réglementaire ShiftScope</Link>
+      </p>
       <div className="mt-8 grid gap-5 md:grid-cols-2">
         {counts.map(({ t, texts }) => (
           <section key={t.slug} className="rounded-2xl border border-zinc-200 p-5">

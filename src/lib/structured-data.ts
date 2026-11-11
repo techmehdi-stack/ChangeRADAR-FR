@@ -40,13 +40,14 @@ export function faqLd(items: Array<{ q: string; a: string }>) {
 }
 
 /** Article de fond (guide) : titre, description et date de mise à jour visibles sur la page. */
-export function articleLd(base: string, a: { path: string; title: string; description: string; updated: string }) {
+export function articleLd(base: string, a: { path: string; title: string; description: string; updated: string; published?: string }) {
   return {
     "@type": "Article",
     headline: a.title,
     description: a.description,
     url: `${base}${a.path}`,
     mainEntityOfPage: `${base}${a.path}`,
+    ...(a.published ? { datePublished: a.published } : {}),
     dateModified: a.updated,
     inLanguage: "fr-FR",
     author: { "@id": `${base}/#organisation` },

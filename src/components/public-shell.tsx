@@ -15,6 +15,7 @@ export function PublicShell({ crumbs, children }: { crumbs: Array<{ href?: strin
             <Link href="/prix" className="hover:text-brand-700">Prix des matières</Link>
             <Link href="/veille-reglementaire" className="hover:text-brand-700">Veille réglementaire</Link>
             <Link href="/guides" className="hover:text-brand-700">Guides</Link>
+            <Link href="/logiciel-veille-reglementaire" className="hover:text-brand-700">Logiciel</Link>
             <Link href="/inscription" className="rounded-lg bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-500">Essai gratuit</Link>
           </nav>
         </div>

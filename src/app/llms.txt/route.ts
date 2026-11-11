@@ -18,6 +18,7 @@ export function GET() {
     "## Pages principales",
     "",
     `- [Accueil](${b}/) : présentation, exemples concrets et questions fréquentes`,
+    `- [Logiciel de veille réglementaire](${b}/logiciel-veille-reglementaire) : ce que fait ShiftScope, pour qui, questions fréquentes`,
     `- [Veille réglementaire](${b}/veille-reglementaire) : textes officiels récents par thème`,
     `- [Prix des matières premières](${b}/prix) : plus de 70 indices officiels et leur évolution`,
     `- [Sources des données](${b}/sources-donnees) : origine des données et licences`,

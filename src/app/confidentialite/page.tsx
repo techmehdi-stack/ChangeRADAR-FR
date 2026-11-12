@@ -22,7 +22,8 @@ export default function PrivacyPage() {
           <tr><td>Informations sur l&apos;entreprise (nom, secteur, taille, pays, sites)</td><td>Personnaliser la veille et les analyses</td><td>Exécution du contrat</td></tr>
           <tr><td>Journal d&apos;activité (connexions, actions sensibles, adresse IP, navigateur)</td><td>Sécurité, prévention des abus, preuve en cas de litige</td><td>Intérêt légitime (art. 6.1.f)</td></tr>
           <tr><td>E-mails de service (alertes, rappels de fin d&apos;essai, invitations)</td><td>Informer des éléments liés au compte</td><td>Exécution du contrat ; désactivables dans les paramètres pour les alertes</td></tr>
-          <tr><td>Demande de démonstration ou de devis (nom, e-mail, entreprise, fonction, besoin)</td><td>Vous recontacter au sujet de la démonstration ou du devis</td><td>Consentement (art. 6.1.a), retirable à tout moment</td></tr>
+          <tr><td>Demande de démonstration, de devis ou d&apos;appel de démarrage (nom, e-mail, entreprise, fonction, besoin)</td><td>Vous recontacter au sujet de votre demande</td><td>Consentement (art. 6.1.a), retirable à tout moment</td></tr>
+          <tr><td>Inscription à la lettre de veille (e-mail, date, page d&apos;inscription, confirmation)</td><td>Envoyer la lettre mensuelle</td><td>Consentement (art. 6.1.a), confirmé par un clic dans un e-mail et retirable en un clic dans chaque lettre</td></tr>
           <tr><td>Questions posées à l&apos;assistant IA (si activé)</td><td>Répondre à partir des données de votre organisation</td><td>Exécution du contrat</td></tr>
           <tr><td>Avis envoyés depuis l&apos;application (message, écran concerné, e-mail de l&apos;auteur)</td><td>Répondre et améliorer le service</td><td>Intérêt légitime (art. 6.1.f)</td></tr>
         </tbody>
@@ -40,6 +41,7 @@ export default function PrivacyPage() {
           <tr><td>Notifications</td><td>90 jours après lecture (12 mois si non lues)</td></tr>
           <tr><td>Avis envoyés depuis l&apos;application</td><td>Pendant l&apos;abonnement, supprimés avec le compte de l&apos;organisation</td></tr>
           <tr><td>Demandes de démonstration (prospects)</td><td>3 ans après la demande</td></tr>
+          <tr><td>Lettre de veille</td><td>Jusqu&apos;à la désinscription, puis suppression immédiate de l&apos;adresse ; inscription non confirmée supprimée après 30 jours</td></tr>
           <tr><td>Pièces comptables (abonnés)</td><td>10 ans (obligation légale, article L123-22 du Code de commerce)</td></tr>
         </tbody>
       </table>

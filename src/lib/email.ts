@@ -1,7 +1,7 @@
 import "server-only";
 import { LEGAL } from "@/lib/legal";
 
-export type Email = { to: string; subject: string; text: string; html: string; /** Adresse de réponse (e-mails d'accompagnement : la réponse arrive à l'éditeur). */ replyTo?: string };
+export type Email = { to: string; subject: string; text: string; html: string; /** Adresse de réponse (e-mails d'accompagnement : la réponse arrive à l'éditeur). */ replyTo?: string; /** En-têtes supplémentaires (désinscription en un clic de la lettre de veille). */ headers?: Record<string, string> };
 export type Mailer = (email: Email) => Promise<"sent" | "console">;
 
 /**
@@ -21,7 +21,7 @@ export const defaultMailer: Mailer = async (email) => {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [email.to], subject: email.subject, text: email.text, html: email.html, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [email.to], subject: email.subject, text: email.text, html: email.html, ...(replyTo ? { reply_to: replyTo } : {}), ...(email.headers ? { headers: email.headers } : {}) }),
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Envoi e-mail échoué : HTTP ${res.status}`);

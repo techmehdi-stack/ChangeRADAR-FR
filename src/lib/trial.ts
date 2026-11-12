@@ -57,11 +57,11 @@ export type CheckinStep = { label: string; hint: string; url: string };
 
 /**
  * E-mail d'accompagnement du 3e jour (fonction pure, testée) : ton personnel, les étapes qui manquent encore pour
- * que la veille soit utile, et une invitation à répondre pour un échange de 15 minutes. La réponse arrive à l'éditeur.
+ * que la veille soit utile, et une invitation à répondre pour l'appel de démarrage offert (30 minutes). La réponse arrive à l'éditeur.
  */
 export function checkinEmail(p: { to: string; org: string; steps: CheckinStep[]; appUrl: string; signer: string; replyTo?: string }): Email {
   const done = !p.steps.length;
-  const subject = done ? "[ShiftScope] Votre veille est en place : un point de 15 minutes ?" : "[ShiftScope] 3 jours d'essai : ce qu'il reste pour une veille complète";
+  const subject = done ? "[ShiftScope] Votre veille est en place : un appel de démarrage offert ?" : "[ShiftScope] 3 jours d'essai : ce qu'il reste pour une veille complète";
   const intro = done
     ? "Votre veille est en place : textes officiels, fournisseurs et matières. Bravo."
     : "Vous testez ShiftScope depuis trois jours. Pour que la veille vous soit vraiment utile, il reste :";
@@ -71,7 +71,7 @@ export function checkinEmail(p: { to: string; org: string; steps: CheckinStep[];
     intro,
     ...p.steps.map((s) => `- ${s.label} : ${s.hint}\n  ${p.appUrl}${s.url}`),
     "",
-    "Si vous le souhaitez, je vous montre en 15 minutes comment l'adapter à votre activité : répondez simplement à cet e-mail avec vos disponibilités.",
+    "Si vous le souhaitez, nous réglons votre veille avec vous lors d'un appel de démarrage offert de 30 minutes : répondez simplement à cet e-mail avec vos disponibilités.",
     "",
     p.signer,
     "ShiftScope",
@@ -81,7 +81,7 @@ export function checkinEmail(p: { to: string; org: string; steps: CheckinStep[];
   const html = `<div style="font-family:Arial,sans-serif;max-width:600px;color:#18181b;font-size:14px;line-height:1.55">
 <p>Bonjour,</p><p>${esc(intro)}</p>
 ${p.steps.length ? `<ul style="padding-left:18px">${p.steps.map((s) => `<li style="margin-bottom:8px"><a href="${esc(p.appUrl + s.url)}" style="color:#0a1633;font-weight:bold">${esc(s.label)}</a><br><span style="color:#52525b">${esc(s.hint)}</span></li>`).join("")}</ul>` : ""}
-<p>Si vous le souhaitez, je vous montre en 15 minutes comment l'adapter à votre activité : <strong>répondez simplement à cet e-mail</strong> avec vos disponibilités.</p>
+<p>Si vous le souhaitez, nous réglons votre veille avec vous lors d'un <strong>appel de démarrage offert de 30 minutes</strong> : répondez simplement à cet e-mail avec vos disponibilités.</p>
 <p>${esc(p.signer)}<br>ShiftScope</p>
 <p style="font-size:12px;color:#71717a">Votre essai gratuit dure ${TRIAL_DAYS} jours, sans carte bancaire. <a href="${esc(p.appUrl)}/parametres" style="color:#71717a">Ne plus recevoir ces e-mails</a>.</p></div>`;
   return { to: p.to, subject, text, html, ...(p.replyTo ? { replyTo: p.replyTo } : {}) };

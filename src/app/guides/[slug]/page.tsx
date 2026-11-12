@@ -5,6 +5,7 @@ import { GuideBlockView } from "@/components/guide-blocks";
 import { GuideQuiz } from "@/components/guide-quiz";
 import { JsonLd } from "@/components/json-ld";
 import { PublicShell, TrialCta } from "@/components/public-shell";
+import { NewsletterBox } from "@/components/newsletter";
 import { GUIDES, guideBySlug, guideDate } from "@/lib/guides";
 import { articleLd, faqLd, siteBase } from "@/lib/structured-data";
 import { clip, DESCRIPTION_MAX, PAGE_TITLE_MAX } from "@/lib/seo-text";
@@ -33,7 +34,7 @@ export default async function GuidePage({ params }: Params) {
   const others = GUIDES.filter((x) => x.slug !== g.slug);
 
   return (
-    <PublicShell crumbs={[{ href: "/", label: "Accueil" }, { href: "/guides", label: "Guides" }, { label: g.seoTitle }]}>
+    <PublicShell source={`guide:${g.slug}`} crumbs={[{ href: "/", label: "Accueil" }, { href: "/guides", label: "Guides" }, { label: g.seoTitle }]}>
       <JsonLd graph={[articleLd(siteBase(), { path, title: g.title, description: g.description, published: g.published, updated: g.updated }), faqLd(g.faq)]} />
       <article className="max-w-3xl">
         <h1 className="text-3xl font-semibold tracking-tight text-navy-900">{g.title}</h1>
@@ -96,6 +97,7 @@ export default async function GuidePage({ params }: Params) {
         </section>
       </article>
 
+      <NewsletterBox source={`guide-encadre:${g.slug}`} title="Ne manquez pas les prochaines échéances" text="Une fois par mois, gratuitement : les textes officiels qui ont compté pour l'industrie, les prix des matières qui bougent et les échéances à venir (PPWR, CBAM, EUDR, Règlement machines…)." />
       <TrialCta title={g.cta.title} text={g.cta.text} />
 
       <p className="mt-8 text-sm text-zinc-600">

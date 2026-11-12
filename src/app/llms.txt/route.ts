@@ -21,6 +21,7 @@ export function GET() {
     `- [Logiciel de veille réglementaire](${b}/logiciel-veille-reglementaire) : ce que fait ShiftScope, pour qui, questions fréquentes`,
     `- [Veille réglementaire](${b}/veille-reglementaire) : textes officiels récents par thème`,
     `- [Prix des matières premières](${b}/prix) : plus de 70 indices officiels et leur évolution`,
+    `- [Lettre de veille](${b}/lettre) : lettre mensuelle gratuite, textes officiels, prix des matières et échéances pour l'industrie`,
     `- [Sources des données](${b}/sources-donnees) : origine des données et licences`,
     "",
     "## Veille réglementaire par thème",

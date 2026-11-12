@@ -6,6 +6,9 @@ import type { Metadata } from "next";
 import { Logo } from "@/components/logo";
 import { demoConfigured } from "@/lib/public-demo";
 import { HeroVisual } from "@/components/landing/hero-visual";
+import { SiteFooter } from "@/components/site-footer";
+import { loadSiteStats } from "@/lib/site-stats";
+import { KICKOFF_MINUTES, KICKOFF_STEPS, KICKOFF_URL } from "@/lib/kickoff";
 import { LogisticsScene } from "@/components/landing/illustrations";
 import {
   IconArrow, IconBuilding, IconChart, IconCheck, IconClock, IconDoc, IconNetwork, IconEuro, IconLeaf, IconPlay, IconRadio, IconScale, IconShield, IconTruck, IconUsers, IconX,
@@ -58,6 +61,8 @@ const FAQ = [
   { q: "Les prix des matières sont-ils en temps réel ?", a: "Non. Ce sont des indices et cours officiels, mensuels pour la plupart (INSEE, office statistique allemand) et hebdomadaires pour les céréales (Commission européenne) : de quoi suivre les tendances, préparer une négociation ou appliquer une clause d'indexation, pas d'acheter au jour le jour. Les cours en direct des bourses sont soumis à licence." },
   { q: "Comment ShiftScope sait-il qu'un texte me concerne ?", a: "Grâce à votre profil (thèmes suivis, convention collective, effectif, installations classées, substances, flotte, régime fiscal) et, si vous les importez, à vos fournisseurs, articles et achats. Chaque rapprochement est expliqué ; un lien seulement possible est signalé « à vérifier » et ne peut jamais être classé critique." },
   { q: "Faut-il une carte bancaire pour essayer ?", a: "Non. L'essai dure 14 jours (prolongeable sur demande), toutes fonctions ouvertes, sans carte bancaire ni engagement. À la fin, vos données sont conservées : vous demandez l'activation de l'abonnement si vous souhaitez continuer. Rien n'est prélevé automatiquement." },
+  { q: "Est-ce que vous m'aidez à démarrer ?", a: `Oui. Un appel de démarrage de ${KICKOFF_MINUTES} minutes est offert, pendant l'essai ou avant de commencer : nous vérifions votre profil, choisissons avec vous les thèmes et les fournisseurs à suivre, importons vos achats et réglons les alertes. Vous le réservez depuis cette page ou depuis l'application.` },
+  { q: "Qu'est-ce que la lettre de veille ?", a: "Une lettre gratuite, le premier mardi de chaque mois : les textes officiels les plus importants du mois pour l'industrie, les plus fortes variations des prix des matières et les échéances à venir (PPWR, CBAM, Règlement machines…). Inscription sur la page « Lettre de veille », confirmation par e-mail, désinscription en un clic dans chaque lettre." },
   { q: "Mes données sont-elles isolées de celles des autres clients ?", a: "Oui. Chaque organisation dispose d'un espace cloisonné au niveau de la base de données, testé automatiquement. Votre cartographie et vos fiches d'impact ne sont visibles que de votre équipe." },
   { q: "Faut-il importer mes données pour commencer ?", a: "Non. Le profil suffit pour les thèmes travail, fiscalité, environnement, transport et juridique. L'import Excel ou CSV de vos fournisseurs, articles, stocks et achats (facultatif) ajoute l'analyse de votre exposition sur les achats." },
 ];
@@ -135,7 +140,12 @@ const STORIES = [
 /** Vidéo de présentation (90 secondes, sous-titrée, tournée sur la démo fictive) : fichier du site, dans public/. */
 const LANDING_VIDEO = process.env.NEXT_PUBLIC_LANDING_VIDEO ?? "/video/shiftscope-90s.mp4";
 
-export default function Home() {
+function fmt(n: number) {
+  return n.toLocaleString("fr-FR");
+}
+
+export default async function Home() {
+  const { stats, at } = await loadSiteStats();
   return (
     <div className="min-h-screen bg-white text-zinc-900">
       {/* ================= En-tête + Hero (sombre) ================= */}
@@ -189,7 +199,7 @@ export default function Home() {
                 </Link>
               )}
             </div>
-            <p className="mt-4 text-sm text-white/55">14 jours gratuits · Sans carte bancaire · Sans engagement{demoConfigured() ? " · Démo en un clic, données fictives" : ""}</p>
+            <p className="mt-4 text-sm text-white/55">14 jours gratuits · Sans carte bancaire · Sans engagement · <Link href={KICKOFF_URL} className="underline decoration-white/30 underline-offset-2 hover:text-white">Appel de démarrage offert</Link></p>
 
             <ul className="mt-10 grid max-w-xl grid-cols-1 gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
               {[
@@ -212,7 +222,27 @@ export default function Home() {
       <main>
         {/* ================= Sources ================= */}
         <section aria-labelledby="sources-title" className="border-b border-zinc-100 bg-white">
-          <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+            {stats.length > 0 && (
+              <div className="mb-10">
+                <dl className="grid grid-cols-2 gap-y-8 lg:grid-cols-4 lg:divide-x lg:divide-zinc-200">
+                  {stats.map((s) => (
+                    <div key={s.label} className="px-2 text-center lg:px-6">
+                      <dt className="sr-only">{s.label}</dt>
+                      <dd>
+                        <span className="block text-4xl font-semibold tabular-nums tracking-tight text-navy-900 sm:text-5xl">{fmt(s.value)}</span>
+                        <span className="mx-auto mt-2 block max-w-[15rem] text-sm leading-5 text-zinc-600">
+                          {s.href ? <Link href={s.href} className="hover:text-brand-700 hover:underline">{s.label}</Link> : s.label}
+                        </span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-6 text-center text-xs text-zinc-500">
+                  Chiffres réels, comptés automatiquement dans notre base le {new Date(at).toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" })}.
+                </p>
+              </div>
+            )}
             <p id="sources-title" className="text-center text-sm text-zinc-500">Des sources officielles, collectées et triées chaque jour</p>
             <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-center sm:grid-cols-4 lg:grid-cols-8">
               {["Journal officiel", "EUR-Lex", "BODACC", "Sirene", "BOAMP", "INSEE", "Office européen des brevets", "Presse sous licence"].map((n) => (
@@ -471,6 +501,21 @@ export default function Home() {
                 </li>
               ))}
             </ol>
+            <div className="mt-6 grid gap-6 rounded-2xl bg-navy-900 p-6 text-white sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+              <div>
+                <h3 className="text-xl font-semibold">Un appel de démarrage offert</h3>
+                <p className="mt-2 text-white/75">{KICKOFF_MINUTES} minutes avec nous, en visio ou par téléphone, pour que votre veille soit utile dès la première semaine.</p>
+                <ul className="mt-4 grid gap-2 text-sm text-white/85 sm:grid-cols-2">
+                  {KICKOFF_STEPS.map((s) => <li key={s} className="flex items-start gap-2"><IconCheck width={16} height={16} className="mt-0.5 shrink-0 text-emerald-400" />{s}</li>)}
+                </ul>
+              </div>
+              <div className="flex flex-col gap-3 lg:items-end">
+                <Link href={KICKOFF_URL} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">
+                  Réserver mon appel <IconArrow width={16} height={16} />
+                </Link>
+                <p className="text-xs text-white/55 lg:text-right">Pendant l&apos;essai gratuit ou avant de commencer.</p>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -529,24 +574,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="bg-navy-950 text-white/60">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-white/10 px-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <Logo tone="light" />
-          <p className="max-w-xl text-xs">
-            ShiftScope fournit une veille informative. Il ne constitue pas un conseil juridique et ne garantit pas la conformité réglementaire.
-            Les noms des sources citées appartiennent à leurs éditeurs respectifs.
-          </p>
-          <nav className="flex gap-4 text-xs" aria-label="Informations légales">
-            <Link href="/mentions-legales" className="hover:text-white">Mentions légales</Link>
-            <Link href="/confidentialite" className="hover:text-white">Confidentialité</Link>
-            <Link href="/cgv" className="hover:text-white">CGV</Link>
-            <Link href="/prix" className="hover:text-white">Prix des matières</Link>
-            <Link href="/veille-reglementaire" className="hover:text-white">Veille réglementaire</Link>
-            <Link href="/guides" className="hover:text-white">Guides</Link>
-            <Link href="/logiciel-veille-reglementaire" className="hover:text-white">Logiciel de veille réglementaire</Link>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter source="accueil" />
     </div>
   );
 }

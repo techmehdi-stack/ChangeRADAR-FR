@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function GuidesPage() {
   return (
-    <PublicShell crumbs={[{ href: "/", label: "Accueil" }, { label: "Guides" }]}>
+    <PublicShell source="guides" crumbs={[{ href: "/", label: "Accueil" }, { label: "Guides" }]}>
       <h1 className="text-3xl font-semibold tracking-tight text-navy-900">Guides réglementaires pour les PME industrielles</h1>
       <p className="mt-3 max-w-3xl text-zinc-600">
         Chaque guide part du texte officiel : ce qui change, les dates à retenir et ce qu&apos;une PME doit faire, avec un test pour savoir si vous êtes concerné. La source est citée en bas de chaque page.

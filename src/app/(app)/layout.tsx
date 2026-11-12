@@ -137,6 +137,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div role="status" className={`border-b px-4 py-2 text-center text-sm sm:px-6 ${subscription.daysLeft <= 7 ? "border-vigilance-100 bg-vigilance-50 text-vigilance-700" : "border-brand-100 bg-brand-50 text-brand-700"}`}>
             <strong>Essai gratuit :</strong> {subscription.daysLeft} jour{subscription.daysLeft > 1 ? "s" : ""} restant{subscription.daysLeft > 1 ? "s" : ""}.{" "}
             <Link href="/abonnement" className="font-semibold underline">Choisir une offre</Link>
+            {" · "}<Link href="/demande-demo?type=demarrage" className="font-semibold underline">Appel de démarrage offert</Link>
           </div>
         )}
         {!subscription.active && (

@@ -16,6 +16,7 @@ export const LIMITS = {
   demo: { max: 5, window: 60 * 60 },
   publicDemo: { max: 20, window: 60 * 60 },
   assistant: { max: 30, window: 60 * 60 },
+  newsletter: { max: 5, window: 60 * 60 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

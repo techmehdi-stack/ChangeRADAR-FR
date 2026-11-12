@@ -5,8 +5,8 @@
  */
 export const LEGAL = {
   /** Version des CGV et de la politique de confidentialité : enregistrée lors de l'acceptation à l'inscription. */
-  version: "2026-11-03",
-  updatedAt: "3 novembre 2026",
+  version: "2026-11-12",
+  updatedAt: "12 novembre 2026",
   editor: {
     /** Raison sociale ou nom de l'entrepreneur individuel. */
     name: "Mehdi Dalhi EI, sous le nom commercial ShiftScope",
@@ -45,7 +45,7 @@ export const LEGAL = {
   processors: [
     { name: "Supabase", purpose: "Base de données, authentification, stockage des fichiers importés", location: "Union européenne (région du projet)" },
     { name: "Vercel", purpose: "Hébergement et exécution de l'application", location: "Réseau mondial ; société établie aux États-Unis" },
-    { name: "Resend", purpose: "Envoi des e-mails (alertes, invitations, réinitialisation)", location: "Société établie aux États-Unis" },
+    { name: "Resend", purpose: "Envoi des e-mails (alertes, invitations, réinitialisation, lettre de veille)", location: "Société établie aux États-Unis" },
     { name: "Anthropic", purpose: "Assistant IA et classification (uniquement si l'option est activée)", location: "Société établie aux États-Unis" },
     // À confirmer avant mise en production : localisation exacte de la société (Event Registry, Slovénie selon ses mentions).
     { name: "NewsData.io (ou NewsAPI.ai, selon le fournisseur retenu)", purpose: "Recherche d'actualité : reçoit les noms des entreprises et fournisseurs suivis et des mots-clés de matières, aucune donnée personnelle", location: "À confirmer avant mise en production" },

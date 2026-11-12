@@ -2,10 +2,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "./logo";
 import { JsonLd } from "./json-ld";
+import { SiteFooter } from "./site-footer";
 import { breadcrumbLd, siteBase } from "@/lib/structured-data";
 
 /** Gabarit des pages publiques (prix des matières, veille par thème) : en-tête, fil d'Ariane, appel à l'essai, pied. */
-export function PublicShell({ crumbs, children }: { crumbs: Array<{ href?: string; label: string }>; children: ReactNode }) {
+export function PublicShell({ crumbs, children, source = "pages-publiques" }: { crumbs: Array<{ href?: string; label: string }>; children: ReactNode; /** Page d'origine des inscriptions à la lettre (pied de page). */ source?: string }) {
   return (
     <div className="min-h-screen bg-white text-zinc-900">
       <header className="border-b border-zinc-200 bg-white">
@@ -15,6 +16,7 @@ export function PublicShell({ crumbs, children }: { crumbs: Array<{ href?: strin
             <Link href="/prix" className="hover:text-brand-700">Prix des matières</Link>
             <Link href="/veille-reglementaire" className="hover:text-brand-700">Veille réglementaire</Link>
             <Link href="/guides" className="hover:text-brand-700">Guides</Link>
+            <Link href="/lettre" className="hover:text-brand-700">Lettre de veille</Link>
             <Link href="/logiciel-veille-reglementaire" className="hover:text-brand-700">Logiciel</Link>
             <Link href="/inscription" className="rounded-lg bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-500">Essai gratuit</Link>
           </nav>
@@ -34,15 +36,7 @@ export function PublicShell({ crumbs, children }: { crumbs: Array<{ href?: strin
         </nav>
         {children}
       </main>
-      <footer className="border-t border-zinc-200 bg-zinc-50">
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-6 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="max-w-xl">Informations publiques, à vérifier à la source citée ; ShiftScope ne constitue pas un conseil juridique ni un conseil d&apos;achat.</p>
-          <nav className="flex flex-wrap gap-4" aria-label="Informations légales">
-            <Link href="/mentions-legales" className="hover:text-zinc-800">Mentions légales</Link>
-            <Link href="/confidentialite" className="hover:text-zinc-800">Confidentialité</Link>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter source={source} />
     </div>
   );
 }

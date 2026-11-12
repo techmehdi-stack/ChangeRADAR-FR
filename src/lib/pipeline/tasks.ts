@@ -17,6 +17,8 @@ import { runSupplierIntelligence } from "@/lib/supplier-intel/run";
 import { runImmediateAlerts } from "@/lib/immediate-alerts";
 import { runSupplyBriefs } from "@/lib/supply-alerts/ai";
 import { precomputeTextChanges } from "@/lib/radar/changes-fetch";
+import { runNewsletter } from "@/lib/newsletter";
+import { siteBase } from "@/lib/structured-data";
 
 /** Alertes immédiates après une collecte ; une erreur d'envoi n'échoue pas la collecte. */
 async function alertsAfter<T extends object>(result: T): Promise<T & { alertes: unknown }> {
@@ -104,6 +106,8 @@ export const TASKS = {
       const briefs = await runSupplyBriefs(createAdminClient()).catch((e: Error) => ({ error: e.message }));
       return alertsAfter({ ...intelligence, briefs });
     } },
+  // Chaque jour : la tâche ne fait rien hors calendrier (aperçu la veille du premier mardi, envoi à partir du premier mardi).
+  lettre: { label: "Lettre de veille mensuelle : aperçu à l'éditeur, puis envoi aux abonnés le premier mardi", run: () => runNewsletter(createAdminClient(), { base: siteBase() }) },
   brevets: { label: "Brevets récents sur les matières (Office européen des brevets)", run: () => collectPatents(createAdminClient()) },
 } as const;
 

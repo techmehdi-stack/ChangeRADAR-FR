@@ -68,7 +68,7 @@ export default async function NewsletterPage({ searchParams }: { searchParams: S
         <div>
           {shown ? (
             <>
-              <p className="mb-3 text-sm font-medium text-zinc-500">{sent.length ? "Le dernier numéro" : `Exemple : la lettre de ${monthLabel(previous)}, d'après les textes réellement publiés`}</p>
+              <p className="mb-3 text-sm font-medium text-zinc-500">{sent.length ? "Le dernier numéro" : `Exemple : la lettre ${/^[aeiouy]/.test(monthLabel(previous)) ? "d’" : "de "}${monthLabel(previous)}, d'après les textes réellement publiés`}</p>
               <IssueView c={shown} />
             </>
           ) : (

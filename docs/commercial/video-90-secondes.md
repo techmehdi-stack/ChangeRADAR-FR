@@ -1,8 +1,18 @@
 # Vidéo « ShiftScope en 90 secondes » : script de tournage
 
-Une première version **muette et sous-titrée** est déjà en ligne (`public/video/shiftscope-90s.mp4`) : visite
-automatique de la démonstration fictive, filmée avec Chrome. Le script ci-dessous sert à tourner une version
-**commentée en voix off**, qui la remplacera (même nom de fichier).
+**Version en ligne (12 novembre 2026)** : vidéo **animée, commentée en voix off et sous-titrée**
+(`public/video/shiftscope-90s.mp4`, 90 s, 1080p). Huit scènes : accroche, tri des textes, texte officiel (câbles en
+acier), prix des matières, fournisseurs, appels d'offres (BOAMP), actions, essai gratuit. Exemples fictifs signalés à
+l'écran ; textes et sources réels.
+
+Fabrication, hors du dépôt, dans `Documents/shiftscope-video` :
+- voix off : Piper (local, gratuit), voix française `fr_FR-siwis-medium`, script `gen_voix.py` (texte de chaque scène,
+  vitesse, prononciation de « ShiftScope ») ;
+- animation : Remotion (`src/scenes.tsx`), chaque animation calée sur la phrase correspondante ;
+- rendu : `npx remotion render src/index.ts ShiftScope90 out/shiftscope-90s.mp4 --codec=h264 --crf=23`, puis copier le
+  fichier ici et l'image d'aperçu dans `public/video/shiftscope-90s-apercu.jpg`.
+
+Le tableau ci-dessous est le script d'origine, qui peut toujours servir pour un enregistrement d'écran commenté à la main.
 
 Enregistrement d'écran de la **démonstration publique** (bouton « Voir la démo » de la page d'accueil), commenté en
 voix off. Aucune donnée réelle de client à l'écran : l'organisation de démonstration est fictive (bandeau visible).

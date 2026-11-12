@@ -32,7 +32,7 @@ export function NewsletterForm({ source, tone = "light", id = "lettre-email" }: 
         <label>Site web <input name="website" tabIndex={-1} autoComplete="off" /></label>
         <input type="hidden" name="ts" value={Date.now()} />
       </div>
-      <p className={`mt-2 text-xs leading-5 ${dark ? "text-white/50" : "text-zinc-500"}`}>
+      <p className={`mt-2 max-w-[68ch] text-xs leading-5 ${dark ? "text-white/50" : "text-zinc-500"}`}>
         {NEWSLETTER_CONSENT} <Link href="/confidentialite" className="underline">Confidentialité</Link>
       </p>
     </form>

@@ -39,15 +39,16 @@ function PrimaryCta({ children = "Essayer gratuitement", className = "" }: { chi
   );
 }
 
-function Eyebrow({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
-  return <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${dark ? "text-brand-300" : "text-brand-700"}`}>{children}</p>;
+/** Couleur d'une icône posée à côté d'un titre (classe « text-… » tirée de la pastille de couleur). */
+function tone(chip: string) {
+  return chip.split(" ").find((c) => c.startsWith("text-")) ?? "text-brand-600";
 }
 
-function SectionTitle({ eyebrow, title, intro }: { eyebrow?: string; title: string; intro?: string }) {
+/** Titre de section, sans petit titre au-dessus (relecture Impeccable du 12/11/2026 : le titre se suffit). */
+function SectionTitle({ title, intro }: { title: string; intro?: string }) {
   return (
     <div className="mx-auto max-w-2xl text-center">
-      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-      <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-900 sm:text-4xl">{title}</h2>
+      <h2 className="text-3xl font-semibold tracking-tight text-navy-900 sm:text-4xl">{title}</h2>
       {intro && <p className="mt-4 text-base leading-7 text-zinc-600">{intro}</p>}
     </div>
   );
@@ -150,7 +151,6 @@ export default async function Home() {
     <div className="min-h-screen bg-white text-zinc-900">
       {/* ================= En-tête + Hero (sombre) ================= */}
       <div className="relative isolate overflow-hidden bg-navy-900 text-white">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_72%_38%,rgba(18,107,250,0.30),transparent_58%)]" />
         <header className="sticky top-0 z-30 border-b border-white/5 bg-navy-900/90 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <Link href="/" aria-label="ShiftScope, accueil"><Logo tone="light" /></Link>
@@ -249,7 +249,7 @@ export default async function Home() {
                 <li key={n} className="text-[15px] font-semibold text-zinc-600">{n}</li>
               ))}
             </ul>
-            <p className="mt-5 text-center text-xs text-zinc-500">ShiftScope n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs. <Link href="/sources-donnees" className="underline hover:text-zinc-600">Toutes les sources et leurs licences</Link></p>
+            <p className="mx-auto mt-5 max-w-2xl text-center text-xs text-zinc-500">ShiftScope n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs. <Link href="/sources-donnees" className="underline hover:text-zinc-600">Toutes les sources et leurs licences</Link></p>
           </div>
         </section>
 
@@ -276,12 +276,11 @@ export default async function Home() {
         {/* ================= Six thèmes ================= */}
         <section id="themes" className="scroll-mt-20 bg-white py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <SectionTitle eyebrow="Réglementation · six thèmes" title="Toute la réglementation qui touche une PME industrielle" intro="Vous choisissez les thèmes suivis. Chaque texte publié est classé automatiquement, preuve à l'appui." />
+            <SectionTitle title="Toute la réglementation qui touche une PME industrielle" intro="Vous choisissez les thèmes suivis. Chaque texte publié est classé automatiquement, preuve à l'appui." />
             <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {THEME_CARDS.map((t) => (
                 <li key={t.title} className="rounded-2xl border border-slate-200 bg-white p-6">
-                  <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${t.chip}`}>{t.icon}</span>
-                  <h3 className="mt-4 font-semibold text-navy-900">{t.title}</h3>
+                  <h3 className="flex items-center gap-2.5 font-semibold text-navy-900"><span className={`shrink-0 ${tone(t.chip)}`} aria-hidden="true">{t.icon}</span>{t.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-ink-muted">{t.text}</p>
                   <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"><span className="font-semibold">Exemple : </span>{t.example}</p>
                 </li>
@@ -294,8 +293,7 @@ export default async function Home() {
         <section id="profil" className="scroll-mt-20 bg-[#f4f7fc] py-20 lg:py-28">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
             <div>
-              <Eyebrow>Votre profil de veille</Eyebrow>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Des centaines de textes par semaine. Seuls ceux qui vous concernent.</h2>
+              <h2 className="text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Des centaines de textes par semaine. Seuls ceux qui vous concernent.</h2>
               <p className="mt-4 text-lg leading-8 text-zinc-600">
                 Tapez le nom de votre entreprise : son profil est retrouvé dans les registres publics, ShiftScope écarte le reste et explique, pour chaque texte retenu, pourquoi il vous concerne et quoi vérifier.
               </p>
@@ -338,8 +336,7 @@ export default async function Home() {
         <section id="fournisseurs" className="scroll-mt-20 bg-white py-20 lg:py-28">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
             <div>
-              <Eyebrow>Veille fournisseurs</Eyebrow>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Sachez avant les autres ce qui arrive à vos fournisseurs</h2>
+              <h2 className="text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Sachez avant les autres ce qui arrive à vos fournisseurs</h2>
               <p className="mt-2 text-sm font-medium text-brand-700">Intelligence économique et industrielle à 360° : risques, opportunités et signaux faibles.</p>
               <p className="mt-4 text-lg leading-8 text-zinc-600">
                 Importez votre référentiel ou tapez le nom d&apos;un fournisseur : ShiftScope rapproche chaque jour l&apos;actualité de vos fournisseurs,
@@ -386,13 +383,12 @@ export default async function Home() {
         {/* ================= Au-delà de la réglementation ================= */}
         <section id="marches" className="scroll-mt-20 bg-[#f4f7fc] py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <SectionTitle eyebrow="Au-delà de la réglementation" title="Vos matières, vos marchés, vos concurrents" intro="Ce qui peut changer vos coûts et vos affaires, dans le même outil que la réglementation, adapté à votre secteur." />
+            <SectionTitle title="Vos matières, vos marchés, vos concurrents" intro="Ce qui peut changer vos coûts et vos affaires, dans le même outil que la réglementation, adapté à votre secteur." />
             <ul className="mt-12 grid gap-5 sm:grid-cols-2">
               {MARKET_CARDS.map((c) => (
                 <li key={c.title} className="rounded-2xl border border-slate-200 bg-white p-6">
-                  <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${c.chip}`}>{c.icon}</span>
-                  <h3 className="mt-4 font-semibold text-navy-900">{c.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-ink-muted">{c.text}</p>
+                  <h3 className="flex items-center gap-2.5 font-semibold text-navy-900"><span className={`shrink-0 ${tone(c.chip)}`} aria-hidden="true">{c.icon}</span>{c.title}</h3>
+                  <p className="mt-2 max-w-[68ch] text-sm leading-6 text-ink-muted">{c.text}</p>
                   <p className="mt-3 text-xs text-slate-500"><span className="font-semibold">Sources : </span>{c.source}</p>
                 </li>
               ))}
@@ -404,8 +400,7 @@ export default async function Home() {
         <section id="impact" className="scroll-mt-20 bg-white py-20 lg:py-28">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
             <div>
-              <Eyebrow>Jumeau numérique de vos dépendances</Eyebrow>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Pas seulement « un texte a changé » : où regarder dans votre entreprise</h2>
+              <h2 className="text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Pas seulement « un texte a changé » : où regarder dans votre entreprise</h2>
               <p className="mt-4 text-lg leading-8 text-zinc-600">
                 Importez votre fichier de fournisseurs, familles d&apos;achats, produits, processus, sites et flux. À chaque changement,
                 ShiftScope établit une fiche d&apos;impact opérationnel.
@@ -434,7 +429,7 @@ export default async function Home() {
 
         {/* ================= Cas d'usage ================= */}
         <section id="cas-usage" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <SectionTitle eyebrow="Cas d'usage" title="Pour chaque direction, la bonne information au bon moment" />
+          <SectionTitle title="Pour chaque direction, la bonne information au bon moment" />
           <div className="mt-12 grid gap-5 md:grid-cols-2">
             {USE_CASES.map((u) => (
               <article key={u.who} className="rounded-2xl border border-slate-200 bg-white p-6">
@@ -451,7 +446,7 @@ export default async function Home() {
         {/* ================= Exemples concrets (et vidéo) ================= */}
         <section id="exemples" className="scroll-mt-20 bg-[#f4f7fc] py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <SectionTitle eyebrow="Exemples concrets" title="Ce que ShiftScope change, en trois situations" />
+            <SectionTitle title="Ce que ShiftScope change, en trois situations" />
             <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-slate-600">
               Exemples illustratifs : les entreprises sont fictives ; les textes, les indices de prix et les sources sont ceux que ShiftScope suit réellement.
             </p>
@@ -487,7 +482,7 @@ export default async function Home() {
         {/* ================= Étapes ================= */}
         <section id="demarrage" className="scroll-mt-20 bg-[#f4f7fc] py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <SectionTitle eyebrow="Mise en route" title="Opérationnel en trois étapes" intro="Aucune installation, aucune compétence technique." />
+            <SectionTitle title="Opérationnel en trois étapes" intro="Aucune installation, aucune compétence technique." />
             <ol className="mt-12 grid gap-6 md:grid-cols-3">
               {[
                 ["Tapez le nom de votre entreprise", "Activité, effectif, convention collective et installations sont retrouvés dans les registres publics : vous vérifiez, c'est tout."],
@@ -521,7 +516,7 @@ export default async function Home() {
 
         {/* ================= Confiance ================= */}
         <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="Bénéfices" title="Moins de risques manqués, des décisions tracées" intro="Une veille qui ne s'arrête jamais, des analyses explicables et un historique de chaque décision." />
+          <SectionTitle title="Moins de risques manqués, des décisions tracées" intro="Une veille qui ne s'arrête jamais, des analyses explicables et un historique de chaque décision." />
           <div className="mt-12 grid gap-5 md:grid-cols-3">
             {[
               [IconShield, "Aucune invention", "Les dates, montants ou obligations absents du document sont retirés du résumé. Chaque rapprochement est justifié."],
@@ -531,8 +526,7 @@ export default async function Home() {
               const I = Icon as typeof IconShield;
               return (
                 <div key={t as string} className="rounded-2xl border border-zinc-200 p-6">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><I /></span>
-                  <h3 className="mt-4 font-semibold text-navy-900">{t as string}</h3>
+                  <h3 className="flex items-center gap-2.5 font-semibold text-navy-900"><span className="shrink-0 text-brand-600" aria-hidden="true"><I /></span>{t as string}</h3>
                   <p className="mt-2 text-sm leading-6 text-zinc-600">{d as string}</p>
                 </div>
               );
@@ -542,14 +536,14 @@ export default async function Home() {
 
         {/* ================= FAQ ================= */}
         <section id="faq" className="scroll-mt-20 mx-auto max-w-3xl px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="FAQ" title="Questions fréquentes" />
+          <SectionTitle title="Questions fréquentes" />
           <div className="mt-10 divide-y divide-zinc-200 rounded-2xl border border-zinc-200">
             {FAQ.map((f) => (
               <details key={f.q} className="group px-5 py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-zinc-900">
                   {f.q}<span className="text-xl leading-none text-zinc-400 transition group-open:rotate-45" aria-hidden="true">+</span>
                 </summary>
-                <p className="mt-3 text-sm leading-6 text-zinc-600">{f.a}</p>
+                <p className="mt-3 max-w-[68ch] text-sm leading-6 text-zinc-600">{f.a}</p>
               </details>
             ))}
           </div>
@@ -560,8 +554,7 @@ export default async function Home() {
           <div className="absolute inset-y-0 right-0 -z-10 hidden w-3/5 opacity-90 md:block"><LogisticsScene /></div>
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950 via-navy-950/90 to-transparent" />
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-24">
-            <Eyebrow dark>Prêt à prendre une longueur d&apos;avance ?</Eyebrow>
-            <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight sm:text-[2.6rem] sm:leading-tight">Voyez en une minute ce qui change pour votre entreprise</h2>
+            <h2 className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-[2.6rem] sm:leading-tight">Voyez en une minute ce qui change pour votre entreprise</h2>
             <p className="mt-4 max-w-xl text-lg text-white/75">Tapez le nom de votre entreprise : les textes qui vous concernent, le prix de vos matières et l&apos;actualité de votre secteur apparaissent aussitôt. 14 jours gratuits, sans carte bancaire.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">

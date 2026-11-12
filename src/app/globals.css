@@ -69,3 +69,16 @@ body {
 @media print {
   body { background: #fff; }
 }
+
+/* Mise en page du texte (relecture Impeccable, 12/11/2026) : titres équilibrés, pas de mot isolé en fin de paragraphe. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}

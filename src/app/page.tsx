@@ -544,7 +544,6 @@ export default function Home() {
             <Link href="/veille-reglementaire" className="hover:text-white">Veille réglementaire</Link>
             <Link href="/guides" className="hover:text-white">Guides</Link>
             <Link href="/logiciel-veille-reglementaire" className="hover:text-white">Logiciel de veille réglementaire</Link>
-            <Link href="/sources-donnees" className="hover:text-white">Sources des données</Link>
           </nav>
         </div>
       </footer>

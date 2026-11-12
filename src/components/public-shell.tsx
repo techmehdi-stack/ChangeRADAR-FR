@@ -40,7 +40,6 @@ export function PublicShell({ crumbs, children }: { crumbs: Array<{ href?: strin
           <nav className="flex flex-wrap gap-4" aria-label="Informations légales">
             <Link href="/mentions-legales" className="hover:text-zinc-800">Mentions légales</Link>
             <Link href="/confidentialite" className="hover:text-zinc-800">Confidentialité</Link>
-            <Link href="/sources-donnees" className="hover:text-zinc-800">Sources des données</Link>
           </nav>
         </div>
       </footer>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  checkNewsletterToken, confirmationEmail, firstTuesday, pickTexts, issueEmail, newsletterPhase, newsletterToken, pickDeadlines, pickPrices,
+  checkNewsletterToken, confirmationEmail, editorNotice, firstTuesday, pickTexts, issueEmail, newsletterPhase, newsletterToken, pickDeadlines, pickPrices,
   oneClickUrl, unsubscribeUrl, type IssueContent,
 } from "@/lib/newsletter";
 import { buildStats } from "@/lib/site-stats";
@@ -99,6 +99,15 @@ describe("lettre de veille : contenu", () => {
     expect(m.headers).toEqual({ "List-Unsubscribe": "<https://www.shiftscope.fr/api/lettre/desinscription?id=1&t=2>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
     expect(m.text).toContain("Mehdi Dalhi EI");
     expect(m.text).toContain("ne constitue pas un conseil juridique");
+  });
+  it("avis à l'éditeur : adresse, page d'origine et nombre d'abonnés, adresse échappée", () => {
+    const m = editorNotice({ to: "moi@x.fr", kind: "nouvelle", email: "a<b>@pme.fr", source: "guide:ppwr", confirmed: 12, at: new Date("2026-11-12T10:00:00Z") });
+    expect(m.to).toBe("moi@x.fr");
+    expect(m.subject).toContain("nouvelle saisie");
+    expect(m.text).toContain("Page : guide:ppwr");
+    expect(m.text).toContain("Abonnés confirmés : 12");
+    expect(m.html).not.toContain("<b>");
+    expect(editorNotice({ to: "x", kind: "confirmee", email: "a@b.fr", source: null, confirmed: null }).subject).toContain("inscription confirmée");
   });
   it("confirmation : le lien, et la suppression sans confirmation annoncée", () => {
     const m = confirmationEmail("a@pme.fr", "https://x/lettre/confirmer?id=1&t=2");

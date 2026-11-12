@@ -196,6 +196,29 @@ export function confirmationEmail(to: string, url: string): Email {
   return { to, subject: "Confirmez votre inscription à la lettre de veille ShiftScope", text, html };
 }
 
+export type NoticeKind = "nouvelle" | "renvoi" | "deja_inscrit" | "confirmee";
+const NOTICE: Record<NoticeKind, string> = {
+  nouvelle: "Nouvelle inscription à la lettre de veille (en attente de confirmation)",
+  renvoi: "Inscription redemandée (confirmation renvoyée, pas encore confirmée)",
+  deja_inscrit: "Adresse déjà abonnée, saisie à nouveau",
+  confirmee: "Inscription confirmée à la lettre de veille",
+};
+
+/** Avis à l'éditeur à chaque saisie et à chaque confirmation (fonction pure, testée). */
+export function editorNotice(p: { to: string; kind: NoticeKind; email: string; source: string | null; confirmed: number | null; at?: Date }): Email {
+  const when = (p.at ?? new Date()).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" });
+  const lines = [
+    NOTICE[p.kind],
+    "",
+    `Adresse : ${p.email}`,
+    `Page : ${p.source ?? "inconnue"}`,
+    `Date : ${when}`,
+    ...(p.confirmed != null ? [`Abonnés confirmés : ${p.confirmed}`] : []),
+  ];
+  const text = lines.join("\n");
+  return { to: p.to, subject: `[ShiftScope] Lettre : ${p.kind === "confirmee" ? "inscription confirmée" : "nouvelle saisie"} (${p.email})`, text, html: `<pre style="font-family:Arial,sans-serif;font-size:14px">${esc(text)}</pre>` };
+}
+
 /** Numéro de la lettre pour un abonné (fonction pure, testée) : lien de désinscription et en-têtes « un clic ». */
 export function issueEmail(c: IssueContent, p: { to: string; base: string; unsubscribe: string; oneClick: string }): Email {
   const subject = issueSubject(c);

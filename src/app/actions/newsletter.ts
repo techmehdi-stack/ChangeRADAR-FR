@@ -7,11 +7,20 @@ import { allowByIp, TOO_MANY } from "@/lib/security/rate-limit";
 import { defaultMailer } from "@/lib/email";
 import { fillTiming } from "@/lib/security/form-guard";
 import { siteBase } from "@/lib/structured-data";
-import { checkNewsletterToken, confirmationEmail, confirmUrl, NEWSLETTER_CONSENT } from "@/lib/newsletter";
+import { checkNewsletterToken, confirmationEmail, confirmUrl, editorNotice, NEWSLETTER_CONSENT, type NoticeKind } from "@/lib/newsletter";
+import { LEGAL } from "@/lib/legal";
 
 const PAGE = "/lettre";
 const PENDING = "Presque terminé : cliquez sur le lien reçu par e-mail pour confirmer votre inscription. Pensez à regarder dans les indésirables.";
 const UNAVAILABLE = "Inscription momentanément indisponible. Réessayez plus tard.";
+
+/** Avis à l'éditeur (adresse des demandes de démo, sinon contact) ; un échec d'envoi ne bloque jamais l'inscription. */
+async function notifyEditor(kind: NoticeKind, email: string, source: string | null) {
+  const to = process.env.DEMO_NOTIFY_EMAIL || LEGAL.editor.email;
+  if (!to) return;
+  const { count } = await createAdminClient().from("newsletter_subscribers").select("id", { count: "exact", head: true }).eq("status", "confirme");
+  await defaultMailer(editorNotice({ to, kind, email, source, confirmed: count ?? null })).catch((e: Error) => console.error("[lettre] avis éditeur impossible :", e.message));
+}
 
 const Signup = z.object({
   email: z.string().trim().toLowerCase().email("Adresse e-mail invalide.").max(254),
@@ -33,7 +42,10 @@ export async function subscribeNewsletter(formData: FormData) {
   const db = createAdminClient();
   const { data: existing, error } = await db.from("newsletter_subscribers").select("id, status").eq("email", parsed.data.email).maybeSingle();
   if (error) back(PAGE, "erreur", UNAVAILABLE);
-  if (existing?.status === "confirme") back(PAGE, "ok", PENDING);
+  if (existing?.status === "confirme") {
+    await notifyEditor("deja_inscrit", parsed.data.email, parsed.data.source);
+    back(PAGE, "ok", PENDING);
+  }
 
   let id = existing?.id as string | undefined;
   if (!id) {
@@ -48,6 +60,7 @@ export async function subscribeNewsletter(formData: FormData) {
     console.error("[lettre] confirmation impossible :", (e as Error).message);
     back(PAGE, "erreur", "L'e-mail de confirmation n'a pas pu partir. Réessayez dans quelques minutes.");
   }
+  await notifyEditor(existing ? "renvoi" : "nouvelle", parsed.data.email, parsed.data.source);
   back(PAGE, "ok", PENDING);
 }
 
@@ -56,8 +69,9 @@ export async function confirmNewsletter(formData: FormData) {
   const id = formData.get("id");
   if (!checkNewsletterToken("confirmer", id, formData.get("t"))) back(PAGE, "erreur", "Lien de confirmation invalide. Inscrivez-vous à nouveau ci-dessous.");
   const { data, error } = await createAdminClient().from("newsletter_subscribers")
-    .update({ status: "confirme", confirmed_at: new Date().toISOString() }).eq("id", id).eq("status", "en_attente").select("id");
+    .update({ status: "confirme", confirmed_at: new Date().toISOString() }).eq("id", id).eq("status", "en_attente").select("id, email, source");
   if (error) back(PAGE, "erreur", UNAVAILABLE);
+  if (data?.length) await notifyEditor("confirmee", data[0].email as string, (data[0].source as string | null) ?? null);
   // Déjà confirmée (double clic) : même message ; ligne supprimée (délai dépassé) : inscription à refaire.
   if (!data?.length) {
     const { data: row } = await createAdminClient().from("newsletter_subscribers").select("id").eq("id", id).maybeSingle();

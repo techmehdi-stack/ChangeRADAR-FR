@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { MATERIAL_BY_ID } from "@/lib/prices/catalog";
 import { loadSupplyAlerts, orgsWithStock } from "@/lib/supply-alerts/load";
 
-/** Base en mémoire : filtres `eq`, `neq`, `in`, `gte`, et `limit` ; suffisant pour la lecture des alertes. */
+/** Base en mémoire : filtres `eq`, `neq`, `in`, `gte`, `limit` et `range` ; suffisant pour la lecture des alertes. */
 function fakeDb(tables: Record<string, Array<Record<string, unknown>>>) {
   const query = (rows: Array<Record<string, unknown>>) => {
     let out = rows;
@@ -11,6 +11,7 @@ function fakeDb(tables: Record<string, Array<Record<string, unknown>>>) {
       select: () => q,
       order: () => q,
       limit: () => q,
+      range: (a: number, b: number) => { out = out.slice(a, b + 1); return q; },
       eq: (k: string, v: unknown) => { out = out.filter((r) => r[k] === undefined || r[k] === v); return q; },
       neq: (k: string, v: unknown) => { out = out.filter((r) => r[k] !== v); return q; },
       in: (k: string, v: unknown[]) => { out = out.filter((r) => v.includes(r[k])); return q; },

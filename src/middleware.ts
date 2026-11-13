@@ -5,6 +5,13 @@ import { hardenCookie } from "@/lib/security/cookies";
 
 const PUBLIC_PATHS = ["/", "/connexion", "/inscription", "/mot-de-passe-oublie", "/auth", "/demande-demo", "/demo", "/prix", "/veille-reglementaire", "/guides", "/logiciel-veille-reglementaire", "/sitemap.xml", "/robots.txt", "/llms.txt", "/mentions-legales", "/confidentialite", "/cgv", "/sources-donnees", "/opengraph-image", "/lettre", "/api/lettre"];
 
+/**
+ * Pages de l'application : sans session, renvoi vers la connexion. Toute autre adresse inconnue reçoit une vraie
+ * page 404 (audit SEO du 12/11/2026 : les adresses inexistantes partaient vers /connexion, vues comme « soft 404 »).
+ * Un test vérifie que chaque dossier de src/app/(app) figure ici.
+ */
+const PROTECTED_PATHS = ["/abonnement", "/actions", "/alertes", "/alertes-achats", "/appels-offres", "/assistant", "/avis", "/calendrier", "/cartographie", "/concurrents", "/donnees", "/fournisseurs", "/journal", "/matieres", "/notifications", "/obligations", "/parametres", "/pilotage", "/presse", "/radar", "/recherche", "/reporting", "/sources", "/tableau-de-bord", "/onboarding", "/nouveau-mot-de-passe"];
+
 /** Rafraîchit la session Supabase, protège les pages de l'application et pose la CSP. */
 export async function middleware(request: NextRequest) {
   // Déploiement incomplet : message explicite (noms des variables seulement, jamais leurs valeurs) plutôt qu'un
@@ -35,12 +42,13 @@ export async function middleware(request: NextRequest) {
   const user = await supabase.auth.getUser().then((r) => r.data.user, () => null);
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => (p === "/" ? path === "/" : path === p || path.startsWith(p + "/")));
+  const isProtected = PROTECTED_PATHS.some((p) => path === p || path.startsWith(p + "/"));
 
   const nonce = newNonce();
   const csp = buildCsp(nonce, process.env.NODE_ENV !== "production");
 
   let response: NextResponse;
-  if (!user && !isPublic) {
+  if (!user && isProtected) {
     const url = request.nextUrl.clone();
     url.pathname = "/connexion";
     url.search = `?suite=${encodeURIComponent(path + request.nextUrl.search)}`;

@@ -21,11 +21,27 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 const num = (v: number) => v.toLocaleString("fr-FR", { maximumFractionDigits: v >= 1000 ? 0 : 1 });
 const tone = (v: number | null) => (v == null ? "text-zinc-500" : v > 0 ? "text-risk-700" : v < 0 ? "text-positive-700" : "text-zinc-600");
 
-function what(idbank: string, kind: "cours" | "indice") {
-  if (isEc(idbank)) return "Prix de marché hebdomadaire relevé par la Commission européenne sur les places françaises.";
+/** Unité lisible : les codes bruts des sources (« CENT_US », « EUROS », « 2021=100 ») ne s'affichent jamais tels quels. */
+function unitLabel(unit: string | null | undefined): string | null {
+  if (!unit) return null;
+  const u = unit.trim().toUpperCase();
+  const known: Record<string, string> = { EUROS: "€", EUR: "€", USD: "$ US", CENT_US: "cents US", "2021=100": "(base 100 en 2021)", "2015=100": "(base 100 en 2015)", "EUR/T": "€ la tonne" };
+  if (known[u]) return known[u];
+  const base = u.match(/^(\d{4})=100$/);
+  return base ? `(base 100 en ${base[1]})` : unit.replace(/_/g, " ").toLowerCase();
+}
+
+/** Devise d'un cours INSEE, dite en toutes lettres (le cours n'est pas toujours converti en euros). */
+function currency(unit: string | null | undefined): string {
+  const u = (unit ?? "").toUpperCase();
+  return u.startsWith("EUR") ? "exprimé en euros" : u === "USD" || u === "CENT_US" ? "exprimé en dollars américains, tel que publié" : "dans l'unité publiée par l'INSEE";
+}
+
+function what(idbank: string, kind: "cours" | "indice", unit?: string | null) {
+  if (isEc(idbank)) return "Prix de marché hebdomadaire relevé par la Commission européenne sur les places françaises, en euros la tonne.";
   if (isDestatis(idbank)) return "Indice des prix de production allemand (office statistique fédéral Destatis, base 100 en 2021) : un bon repère européen quand l'INSEE ne publie pas la matière séparément.";
   return kind === "cours"
-    ? "Cours mondial publié chaque mois par l'INSEE (prix des matières premières importées), converti en euros."
+    ? `Cours mondial publié chaque mois par l'INSEE (prix des matières premières importées), ${currency(unit)}.`
     : "Indice des prix de production de l'industrie française publié chaque mois par l'INSEE (base 100 en 2021) : il suit l'évolution des prix de vente des producteurs.";
 }
 
@@ -42,12 +58,12 @@ export default async function MaterialPricePage({ params }: Params) {
     <PublicShell crumbs={[{ href: "/", label: "Accueil" }, { href: "/prix", label: "Prix des matières" }, { label: m.label }]}>
       <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">{m.group}</p>
       <h1 className="mt-1 text-3xl font-semibold tracking-tight text-navy-900">{m.label} : évolution du prix</h1>
-      <p className="mt-3 max-w-3xl text-zinc-600">{what(m.idbank, m.kind)}</p>
+      <p className="mt-3 max-w-3xl text-zinc-600">{what(m.idbank, m.kind, s?.unit)}</p>
 
       {s?.lastValue != null ? (
         <>
           <dl className="mt-6 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-zinc-200 p-4"><dt className="text-sm text-zinc-500">Dernier relevé ({monthLabel(s.lastPeriod)})</dt><dd className="mt-1 text-2xl font-semibold text-navy-900">{num(s.lastValue)}{s.unit ? <span className="ml-1 text-sm font-normal text-zinc-500">{s.unit}</span> : null}</dd></div>
+            <div className="rounded-xl border border-zinc-200 p-4"><dt className="text-sm text-zinc-500">Dernier relevé ({monthLabel(s.lastPeriod)})</dt><dd className="mt-1 text-2xl font-semibold text-navy-900">{num(s.lastValue)}{unitLabel(s.unit) ? <span className="ml-1 text-sm font-normal text-zinc-500">{unitLabel(s.unit)}</span> : null}</dd></div>
             <div className="rounded-xl border border-zinc-200 p-4"><dt className="text-sm text-zinc-500">Sur 3 mois</dt><dd className={`mt-1 text-2xl font-semibold ${tone(v.pct3)}`}>{pctLabel(v.pct3)}</dd></div>
             <div className="rounded-xl border border-zinc-200 p-4"><dt className="text-sm text-zinc-500">Sur 12 mois</dt><dd className={`mt-1 text-2xl font-semibold ${tone(v.pct12)}`}>{pctLabel(v.pct12)}</dd></div>
           </dl>

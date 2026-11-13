@@ -165,6 +165,23 @@ export function recentStrongMoves(views: MaterialView[], since: string): Array<{
 }
 
 /**
+ * Relevés de prix depuis `since`, page par page : l'API Supabase en ligne renvoie au plus 1 000 lignes par réponse
+ * (une seule requête limitée à 10 000 ne recevait que les relevés les plus anciens ; audit SEO du 12/11/2026).
+ */
+async function allObservations(db: SupabaseClient, ids: string[], since: string): Promise<{ data: Array<{ idbank: string; period: string; value: number | string }> }> {
+  const PAGE = 1000;
+  const rows: Array<{ idbank: string; period: string; value: number | string }> = [];
+  for (let from = 0; from < 200_000; from += PAGE) {
+    const { data, error } = await db.from("price_observations").select("idbank, period, value").in("idbank", ids).gte("period", since)
+      .order("idbank").order("period").range(from, from + PAGE - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE) break;
+  }
+  return { data: rows };
+}
+
+/**
  * Données d'affichage pour une liste de matières (24 derniers mois). `context` ajoute les coûts amont et les
  * événements du Radar des 90 derniers jours (écran des matières ; inutile pour le résumé hebdomadaire).
  */
@@ -177,7 +194,7 @@ export async function loadMaterialViews(db: SupabaseClient, matches: MaterialMat
   const recent = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
   const [{ data: series }, { data: obs }, { data: evs }] = await Promise.all([
     db.from("price_series").select("idbank, title, unit, last_period, last_value, stopped, insee_updated_at").in("idbank", ids),
-    db.from("price_observations").select("idbank, period, value").in("idbank", ids).gte("period", since.toISOString().slice(0, 10)).order("period").limit(10000),
+    allObservations(db, ids, since.toISOString().slice(0, 10)),
     context
       ? db.from("external_events").select("id, title, published_at, category, source_id").gte("published_at", recent).in("category", Object.keys(EVENT_PRIORITY)).order("published_at", { ascending: false }).limit(8000)
       : Promise.resolve({ data: [] as RelatedEvent[] }),

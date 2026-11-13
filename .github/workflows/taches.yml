@@ -31,6 +31,9 @@ concurrency:
 
 jobs:
   run:
+    # Seul le dépôt de production (celui qui a APP_URL et CRON_SECRET) lance les tâches ; la copie « changeradar »
+    # échouait à chaque passage depuis le 13/11/2026, faute de ces secrets.
+    if: github.repository == 'techmehdi-stack/ChangeRADAR-FR'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

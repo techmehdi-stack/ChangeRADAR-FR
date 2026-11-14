@@ -11,8 +11,9 @@ import { loadSiteStats } from "@/lib/site-stats";
 import { KICKOFF_MINUTES, KICKOFF_STEPS, KICKOFF_URL } from "@/lib/kickoff";
 import { LogisticsScene } from "@/components/landing/illustrations";
 import { LiveDot, SourcesList, StatsGrid } from "@/components/landing/stats-motion";
+import { LateReveal, ScoreBadge, StepsList, TriList } from "@/components/landing/section-motion";
 import {
-  IconArrow, IconBuilding, IconChart, IconCheck, IconClock, IconDoc, IconNetwork, IconEuro, IconLeaf, IconPlay, IconRadio, IconScale, IconShield, IconTruck, IconUsers, IconX,
+  IconArrow, IconBuilding, IconChart, IconCheck, IconClock, IconDoc, IconNetwork, IconEuro, IconLeaf, IconPlay, IconRadio, IconScale, IconShield, IconTruck, IconUsers,
 } from "@/components/landing/icons";
 
 export const metadata: Metadata = {
@@ -290,26 +291,14 @@ export default async function Home() {
                 ))}
               </ul>
             </div>
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_30px_70px_rgba(10,22,51,0.10)]" role="img" aria-label="Exemple de tri des textes selon le profil d'une PME de plasturgie">
+            <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_30px_70px_rgba(10,22,51,0.10)]" role="figure" aria-label="Exemple de tri des textes selon le profil d'une PME de plasturgie">
               <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Exemple · PME de plasturgie, 50 à 249 salariés</p>
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 {["Convention plasturgie (IDCC 292)", "Installation classée", "Flotte en compte propre", "Achats de PVC importé"].map((t) => (
                   <span key={t} className="rounded-full bg-brand-50 px-2.5 py-1 font-medium text-brand-700">{t}</span>
                 ))}
               </div>
-              <ul className="mt-5 divide-y divide-zinc-100 text-sm">
-                {PROFILE_EXAMPLES.map((x) => (
-                  <li key={x.title} className="flex items-start gap-3 py-3">
-                    <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${x.kept ? "bg-emerald-50 text-emerald-600" : "bg-zinc-100 text-zinc-400"}`}>
-                      {x.kept ? <IconCheck width={14} height={14} strokeWidth={3} /> : <IconX width={14} height={14} strokeWidth={3} />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className={`block font-medium ${x.kept ? "text-navy-900" : "text-zinc-500 line-through"}`}>{x.title}</span>
-                      <span className="block text-xs text-zinc-500">{x.why}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <TriList items={PROFILE_EXAMPLES} />
             </div>
           </div>
         </section>
@@ -341,8 +330,8 @@ export default async function Home() {
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                 <span className="rounded-full bg-red-50 px-2.5 py-1 font-semibold text-red-700">Négatif</span>
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">Industrie et production</span>
-                <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">Importance 72</span>
-                <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">Impact pour vous 68</span>
+                <ScoreBadge label="Importance" value={72} />
+                <ScoreBadge label="Impact pour vous" value={68} delay={0.2} />
               </div>
               <p className="mt-3 font-semibold text-navy-900">« Incendie dans l&apos;usine de Plasturgie X à Lyon »</p>
               <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
@@ -354,10 +343,10 @@ export default async function Home() {
                   <div key={k} className="rounded-lg bg-zinc-50 p-2"><p className="text-zinc-500">{k}</p><p className="font-semibold text-navy-900">{v}</p></div>
                 ))}
               </div>
-              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <LateReveal className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 <p className="font-medium">Action suggérée</p>
                 <p>Demander au fournisseur l&apos;impact sur ses livraisons ; vérifier la couverture de stock des articles concernés.</p>
-              </div>
+              </LateReveal>
             </div>
           </div>
         </section>
@@ -465,19 +454,11 @@ export default async function Home() {
         <section id="demarrage" className="scroll-mt-20 bg-[#f4f7fc] py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionTitle title="Opérationnel en trois étapes" intro="Aucune installation, aucune compétence technique." />
-            <ol className="mt-12 grid gap-6 md:grid-cols-3">
-              {[
+            <StepsList steps={[
                 ["Tapez le nom de votre entreprise", "Activité, effectif, convention collective et installations sont retrouvés dans les registres publics : vous vérifiez, c'est tout."],
                 ["Importez vos achats (facultatif)", "Un export Excel de vos fournisseurs, articles et stocks pour mesurer votre exposition."],
                 ["Recevez seulement l'essentiel", "Chaque texte retenu est expliqué, avec l'action à mener et son responsable."],
-              ].map(([t, d], i) => (
-                <li key={t} className="rounded-2xl border border-zinc-200 bg-white p-6">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{i + 1}</span>
-                  <h3 className="mt-4 font-semibold text-navy-900">{t}</h3>
-                  <p className="mt-2 text-sm leading-6 text-zinc-600">{d}</p>
-                </li>
-              ))}
-            </ol>
+              ]} />
             <div className="mt-6 grid gap-6 rounded-2xl bg-navy-900 p-6 text-white sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
               <div>
                 <h3 className="text-xl font-semibold">Un appel de démarrage offert</h3>

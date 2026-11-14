@@ -14,6 +14,7 @@ import { REACH } from "@/content/guides/reach";
 import { VEILLE } from "@/content/guides/veille-reglementaire";
 import { FACTURATION_ELECTRONIQUE } from "@/content/guides/facturation-electronique";
 import { REVISION_PRIX } from "@/content/guides/revision-prix";
+import { FOURNISSEUR_REDRESSEMENT } from "@/content/guides/fournisseur-redressement";
 import type { GuideQuiz } from "@/lib/guide-quiz";
 
 export { quizVerdict, type GuideQuiz } from "@/lib/guide-quiz";
@@ -54,7 +55,7 @@ export type Guide = {
   cta: { title: string; text: string };
 };
 
-export const GUIDES: Guide[] = [PPWR, REACH, CBAM, EUDR, MACHINES, ISO14001, VEILLE, FACTURATION_ELECTRONIQUE, REVISION_PRIX];
+export const GUIDES: Guide[] = [PPWR, REACH, CBAM, EUDR, MACHINES, ISO14001, VEILLE, FACTURATION_ELECTRONIQUE, REVISION_PRIX, FOURNISSEUR_REDRESSEMENT];
 
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug) ?? null;
 export const guidesForTheme = (themeSlug: string) => GUIDES.filter((g) => g.themeSlug === themeSlug);

@@ -52,6 +52,7 @@ describe("guides pratiques", () => {
     expect(t("reglement-machines-2023-1230")).not.toContain("14 janvier 2027 :");
     for (const v of ["6.1.3", "9.1.2", "15 avril 2026"]) expect(t("veille-reglementaire-iso-14001")).toContain(v);
     expect(t("ppwr-reglement-emballages")).toContain("12 février 2027");
+    for (const v of ["2 mois", "3 mois", "4 mois", "18 mois", "6 mois", "L624-9", "L622-13", "lettre recommandée"]) expect(t("fournisseur-redressement-judiciaire")).toContain(v);
     for (const v of ["L112-1", "L112-2", "96,4", "107,9", "1 101,40", "010764962", "coefficient de raccordement"]) expect(t("formule-revision-prix-indice-insee")).toContain(v);
     for (const v of ["1er septembre 2026", "1er septembre 2027", "plateforme agréée", "article 1737", "1788 D", "trois mois", "SIREN du client"]) expect(t("facturation-electronique-pme")).toContain(v);
     expect(guideDate("2026-11-11")).toBe("11 novembre 2026");

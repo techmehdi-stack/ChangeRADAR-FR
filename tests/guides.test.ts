@@ -51,6 +51,7 @@ describe("guides pratiques", () => {
     expect(t("reglement-machines-2023-1230")).not.toContain("14 janvier 2027 :");
     for (const v of ["6.1.3", "9.1.2", "15 avril 2026"]) expect(t("veille-reglementaire-iso-14001")).toContain(v);
     expect(t("ppwr-reglement-emballages")).toContain("12 février 2027");
+    for (const v of ["1er septembre 2026", "1er septembre 2027", "plateforme agréée", "article 1737", "1788 D", "trois mois", "SIREN du client"]) expect(t("facturation-electronique-pme")).toContain(v);
     expect(guideDate("2026-11-11")).toBe("11 novembre 2026");
   });
   it("le texte des guides n'a que du gras et des liens valides", () => {

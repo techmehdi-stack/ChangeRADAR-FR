@@ -10,6 +10,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { loadSiteStats } from "@/lib/site-stats";
 import { KICKOFF_MINUTES, KICKOFF_STEPS, KICKOFF_URL } from "@/lib/kickoff";
 import { LogisticsScene } from "@/components/landing/illustrations";
+import { LiveDot, SourcesList, StatsGrid } from "@/components/landing/stats-motion";
 import {
   IconArrow, IconBuilding, IconChart, IconCheck, IconClock, IconDoc, IconNetwork, IconEuro, IconLeaf, IconPlay, IconRadio, IconScale, IconShield, IconTruck, IconUsers, IconX,
 } from "@/components/landing/icons";
@@ -141,9 +142,6 @@ const STORIES = [
 /** Vidéo de présentation (90 secondes, sous-titrée, tournée sur la démo fictive) : fichier du site, dans public/. */
 const LANDING_VIDEO = process.env.NEXT_PUBLIC_LANDING_VIDEO ?? "/video/shiftscope-90s.mp4";
 
-function fmt(n: number) {
-  return n.toLocaleString("fr-FR");
-}
 
 export default async function Home() {
   const { stats, at } = await loadSiteStats();
@@ -225,30 +223,14 @@ export default async function Home() {
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
             {stats.length > 0 && (
               <div className="mb-10">
-                <dl className="grid grid-cols-2 gap-y-8 lg:grid-cols-4 lg:divide-x lg:divide-zinc-200">
-                  {stats.map((s) => (
-                    <div key={s.label} className="px-2 text-center lg:px-6">
-                      <dt className="sr-only">{s.label}</dt>
-                      <dd>
-                        <span className="block text-4xl font-semibold tabular-nums tracking-tight text-navy-900 sm:text-5xl">{fmt(s.value)}</span>
-                        <span className="mx-auto mt-2 block max-w-[15rem] text-sm leading-5 text-zinc-600">
-                          {s.href ? <Link href={s.href} className="hover:text-brand-700 hover:underline">{s.label}</Link> : s.label}
-                        </span>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
+                <StatsGrid stats={stats} />
                 <p className="mt-6 text-center text-xs text-zinc-500">
                   Chiffres réels, comptés automatiquement dans notre base le {new Date(at).toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" })}.
                 </p>
               </div>
             )}
-            <p id="sources-title" className="text-center text-sm text-zinc-500">Des sources officielles, collectées et triées chaque jour</p>
-            <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-center sm:grid-cols-4 lg:grid-cols-8">
-              {["Journal officiel", "EUR-Lex", "BODACC", "Sirene", "BOAMP", "INSEE", "Office européen des brevets", "Presse sous licence"].map((n) => (
-                <li key={n} className="text-[15px] font-semibold text-zinc-600">{n}</li>
-              ))}
-            </ul>
+            <p id="sources-title" className="text-center text-sm text-zinc-500"><LiveDot />Des sources officielles, collectées et triées chaque jour</p>
+            <SourcesList names={["Journal officiel", "EUR-Lex", "BODACC", "Sirene", "BOAMP", "INSEE", "Office européen des brevets", "Presse sous licence"]} />
             <p className="mx-auto mt-5 max-w-2xl text-center text-xs text-zinc-500">ShiftScope n&apos;est affilié à aucun de ces organismes. Les noms appartiennent à leurs éditeurs. <Link href="/sources-donnees" className="underline hover:text-zinc-600">Toutes les sources et leurs licences</Link></p>
           </div>
         </section>

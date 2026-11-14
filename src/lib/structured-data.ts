@@ -14,8 +14,19 @@ export function organizationLd(base: string, email: string) {
     url: `${base}/`,
     logo: `${base}/apple-icon.png`,
     email,
+    description: "Logiciel français de veille réglementaire et marché pour les PME industrielles : textes officiels, prix des matières premières et actualité des fournisseurs.",
+    foundingDate: "2026",
+    founder: { "@type": "Person", name: "Mehdi Dalhi" },
+    taxID: "990741696",
+    areaServed: { "@type": "Country", name: "France" },
+    knowsAbout: ["veille réglementaire", "prix des matières premières", "risque fournisseurs", "PME industrielles"],
     address: { "@type": "PostalAddress", addressLocality: "Tours", postalCode: "37100", addressCountry: "FR" },
   };
+}
+
+/** Page « À propos » : décrit l'organisation qui édite le site (aide les moteurs et les IA à identifier l'éditeur). */
+export function aboutPageLd(base: string) {
+  return { "@type": "AboutPage", "@id": `${base}/a-propos`, url: `${base}/a-propos`, name: "À propos de ShiftScope", inLanguage: "fr-FR", about: { "@id": `${base}/#organisation` }, isPartOf: { "@id": `${base}/#site` } };
 }
 
 export function websiteLd(base: string) {

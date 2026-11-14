@@ -12,6 +12,7 @@ const RESOURCES = [
 ] as const;
 
 const LEGAL_LINKS = [
+  ["/a-propos", "À propos"],
   ["/mentions-legales", "Mentions légales"],
   ["/confidentialite", "Confidentialité"],
   ["/cgv", "CGV"],

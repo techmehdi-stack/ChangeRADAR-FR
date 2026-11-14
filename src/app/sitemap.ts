@@ -18,6 +18,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...MATERIALS.map((m) => ({ url: `${base}/prix/${materialSlug(m)}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${base}/lettre`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/demande-demo`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    ...["/sources-donnees", "/mentions-legales", "/confidentialite", "/cgv"].map((p) => ({ url: `${base}${p}`, lastModified: now, changeFrequency: "yearly" as const, priority: 0.2 })),
+    ...["/a-propos", "/sources-donnees", "/mentions-legales", "/confidentialite", "/cgv"].map((p) => ({ url: `${base}${p}`, lastModified: now, changeFrequency: "yearly" as const, priority: 0.2 })),
   ];
 }

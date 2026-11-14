@@ -23,6 +23,8 @@ export function GET() {
     `- [Prix des matières premières](${b}/prix) : plus de 70 indices officiels et leur évolution`,
     `- [Lettre de veille](${b}/lettre) : lettre mensuelle gratuite, textes officiels, prix des matières et échéances pour l'industrie`,
     `- [Sources des données](${b}/sources-donnees) : origine des données et licences`,
+    `- [À propos](${b}/a-propos) : qui édite ShiftScope, sources et limites`,
+    `- [Texte complet des guides](${b}/llms-full.txt) : tous les guides pratiques en Markdown`,
     "",
     "## Veille réglementaire par thème",
     "",

@@ -3,7 +3,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { buildCsp, newNonce } from "@/lib/security/csp";
 import { hardenCookie } from "@/lib/security/cookies";
 
-const PUBLIC_PATHS = ["/", "/connexion", "/inscription", "/mot-de-passe-oublie", "/auth", "/demande-demo", "/demo", "/prix", "/veille-reglementaire", "/guides", "/logiciel-veille-reglementaire", "/sitemap.xml", "/robots.txt", "/llms.txt", "/mentions-legales", "/confidentialite", "/cgv", "/sources-donnees", "/opengraph-image", "/lettre", "/api/lettre"];
+const PUBLIC_PATHS = ["/", "/connexion", "/inscription", "/mot-de-passe-oublie", "/auth", "/demande-demo", "/demo", "/prix", "/veille-reglementaire", "/guides", "/logiciel-veille-reglementaire", "/sitemap.xml", "/robots.txt", "/llms.txt", "/llms-full.txt", "/a-propos", "/8ba37faf137db2e64582cd36970391a1.txt", "/mentions-legales", "/confidentialite", "/cgv", "/sources-donnees", "/opengraph-image", "/lettre", "/api/lettre"];
 
 /**
  * Pages de l'application : sans session, renvoi vers la connexion. Toute autre adresse inconnue reçoit une vraie

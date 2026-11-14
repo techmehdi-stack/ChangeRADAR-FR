@@ -11,7 +11,7 @@ import { loadSiteStats } from "@/lib/site-stats";
 import { KICKOFF_MINUTES, KICKOFF_STEPS, KICKOFF_URL } from "@/lib/kickoff";
 import { LogisticsScene } from "@/components/landing/illustrations";
 import { LiveDot, SourcesList, StatsGrid } from "@/components/landing/stats-motion";
-import { LateReveal, ScoreBadge, StepsList, TriList } from "@/components/landing/section-motion";
+import { ImpactGrid, LateReveal, RevealItem, RevealList, ScoreBadge, StepsList, TriList } from "@/components/landing/section-motion";
 import {
   IconArrow, IconBuilding, IconChart, IconCheck, IconClock, IconDoc, IconNetwork, IconEuro, IconLeaf, IconPlay, IconRadio, IconScale, IconShield, IconTruck, IconUsers,
 } from "@/components/landing/icons";
@@ -241,18 +241,18 @@ export default async function Home() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <h2 id="piliers-title" className="text-center text-2xl font-semibold tracking-tight text-navy-900 sm:text-3xl">Une seule veille, quatre angles</h2>
             <p className="mx-auto mt-3 max-w-2xl text-center text-zinc-600">Tout ce qui peut changer vos obligations, vos coûts et vos approvisionnements, rapproché de votre entreprise.</p>
-            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <RevealList className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {PILLARS.map((p) => (
-                <li key={p.title}>
+                <RevealItem key={p.title}>
                   <a href={p.href} className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-brand-300 hover:shadow-md">
                     <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${p.chip}`}>{p.icon}</span>
                     <span className="mt-3 font-semibold text-navy-900">{p.title}</span>
                     <span className="mt-1 flex-1 text-sm leading-6 text-ink-muted">{p.text}</span>
                     <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-700">En savoir plus <IconArrow width={14} height={14} /></span>
                   </a>
-                </li>
+                </RevealItem>
               ))}
-            </ul>
+            </RevealList>
           </div>
         </section>
 
@@ -260,15 +260,15 @@ export default async function Home() {
         <section id="themes" className="scroll-mt-20 bg-white py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionTitle title="Toute la réglementation qui touche une PME industrielle" intro="Vous choisissez les thèmes suivis. Chaque texte publié est classé automatiquement, preuve à l'appui." />
-            <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <RevealList className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {THEME_CARDS.map((t) => (
-                <li key={t.title} className="rounded-2xl border border-slate-200 bg-white p-6">
+                <RevealItem key={t.title} className="rounded-2xl border border-slate-200 bg-white p-6">
                   <h3 className="flex items-center gap-2.5 font-semibold text-navy-900"><span className={`shrink-0 ${tone(t.chip)}`} aria-hidden="true">{t.icon}</span>{t.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-ink-muted">{t.text}</p>
                   <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"><span className="font-semibold">Exemple : </span>{t.example}</p>
-                </li>
+                </RevealItem>
               ))}
-            </ul>
+            </RevealList>
           </div>
         </section>
 
@@ -355,15 +355,15 @@ export default async function Home() {
         <section id="marches" className="scroll-mt-20 bg-[#f4f7fc] py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <SectionTitle title="Vos matières, vos marchés, vos concurrents" intro="Ce qui peut changer vos coûts et vos affaires, dans le même outil que la réglementation, adapté à votre secteur." />
-            <ul className="mt-12 grid gap-5 sm:grid-cols-2">
+            <RevealList className="mt-12 grid gap-5 sm:grid-cols-2">
               {MARKET_CARDS.map((c) => (
-                <li key={c.title} className="rounded-2xl border border-slate-200 bg-white p-6">
+                <RevealItem key={c.title} className="rounded-2xl border border-slate-200 bg-white p-6">
                   <h3 className="flex items-center gap-2.5 font-semibold text-navy-900"><span className={`shrink-0 ${tone(c.chip)}`} aria-hidden="true">{c.icon}</span>{c.title}</h3>
                   <p className="mt-2 max-w-[68ch] text-sm leading-6 text-ink-muted">{c.text}</p>
                   <p className="mt-3 text-xs text-slate-500"><span className="font-semibold">Sources : </span>{c.source}</p>
-                </li>
+                </RevealItem>
               ))}
-            </ul>
+            </RevealList>
           </div>
         </section>
 
@@ -385,15 +385,11 @@ export default async function Home() {
             <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_30px_70px_rgba(10,22,51,0.10)]" role="img" aria-label="Exemple fictif de fiche d'impact">
               <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Fiche d&apos;impact · exemple fictif</p>
               <p className="mt-2 font-semibold">Nouvelle exigence sur les emballages industriels</p>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                {[["Familles d'achats", "Emballages carton · Films plastiques"], ["Fournisseurs", "Cartonnages X · Plastiques Y"], ["Processus et sites", "Conditionnement · Usine de Lyon"], ["Flux", "Transport routier export"]].map(([k, v]) => (
-                  <div key={k} className="rounded-lg bg-zinc-50 p-3"><p className="text-xs text-zinc-500">{k}</p><p className="mt-1 font-medium text-zinc-900">{v}</p></div>
-                ))}
-              </div>
-              <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <ImpactGrid cells={[["Familles d'achats", "Emballages carton · Films plastiques"], ["Fournisseurs", "Cartonnages X · Plastiques Y"], ["Processus et sites", "Conditionnement · Usine de Lyon"], ["Flux", "Transport routier export"]]} />
+              <LateReveal delay={2} className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 <p className="font-medium">Action à vérifier</p>
                 <p>Confirmer avec Cartonnages X le marquage des emballages · Acheteur · avant le 15/01</p>
-              </div>
+              </LateReveal>
             </div>
           </div>
         </section>
@@ -401,17 +397,17 @@ export default async function Home() {
         {/* ================= Cas d'usage ================= */}
         <section id="cas-usage" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
           <SectionTitle title="Pour chaque direction, la bonne information au bon moment" />
-          <div className="mt-12 grid gap-5 md:grid-cols-2">
+          <RevealList as="div" className="mt-12 grid gap-5 md:grid-cols-2">
             {USE_CASES.map((u) => (
-              <article key={u.who} className="rounded-2xl border border-slate-200 bg-white p-6">
+              <RevealItem as="article" key={u.who} className="rounded-2xl border border-slate-200 bg-white p-6">
                 <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">{u.who}</p>
                 <h3 className="mt-2 font-semibold text-navy-900">{u.situation}</h3>
                 <ul className="mt-3 space-y-2 text-sm text-ink-muted">
                   {u.steps.map((s) => <li key={s} className="flex gap-2"><IconCheck width={16} height={16} className="mt-0.5 shrink-0 text-positive-500" />{s}</li>)}
                 </ul>
-              </article>
+              </RevealItem>
             ))}
-          </div>
+          </RevealList>
         </section>
 
         {/* ================= Exemples concrets (et vidéo) ================= */}
@@ -427,9 +423,9 @@ export default async function Home() {
                 <figcaption className="bg-white px-4 py-2 text-center text-xs text-ink-muted">ShiftScope en 90 secondes</figcaption>
               </figure>
             )}
-            <div className="mt-10 grid gap-5 lg:grid-cols-3">
+            <RevealList as="div" className="mt-10 grid gap-5 lg:grid-cols-3">
               {STORIES.map((s) => (
-                <article key={s.title} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6">
+                <RevealItem as="article" key={s.title} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6">
                   <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">{s.who} <span className="font-normal normal-case text-ink-muted">· exemple fictif</span></p>
                   <h3 className="mt-2 text-lg font-semibold text-navy-900">{s.title}</h3>
                   <dl className="mt-4 space-y-3 text-sm">
@@ -437,9 +433,9 @@ export default async function Home() {
                     <div><dt className="font-medium text-navy-900">Le signal</dt><dd className="text-ink-muted">{s.signal}</dd></div>
                     <div><dt className="font-medium text-navy-900">Avec ShiftScope</dt><dd className="text-ink-muted">{s.after}</dd></div>
                   </dl>
-                </article>
+                </RevealItem>
               ))}
-            </div>
+            </RevealList>
             {demoConfigured() && (
               <form action="/demo" method="post" className="mt-10 text-center">
                 <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">
@@ -480,7 +476,7 @@ export default async function Home() {
         {/* ================= Confiance ================= */}
         <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
           <SectionTitle title="Moins de risques manqués, des décisions tracées" intro="Une veille qui ne s'arrête jamais, des analyses explicables et un historique de chaque décision." />
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
+          <RevealList as="div" className="mt-12 grid gap-5 md:grid-cols-3">
             {[
               [IconShield, "Aucune invention", "Les dates, montants ou obligations absents du document sont retirés du résumé. Chaque rapprochement est justifié."],
               [IconDoc, "Preuve et traçabilité", "Versions archivées avec empreinte, comparaison avant/après, journal d'audit non modifiable."],
@@ -488,19 +484,19 @@ export default async function Home() {
             ].map(([Icon, t, d]) => {
               const I = Icon as typeof IconShield;
               return (
-                <div key={t as string} className="rounded-2xl border border-zinc-200 p-6">
+                <RevealItem as="div" key={t as string} className="rounded-2xl border border-zinc-200 p-6">
                   <h3 className="flex items-center gap-2.5 font-semibold text-navy-900"><span className="shrink-0 text-brand-600" aria-hidden="true"><I /></span>{t as string}</h3>
                   <p className="mt-2 text-sm leading-6 text-zinc-600">{d as string}</p>
-                </div>
+                </RevealItem>
               );
             })}
-          </div>
+          </RevealList>
         </section>
 
         {/* ================= FAQ ================= */}
         <section id="faq" className="scroll-mt-20 mx-auto max-w-3xl px-4 py-20 sm:px-6">
           <SectionTitle title="Questions fréquentes" />
-          <div className="mt-10 divide-y divide-zinc-200 rounded-2xl border border-zinc-200">
+          <div className="faq-douce mt-10 divide-y divide-zinc-200 rounded-2xl border border-zinc-200">
             {FAQ.map((f) => (
               <details key={f.q} className="group px-5 py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-zinc-900">

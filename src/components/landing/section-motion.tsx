@@ -144,3 +144,63 @@ export function StepsList({ steps }: { steps: [string, string][] }) {
     </ol>
   );
 }
+
+/** Grille de cartes qui apparaissent l'une après l'autre au défilement. */
+export function RevealList({ children, className, as = "ul" }: { children: React.ReactNode; className?: string; as?: "ul" | "div" }) {
+  const reduce = useReducedMotion();
+  if (reduce) {
+    const Plain = as;
+    return <Plain className={className}>{children}</Plain>;
+  }
+  const Tag = as === "ul" ? motion.ul : motion.div;
+  return (
+    <Tag className={className} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.15 }} variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}>
+      {children}
+    </Tag>
+  );
+}
+
+export function RevealItem({ children, className, as = "li" }: { children: React.ReactNode; className?: string; as?: "li" | "div" | "article" }) {
+  const reduce = useReducedMotion();
+  if (reduce) {
+    const Plain = as;
+    return <Plain className={className}>{children}</Plain>;
+  }
+  const Tag = as === "li" ? motion.li : as === "article" ? motion.article : motion.div;
+  return (
+    <Tag className={className} variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } } }}>
+      {children}
+    </Tag>
+  );
+}
+
+/** Fiche d'impact : les quatre cases se remplissent une à une, comme si l'analyse se faisait en direct. */
+export function ImpactGrid({ cells }: { cells: [string, string][] }) {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.6 });
+  const on = !!reduce || inView;
+  return (
+    <div ref={ref} className="mt-4 grid grid-cols-2 gap-3 text-sm">
+      {cells.map(([k, v], i) => (
+        <motion.div
+          key={k}
+          className="rounded-lg bg-zinc-50 p-3"
+          initial={reduce ? false : { backgroundColor: "#fafafa" }}
+          animate={on && !reduce ? { backgroundColor: ["#fafafa", "#eef5ff", "#fafafa"] } : undefined}
+          transition={{ duration: 1.1, delay: 0.2 + i * 0.4, times: [0, 0.3, 1] }}
+        >
+          <p className="text-xs text-zinc-500">{k}</p>
+          <motion.p
+            className="mt-1 font-medium text-zinc-900"
+            initial={reduce ? false : { opacity: 0, x: -6 }}
+            animate={on ? { opacity: 1, x: 0 } : undefined}
+            transition={{ duration: 0.45, ease: EASE, delay: 0.3 + i * 0.4 }}
+          >
+            {v}
+          </motion.p>
+        </motion.div>
+      ))}
+    </div>
+  );
+}

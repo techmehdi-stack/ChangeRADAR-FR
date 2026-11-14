@@ -3,6 +3,7 @@ import sitemap from "@/app/sitemap";
 import { GUIDE_SECTORS, sectorForNaf } from "@/lib/guide-sectors";
 import { GUIDES, guideBySlug, guideDate, guidesForTheme, guideText, parseInline, quizVerdict } from "@/lib/guides";
 import { THEME_PAGES } from "@/lib/public-pages";
+import { MATERIALS } from "@/lib/prices/catalog";
 import { clip, DESCRIPTION_MAX, PAGE_TITLE_MAX } from "@/lib/seo-text";
 import { articleLd, faqLd } from "@/lib/structured-data";
 
@@ -51,6 +52,7 @@ describe("guides pratiques", () => {
     expect(t("reglement-machines-2023-1230")).not.toContain("14 janvier 2027 :");
     for (const v of ["6.1.3", "9.1.2", "15 avril 2026"]) expect(t("veille-reglementaire-iso-14001")).toContain(v);
     expect(t("ppwr-reglement-emballages")).toContain("12 février 2027");
+    for (const v of ["L112-1", "L112-2", "96,4", "107,9", "1 101,40", "010764962", "coefficient de raccordement"]) expect(t("formule-revision-prix-indice-insee")).toContain(v);
     for (const v of ["1er septembre 2026", "1er septembre 2027", "plateforme agréée", "article 1737", "1788 D", "trois mois", "SIREN du client"]) expect(t("facturation-electronique-pme")).toContain(v);
     expect(guideDate("2026-11-11")).toBe("11 novembre 2026");
   });
@@ -62,7 +64,7 @@ describe("guides pratiques", () => {
       { kind: "link", value: "c", href: "/d" },
       { kind: "text", value: " e" },
     ]);
-    const known = new Set([...GUIDES.map((g) => `/guides/${g.slug}`), "/logiciel-veille-reglementaire", "/veille-reglementaire", ...THEME_PAGES.map((x) => `/veille-reglementaire/${x.slug}`)]);
+    const known = new Set([...GUIDES.map((g) => `/guides/${g.slug}`), "/logiciel-veille-reglementaire", "/veille-reglementaire", ...THEME_PAGES.map((x) => `/veille-reglementaire/${x.slug}`), "/prix", ...MATERIALS.map((m) => `/prix/${m.id}`)]);
     for (const g of GUIDES) {
       for (const p of parseInline(guideText(g)).filter((x) => x.kind === "link")) {
         const href = (p as { href: string }).href;

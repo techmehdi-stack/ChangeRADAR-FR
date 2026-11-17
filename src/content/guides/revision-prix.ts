@@ -112,6 +112,7 @@ export const REVISION_PRIX: Guide = {
           ],
         },
         { type: "p", text: "Sans partie fixe, le prix aurait suivi tout l'indice et serait passé à 1 119,29 € la tonne. La partie fixe amortit les variations, à la hausse comme à la baisse. Valeurs de l'indice reprises de la [page prix de l'acier](/prix/acier) : vérifiez toujours la dernière valeur publiée, l'IPPI pouvant être révisé." },
+        { type: "p", text: "Pour faire ce calcul sur vos propres chiffres, avec les valeurs officielles de plus de 70 indices : [calculateur gratuit de révision de prix](/outils/revision-prix)." },
       ],
     },
     {

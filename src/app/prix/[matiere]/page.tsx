@@ -37,6 +37,25 @@ function currency(unit: string | null | undefined): string {
   return u.startsWith("EUR") ? "exprimé en euros" : u === "USD" || u === "CENT_US" ? "exprimé en dollars américains, tel que publié" : "dans l'unité publiée par l'INSEE";
 }
 
+/** « en hausse de 10,3 % », « en baisse de 2 % », « stable » : la variation dite en mots. */
+function trend(p: number | null): string | null {
+  if (p == null) return null;
+  const abs = Math.abs(p).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  return p > 0 ? `en hausse de ${abs} %` : p < 0 ? `en baisse de ${abs} %` : "stable";
+}
+
+/**
+ * Réponse en une phrase (15/11/2026, audit SEO) : la valeur, la date et les variations écrites en toutes lettres en haut de
+ * page. C'est la phrase que Google et les assistants d'IA reprennent quand on leur demande « prix du cuivre aujourd'hui ».
+ */
+function answer(label: string, period: string | null, value: string, unit: string | null, pct3: number | null, pct12: number | null, source: string): string {
+  const t3 = trend(pct3), t12 = trend(pct12);
+  // « en hausse de 6,8 % sur 3 mois et de 48,3 % sur un an » : le sens n'est répété que s'il change.
+  const sameWay = t3 && t12 && t3 !== "stable" && t12 !== "stable" && t3.split(" de ")[0] === t12.split(" de ")[0];
+  const evo = t3 && t12 ? `, ${t3} sur 3 mois et ${sameWay ? `de ${t12.split(" de ")[1]}` : t12} sur un an` : t3 ? `, ${t3} sur 3 mois` : t12 ? `, ${t12} sur un an` : "";
+  return `${label} : ${value}${unit ? ` ${unit}` : ""} en ${monthLabel(period)}${evo} (source : ${source}).`;
+}
+
 function what(idbank: string, kind: "cours" | "indice", unit?: string | null) {
   if (isEc(idbank)) return "Prix de marché hebdomadaire relevé par la Commission européenne sur les places françaises, en euros la tonne.";
   if (isDestatis(idbank)) return "Indice des prix de production allemand (office statistique fédéral Destatis, base 100 en 2021) : un bon repère européen quand l'INSEE ne publie pas la matière séparément.";
@@ -58,6 +77,11 @@ export default async function MaterialPricePage({ params }: Params) {
     <PublicShell crumbs={[{ href: "/", label: "Accueil" }, { href: "/prix", label: "Prix des matières" }, { label: m.label }]}>
       <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">{m.group}</p>
       <h1 className="mt-1 text-3xl font-semibold tracking-tight text-navy-900">{m.label} : évolution du prix</h1>
+      {s?.lastValue != null && (
+        <p className="mt-3 max-w-3xl text-lg text-navy-900">
+          {answer(m.label, s.lastPeriod, num(s.lastValue), unitLabel(s.unit), v.pct3, v.pct12, src.label)}
+        </p>
+      )}
       <p className="mt-3 max-w-3xl text-zinc-600">{what(m.idbank, m.kind, s?.unit)}</p>
 
       {s?.lastValue != null ? (
@@ -117,6 +141,12 @@ export default async function MaterialPricePage({ params }: Params) {
             ))}
           </ul>
         </>
+      )}
+
+      {s?.lastValue != null && (
+        <p className="mt-8 text-sm text-zinc-700">
+          Un contrat indexé sur cet indice ? <Link href={`/outils/revision-prix?indice=${m.id}`} className="font-medium text-brand-700 hover:underline">Calculez le prix révisé</Link> avec les valeurs officielles.
+        </p>
       )}
 
       <TrialCta title="Soyez prévenu quand le prix de vos matières bouge" text="ShiftScope suit chaque mois le prix des matières que vous achetez, vous signale toute variation de plus de 10 % sur 3 mois et relie chaque hausse aux textes officiels et à l'actualité de vos fournisseurs." />

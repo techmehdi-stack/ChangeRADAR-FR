@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     "Veille réglementaire, prix des matières, fournisseurs et appels d'offres pour les PME industrielles : seulement ce qui vous concerne. Essai gratuit.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "ShiftScope — Anticipez les changements qui impactent votre entreprise",
+    title: "ShiftScope : veille réglementaire, prix des matières et fournisseurs des PME industrielles",
     description: "Les textes qui s'appliquent à votre entreprise, le prix de vos matières, l'actualité de votre secteur et de vos concurrents. Essai gratuit 14 jours.",
     locale: "fr_FR",
     type: "website",
@@ -57,10 +57,11 @@ function SectionTitle({ title, intro }: { title: string; intro?: string }) {
 }
 
 const FAQ = [
+  { q: "Qu'est-ce que ShiftScope ?", a: "Un logiciel français de veille réglementaire et marché pour les PME industrielles de 20 à 250 salariés. Chaque jour, il lit les textes officiels (Journal officiel, conventions collectives, textes européens), les prix officiels de plus de 70 matières premières et l'actualité de vos fournisseurs, puis ne garde que ce qui concerne votre entreprise, avec la source et l'action à mener. Édité à Tours, essai gratuit de 14 jours sans carte bancaire." },
   { q: "ShiftScope remplace-t-il un juriste ou un organisme certificateur ?", a: "Non. ShiftScope vous aide à ne pas manquer une évolution, à savoir où regarder et à tracer vos décisions. Les synthèses sont informatives et doivent être vérifiées dans le texte officiel ; elles ne constituent pas un conseil juridique et ne garantissent pas votre conformité." },
   { q: "Comment savoir si le résumé et la fiche d'impact sont fiables ?", a: "Chaque alerte affiche la comparaison avant/après et le lien vers le document d'origine. Le résumé ne s'appuie que sur le texte récupéré, et chaque élément de la fiche d'impact est justifié par le passage qui l'a déclenché ou par un lien de votre cartographie." },
   { q: "Quelles sources sont surveillées ?", a: "Le Journal officiel de la République française et les accords de conventions collectives (via l'API officielle Légifrance), les actualités de la doctrine fiscale (BOFiP) et le Journal officiel de l'Union européenne (EUR-Lex), collectés chaque jour ; la situation légale de vos fournisseurs, concurrents et clients (Sirene, BODACC, Géorisques) et les marchés publics qu'ils remportent (BOAMP) ; les prix des matières (INSEE, Commission européenne, office statistique allemand) ; la presse (titres et liens uniquement). Vous pouvez y ajouter des pages publiques précises à suivre (INRS, AIDA…)." },
-  { q: "Comment fonctionne la veille fournisseurs ?", a: "Vous importez votre référentiel (Excel ou CSV, plusieurs milliers de fournisseurs) ou tapez le nom d'un fournisseur. Chaque jour, les nouveaux articles de presse et communiqués officiels sont rapprochés de vos fournisseurs, de leurs marques et filiales. Les homonymes sont filtrés : un nom courant n'est retenu qu'avec un mot de contexte. Tout événement est conservé, positif ou négatif, et qualifié par domaine. Deux indicateurs : l'importance de l'événement (gravité, portée, récence, fiabilité) et son impact potentiel pour vous (criticité, part des achats, fournisseur unique, délai). Les faits publiés sont séparés des hypothèses, l'impact est toujours présenté comme potentiel ; une analyse par IA peut compléter l'analyse automatique. Titres et liens seulement : l'article se lit chez l'éditeur." },
+  { q: "Comment fonctionne la veille fournisseurs ?", a: "Vous importez votre référentiel (Excel ou CSV) ou tapez le nom d'un fournisseur. Chaque jour, les nouveaux articles de presse et communiqués officiels sont rapprochés de vos fournisseurs, de leurs marques et filiales. Les homonymes sont filtrés : un nom courant n'est retenu qu'avec un mot de contexte. Tout événement est conservé, positif ou négatif, et qualifié par domaine. Deux indicateurs : l'importance de l'événement (gravité, portée, récence, fiabilité) et son impact potentiel pour vous (criticité, part des achats, fournisseur unique, délai). Les faits publiés sont séparés des hypothèses, l'impact est toujours présenté comme potentiel ; une analyse par IA peut compléter l'analyse automatique. Titres et liens seulement : l'article se lit chez l'éditeur." },
   { q: "Les prix des matières sont-ils en temps réel ?", a: "Non. Ce sont des indices et cours officiels, mensuels pour la plupart (INSEE, office statistique allemand) et hebdomadaires pour les céréales (Commission européenne) : de quoi suivre les tendances, préparer une négociation ou appliquer une clause d'indexation, pas d'acheter au jour le jour. Les cours en direct des bourses sont soumis à licence." },
   { q: "Comment ShiftScope sait-il qu'un texte me concerne ?", a: "Grâce à votre profil (thèmes suivis, convention collective, effectif, installations classées, substances, flotte, régime fiscal) et, si vous les importez, à vos fournisseurs, articles et achats. Chaque rapprochement est expliqué ; un lien seulement possible est signalé « à vérifier » et ne peut jamais être classé critique." },
   { q: "Faut-il une carte bancaire pour essayer ?", a: "Non. L'essai dure 14 jours (prolongeable sur demande), toutes fonctions ouvertes, sans carte bancaire ni engagement. À la fin, vos données sont conservées : vous demandez l'activation de l'abonnement si vous souhaitez continuer. Rien n'est prélevé automatiquement." },
@@ -146,6 +147,8 @@ const LANDING_VIDEO = process.env.NEXT_PUBLIC_LANDING_VIDEO ?? "/video/shiftscop
 
 export default async function Home() {
   const { stats, at } = await loadSiteStats();
+  // Appel final : le vrai nombre de textes lus ces 30 derniers jours (le même que dans la bande de chiffres), sinon une phrase sans chiffre.
+  const textsStat = stats.find((x) => x.href === "/veille-reglementaire");
   return (
     <div className="min-h-screen bg-white text-zinc-900">
       {/* ================= En-tête + Hero (sombre) ================= */}
@@ -172,15 +175,15 @@ export default async function Home() {
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-14">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-brand-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Réglementation · fournisseurs · matières · presse — industrie, transport, BTP
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Réglementation · fournisseurs · matières · presse · pour l'industrie, le transport et le BTP
             </p>
             <h1 className="mt-6 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.3rem]">
               <span className="mb-3 block text-sm font-semibold uppercase tracking-[0.14em] text-brand-300 sm:text-base">Veille réglementaire et marché des PME</span>
-              Anticipez les changements qui impactent votre <span className="text-brand-400">entreprise</span>
+              Un fournisseur en difficulté, une matière qui flambe, un nouveau texte : soyez prévenu <span className="text-brand-400">avant qu&apos;ils vous coûtent</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-white/75">
-              Les textes officiels qui s&apos;appliquent à vous, l&apos;actualité de vos fournisseurs, le prix de vos matières premières,
-              votre secteur et vos concurrents. Tapez le nom de votre entreprise : seulement ce qui vous concerne, expliqué, avec l&apos;action à mener.
+              ShiftScope lit chaque jour le Journal officiel, les conventions collectives, les prix officiels de plus de 70 matières et
+              l&apos;actualité de vos fournisseurs. Il ne garde que ce qui concerne votre entreprise, avec la source et l&apos;action à mener.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-500">
@@ -203,7 +206,7 @@ export default async function Home() {
             <ul className="mt-10 grid max-w-xl grid-cols-1 gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
               {[
                 [<IconRadio key="i" width={22} height={22} />, "Chaque jour", "textes officiels, prix des matières et presse mis à jour"],
-                [<IconShield key="i" width={22} height={22} />, "360°", "réglementation, fournisseurs, matières premières, presse et concurrents"],
+                [<IconShield key="i" width={22} height={22} />, "5 domaines", "réglementation, fournisseurs, matières premières, presse et concurrents"],
                 [<IconClock key="i" width={22} height={22} />, "14 jours", "d'essai gratuit, sans carte bancaire"],
               ].map(([icon, v, l], i) => (
                 <li key={i} className="flex items-start gap-3">
@@ -307,15 +310,15 @@ export default async function Home() {
         <section id="fournisseurs" className="scroll-mt-20 bg-white py-20 lg:py-28">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
             <div>
-              <h2 className="text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Sachez avant les autres ce qui arrive à vos fournisseurs</h2>
-              <p className="mt-2 text-sm font-medium text-brand-700">Intelligence économique et industrielle à 360° : risques, opportunités et signaux faibles.</p>
+              <h2 className="text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Sachez dès sa publication ce qui arrive à vos fournisseurs</h2>
+              <p className="mt-2 text-sm font-medium text-brand-700">Risques, opportunités et signaux faibles, tirés de la presse et des registres publics.</p>
               <p className="mt-4 text-lg leading-8 text-zinc-600">
                 Importez votre référentiel ou tapez le nom d&apos;un fournisseur : ShiftScope rapproche chaque jour l&apos;actualité de vos fournisseurs,
                 de leurs marques et de leurs filiales, et vous dit ce qui peut toucher vos achats et votre production.
               </p>
               <ul className="mt-6 space-y-3 text-[15px] text-zinc-700">
                 {[
-                  "Des milliers de fournisseurs suivis, avec une recherche par nom, identifiant, SIREN ou famille d'achat",
+                  "Votre référentiel importé depuis Excel ou CSV, avec une recherche par nom, identifiant, SIREN ou famille d'achat",
                   "Tout événement public, pas seulement les défaillances : finances, contrats, investissements, innovations, direction, social, cyber, RSE, rachats, géopolitique… 17 domaines, positifs comme négatifs",
                   "Deux indicateurs : l'importance de l'événement, et son impact potentiel pour vous selon votre exposition (criticité, part des achats, fournisseur unique)",
                   "Les faits publiés séparés des hypothèses ; un impact toujours présenté comme potentiel, avec l'action suggérée",
@@ -371,7 +374,7 @@ export default async function Home() {
         <section id="impact" className="scroll-mt-20 bg-white py-20 lg:py-28">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
             <div>
-              <h2 className="text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Pas seulement « un texte a changé » : où regarder dans votre entreprise</h2>
+              <h2 className="text-3xl font-semibold tracking-tight text-navy-900 sm:text-[2.6rem] sm:leading-tight">Quand un texte change, où regarder dans votre entreprise</h2>
               <p className="mt-4 text-lg leading-8 text-zinc-600">
                 Importez votre fichier de fournisseurs, familles d&apos;achats, produits, processus, sites et flux. À chaque changement,
                 ShiftScope établit une fiche d&apos;impact opérationnel.
@@ -396,7 +399,7 @@ export default async function Home() {
 
         {/* ================= Cas d'usage ================= */}
         <section id="cas-usage" className="scroll-mt-20 mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-          <SectionTitle title="Pour chaque direction, la bonne information au bon moment" />
+          <SectionTitle title="Qui s'en sert dans une PME industrielle ?" intro="La direction, les RH et la paie, la qualité et l'environnement, les achats : chacun reçoit les textes et les signaux de son périmètre." />
           <RevealList as="div" className="mt-12 grid gap-5 md:grid-cols-2">
             {USE_CASES.map((u) => (
               <RevealItem as="article" key={u.who} className="rounded-2xl border border-slate-200 bg-white p-6">
@@ -475,10 +478,10 @@ export default async function Home() {
 
         {/* ================= Confiance ================= */}
         <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-          <SectionTitle title="Moins de risques manqués, des décisions tracées" intro="Une veille qui ne s'arrête jamais, des analyses explicables et un historique de chaque décision." />
+          <SectionTitle title="Moins de risques manqués, des décisions tracées" intro="Une collecte chaque jour, chaque analyse justifiée par sa source, et un historique de chaque décision." />
           <RevealList as="div" className="mt-12 grid gap-5 md:grid-cols-3">
             {[
-              [IconShield, "Aucune invention", "Les dates, montants ou obligations absents du document sont retirés du résumé. Chaque rapprochement est justifié."],
+              [IconShield, "Seulement ce que dit le texte", "Les dates, montants ou obligations absents du document sont retirés du résumé. Chaque rapprochement est justifié."],
               [IconDoc, "Preuve et traçabilité", "Versions archivées avec empreinte, comparaison avant/après, journal d'audit non modifiable."],
               [IconUsers, "Données cloisonnées", "Espace isolé par entreprise, rôles administrateur et membre, sécurité testée automatiquement."],
             ].map(([Icon, t, d]) => {
@@ -513,8 +516,8 @@ export default async function Home() {
           <div className="absolute inset-y-0 right-0 -z-10 hidden w-3/5 opacity-90 md:block"><LogisticsScene /></div>
           <div className="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950 via-navy-950/90 to-transparent" />
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-24">
-            <h2 className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-[2.6rem] sm:leading-tight">Voyez en une minute ce qui change pour votre entreprise</h2>
-            <p className="mt-4 max-w-xl text-lg text-white/75">Tapez le nom de votre entreprise : les textes qui vous concernent, le prix de vos matières et l&apos;actualité de votre secteur apparaissent aussitôt. 14 jours gratuits, sans carte bancaire.</p>
+            <h2 className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-[2.6rem] sm:leading-tight">{textsStat ? `${textsStat.value.toLocaleString("fr-FR")} textes officiels en 30 jours. Combien concernent votre entreprise ?` : "Voyez ce qui change pour votre entreprise"}</h2>
+            <p className="mt-4 max-w-xl text-lg text-white/75">Tapez le nom de votre entreprise : ShiftScope retrouve son profil dans les registres publics et affiche les textes qui la concernent, le prix de ses matières et l&apos;actualité de son secteur. 14 jours gratuits, sans carte bancaire.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link href={SIGNUP} className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500">
                 Démarrer l'essai gratuit de 14 jours <IconArrow width={16} height={16} />
@@ -522,6 +525,9 @@ export default async function Home() {
               <Link href={DEMO} className="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Demander une démonstration</Link>
               <Link href={QUOTE} className="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Demander un devis</Link>
             </div>
+            <p className="mt-5 text-sm text-white/75">
+              Ou tout de suite, sans compte : <Link href="/rapport-gratuit" className="font-semibold text-white underline underline-offset-4 hover:text-brand-200">le rapport gratuit pour votre entreprise</Link>
+            </p>
           </div>
         </section>
       </main>

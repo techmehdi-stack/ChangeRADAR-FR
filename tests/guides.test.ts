@@ -65,7 +65,7 @@ describe("guides pratiques", () => {
       { kind: "link", value: "c", href: "/d" },
       { kind: "text", value: " e" },
     ]);
-    const known = new Set([...GUIDES.map((g) => `/guides/${g.slug}`), "/logiciel-veille-reglementaire", "/veille-reglementaire", ...THEME_PAGES.map((x) => `/veille-reglementaire/${x.slug}`), "/prix", ...MATERIALS.map((m) => `/prix/${m.id}`)]);
+    const known = new Set([...GUIDES.map((g) => `/guides/${g.slug}`), "/logiciel-veille-reglementaire", "/veille-reglementaire", ...THEME_PAGES.map((x) => `/veille-reglementaire/${x.slug}`), "/prix", "/outils/revision-prix", "/rapport-gratuit", ...MATERIALS.map((m) => `/prix/${m.id}`)]);
     for (const g of GUIDES) {
       for (const p of parseInline(guideText(g)).filter((x) => x.kind === "link")) {
         const href = (p as { href: string }).href;

@@ -16,6 +16,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/guides`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     ...GUIDES.map((g) => ({ url: `${base}/guides/${g.slug}`, lastModified: new Date(`${g.updated}T00:00:00Z`), changeFrequency: "monthly" as const, priority: 0.7 })),
     ...MATERIALS.map((m) => ({ url: `${base}/prix/${materialSlug(m)}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 })),
+    { url: `${base}/outils/revision-prix`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/rapport-gratuit`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/lettre`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/demande-demo`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     ...["/a-propos", "/sources-donnees", "/mentions-legales", "/confidentialite", "/cgv"].map((p) => ({ url: `${base}${p}`, lastModified: now, changeFrequency: "yearly" as const, priority: 0.2 })),

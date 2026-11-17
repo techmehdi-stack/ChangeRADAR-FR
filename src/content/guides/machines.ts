@@ -9,17 +9,17 @@ const CONSO = "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:02
 export const MACHINES: Guide = {
   slug: "reglement-machines-2023-1230",
   title: "Règlement machines (UE) 2023/1230 : ce qui change le 20 janvier 2027 pour les fabricants et les utilisateurs",
-  seoTitle: "Règlement machines 2023/1230 : guide des PME",
+  seoTitle: "Règlement machines 2023/1230 : sécurité",
   description:
     "Règlement machines (UE) 2023/1230 : applicable le 20 janvier 2027, il remplace la directive 2006/42/CE. Notice numérique, cybersécurité, modifications.",
-  targets: ["règlement machines", "règlement (ue) 2023/1230", "nouveau règlement machines", "directive machines 2006/42/ce"],
+  targets: ["règlement machines", "règlement (ue) 2023/1230", "nouveau règlement machines", "directive machines 2006/42/ce", "règlement européen sécurité des machines"],
   published: "2026-11-12",
-  updated: "2026-11-12",
+  updated: "2026-11-17",
   themeSlug: "environnement-qhse",
   intro: [
     {
       type: "p",
-      text: "**Le règlement machines est le règlement (UE) 2023/1230 du 14 juin 2023.** Il fixe les exigences de santé et de sécurité pour concevoir et construire les machines, les produits connexes (composants de sécurité, accessoires de levage, chaînes, câbles et sangles…) et les quasi-machines vendus ou mis en service dans l'Union. Il remplace la directive machines 2006/42/CE.",
+      text: "**Le règlement machines est le règlement (UE) 2023/1230 du 14 juin 2023 : c'est le règlement européen sur la sécurité des machines.** Il fixe les exigences de santé et de sécurité pour concevoir et construire les machines, les produits connexes (composants de sécurité, accessoires de levage, chaînes, câbles et sangles…) et les quasi-machines vendus ou mis en service dans l'Union. Il remplace la directive machines 2006/42/CE.",
     },
     {
       type: "p",

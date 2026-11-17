@@ -13,9 +13,9 @@ export const ISO14001: Guide = {
   seoTitle: "Veille réglementaire ISO 14001 et audit",
   description:
     "Veille réglementaire ISO 14001 : ce qu'exigent les clauses 6.1.3 et 9.1.2, ce que vérifie l'auditeur, le registre de conformité et l'édition 2026.",
-  targets: ["veille réglementaire iso 14001", "obligations de conformité iso 14001", "évaluation de la conformité iso 14001", "iso 14001 exigences légales"],
+  targets: ["veille réglementaire iso 14001", "veille iso 14001", "obligations de conformité iso 14001", "évaluation de la conformité iso 14001", "iso 14001 exigences légales", "veille réglementaire iso 9001"],
   published: "2026-11-12",
-  updated: "2026-11-12",
+  updated: "2026-11-17",
   themeSlug: "environnement-qhse",
   intro: [
     {
@@ -143,6 +143,7 @@ export const ISO14001: Guide = {
     },
   ],
   faq: [
+    { q: "La veille réglementaire est-elle aussi exigée par ISO 9001 ?", a: "Oui, sous une autre forme. ISO 9001 n'a pas de clause dédiée aux obligations de conformité comme ISO 14001, mais elle demande de déterminer et de respecter les exigences légales et réglementaires applicables à vos produits et services (notamment clauses 5.1.2 et 8.2.2). Un seul registre peut servir aux deux normes : une ligne par texte, avec ce qu'il impose aux produits (ISO 9001) ou à l'environnement (ISO 14001)." },
     { q: "Que dit la norme ISO 14001 sur la veille réglementaire ?", a: "ISO 14001 n'emploie pas le mot « veille », mais elle exige de déterminer ses obligations de conformité et d'y accéder (clause 6.1.3), puis d'évaluer régulièrement sa conformité et d'en conserver les résultats (clause 9.1.2). C'est ce qu'on appelle la veille réglementaire." },
     { q: "Qu'est-ce qu'une obligation de conformité au sens d'ISO 14001 ?", a: "C'est une exigence légale que l'entreprise doit respecter (loi, décret, arrêté, règlement européen, arrêté préfectoral d'une installation classée) ou une autre exigence qu'elle choisit de respecter (exigence d'un client, engagement volontaire, accord avec une collectivité)." },
     { q: "Faut-il un registre de conformité pour être certifié ISO 14001 ?", a: "La norme impose de documenter ses obligations de conformité et de conserver les résultats de l'évaluation de conformité. Le registre de conformité est la forme la plus courante de ces preuves : la liste des textes applicables, ce qu'ils imposent, l'état de conformité et la date de la dernière évaluation." },

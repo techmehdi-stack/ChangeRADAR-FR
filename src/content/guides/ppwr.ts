@@ -10,9 +10,9 @@ export const PPWR: Guide = {
   seoTitle: "Règlement PPWR 2025/40 : le guide des PME",
   description:
     "PPWR, règlement (UE) 2025/40 sur les emballages : dates 2026-2040, PFAS, plastique recyclé, réemploi, obligations des fabricants et microentreprises.",
-  targets: ["ppwr", "règlement ppwr", "règlement emballages", "ppwr 2025/40"],
+  targets: ["ppwr", "règlement ppwr", "règlement emballages", "ppwr 2025/40", "réglementation emballages ppwr agec"],
   published: "2026-11-11",
-  updated: "2026-11-12",
+  updated: "2026-11-17",
   themeSlug: "environnement-qhse",
   intro: [
     {
@@ -172,6 +172,7 @@ export const PPWR: Guide = {
     },
   ],
   faq: [
+    { q: "PPWR ou loi AGEC : quelle règle s'applique ?", a: "Les deux coexistent. La loi AGEC (loi n° 2020-105 du 10 février 2020 relative à la lutte contre le gaspillage et à l'économie circulaire) reste en vigueur en France ; le PPWR est un règlement européen, directement applicable, qui prime sur une règle nationale contraire. Pour chaque obligation française sur vos emballages (filière REP, interdictions de plastiques à usage unique, information du consommateur), vérifiez donc qu'elle n'est pas remplacée ou modifiée par le PPWR et ses textes d'application." },
     { q: "Qu'est-ce que le PPWR ?", a: "Le PPWR est le règlement (UE) 2025/40 relatif aux emballages et aux déchets d'emballages. Il remplace la directive 94/62/CE et s'applique directement en France, sans transposition. Il encadre les substances dans les emballages, leur recyclabilité, leur part de plastique recyclé, leur poids, leur étiquetage et leur réemploi." },
     { q: "Depuis quand le règlement PPWR s'applique-t-il ?", a: "Le règlement a été publié au Journal officiel de l'Union européenne le 22 janvier 2025 et il est applicable depuis le 12 août 2026 (article 71). Plusieurs obligations ont des dates plus tardives : étiquetage harmonisé à partir du 12 août 2028, recyclabilité, contenu recyclé, réduction du poids et du volume, formats interdits et objectifs de réemploi à partir du 1er janvier 2030." },
     { q: "Les PFAS sont-ils interdits dans les emballages alimentaires ?", a: "Depuis le 12 août 2026, les emballages destinés à entrer en contact avec des denrées alimentaires ne peuvent plus être mis sur le marché s'ils atteignent l'une de ces valeurs : 25 ppb pour un PFAS mesuré par analyse ciblée, 250 ppb pour la somme des PFAS mesurés par analyse ciblée, ou 50 ppm pour l'ensemble des PFAS, polymères compris (article 5, paragraphe 5)." },

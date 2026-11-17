@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MATERIALS, type Material } from "@/lib/prices/catalog";
 import { loadMaterialViews, type MaterialView } from "@/lib/prices/store";
@@ -43,15 +44,27 @@ export const SOURCE_LICENCE: Record<string, string> = {
 
 const asMatch = (m: Material) => ({ material: m, reason: "", via: "secteur" as const });
 
+/**
+ * Mise en cache (17/11/2026) : les prix changent une fois par mois et les textes une fois par jour, mais les pages sont
+ * rendues à chaque visite (nonce de la politique de sécurité). Sans cache, une page prix mettait 1 à 3 s à répondre ;
+ * les données sont donc gardées 6 h (prix) et 1 h (textes) entre deux lectures de la base.
+ */
+const PRICES_TTL = 21_600;
+const TEXTS_TTL = 3_600;
+
 /** Toutes les matières avec leur dernier relevé et leurs variations (page d'index). */
-export async function loadAllMaterials(): Promise<MaterialView[]> {
-  return loadMaterialViews(createAdminClient(), MATERIALS.map(asMatch));
-}
+export const loadAllMaterials = unstable_cache(
+  async (): Promise<MaterialView[]> => loadMaterialViews(createAdminClient(), MATERIALS.map(asMatch)),
+  ["prix-toutes-matieres"], { revalidate: PRICES_TTL, tags: ["prix"] },
+);
 
 export type OfficialText = { id: string; title: string; published_at: string | null; source_id: string; source_url: string; summary: string | null; severity: number };
 
 /** Une matière, avec ses coûts amont et les textes officiels récents qui la citent (liens vers la source officielle). */
-export async function loadMaterial(m: Material): Promise<{ view: MaterialView | null; texts: OfficialText[] }> {
+export const loadMaterial = (m: Material) => loadMaterialById(m.id);
+
+const loadMaterialById = unstable_cache(async (id: string): Promise<{ view: MaterialView | null; texts: OfficialText[] }> => {
+  const m = MATERIALS.find((x) => x.id === id)!;
   const db = createAdminClient();
   const [view] = await loadMaterialViews(db, [asMatch(m)], true);
   if (!view) return { view: null, texts: [] };
@@ -60,13 +73,15 @@ export async function loadMaterial(m: Material): Promise<{ view: MaterialView | 
     ? await db.from("external_events").select("id, title, published_at, source_id, source_url, summary, severity").in("id", ids)
     : { data: [] };
   return { view, texts: ((data ?? []) as OfficialText[]).filter((t) => SOURCE_LABEL[t.source_id]) };
-}
+}, ["prix-matiere"], { revalidate: PRICES_TTL, tags: ["prix"] });
 
 /**
  * Textes officiels récents d'un thème (fonction de lecture) : les plus importants des 30 derniers jours d'abord, puis
  * les plus récents, au plus `limit`. Seulement les sources officielles réutilisables.
  */
-export async function loadThemeTexts(theme: ThemeId, days = 30, limit = 30): Promise<OfficialText[]> {
+export const loadThemeTexts = (theme: ThemeId, days = 30, limit = 30) => loadThemeTextsCached(theme, days, limit);
+
+const loadThemeTextsCached = unstable_cache(async (theme: ThemeId, days: number, limit: number): Promise<OfficialText[]> => {
   const since = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
   const { data, error } = await createAdminClient().from("external_events")
     .select("id, title, published_at, source_id, source_url, summary, severity")
@@ -74,7 +89,7 @@ export async function loadThemeTexts(theme: ThemeId, days = 30, limit = 30): Pro
     .order("severity", { ascending: false }).order("published_at", { ascending: false }).limit(limit);
   if (error) throw new Error(error.message);
   return (data ?? []) as OfficialText[];
-}
+}, ["veille-theme"], { revalidate: TEXTS_TTL, tags: ["textes"] });
 
 /** Variation en pourcentage, signe compris (« +12,3 % »). */
 export const pctLabel = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`);

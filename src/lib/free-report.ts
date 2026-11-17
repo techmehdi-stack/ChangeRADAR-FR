@@ -2,8 +2,8 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAutoProfile, type AutoProfile } from "@/lib/company/auto-profile";
 import { evaluateObligations, type ObligationResult } from "@/lib/obligations/catalog";
-import { loadMaterialViews, matchMaterials, type MaterialView } from "@/lib/prices/store";
-import { SOURCE_LABEL } from "@/lib/public-pages";
+import { matchMaterials, type MaterialView } from "@/lib/prices/store";
+import { SOURCE_LABEL, loadAllMaterials } from "@/lib/public-pages";
 import { showsMaterials } from "@/lib/sector-profile";
 import { analyzeEvent } from "@/lib/scoring/engine";
 import { toEventInput } from "@/lib/scoring/store";
@@ -48,7 +48,10 @@ export async function buildFreeReport(siren: string): Promise<FreeReport> {
   const ctx = reportContext(profile);
   const [rows, materials] = await Promise.all([
     recentOfficialTexts(REPORT_DAYS),
-    showsMaterials(profile.industry) ? loadMaterialViews(createAdminClient(), matchMaterials([], profile.industry)) : Promise.resolve([]),
+    // Prix lus dans le cache des pages /prix (gardé 6 h), filtrés sur les matières du secteur.
+    showsMaterials(profile.industry)
+      ? loadAllMaterials().then((all) => { const ids = new Set(matchMaterials([], profile.industry).map((m) => m.material.id)); return all.filter((v) => ids.has(v.material.id)); })
+      : Promise.resolve([]),
   ]);
   const now = new Date();
   const analysed = rows.map((r) => ({ row: r, analysis: analyzeEvent(toEventInput(r), ctx, now) }));

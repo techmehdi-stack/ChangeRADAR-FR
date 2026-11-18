@@ -106,8 +106,9 @@ describe("guides pratiques", () => {
     expect(sectorForNaf("2221Z")?.id).toBe("plasturgie-caoutchouc");
     expect(sectorForNaf("47.11F")).toBeNull();
   });
-  it("les guides et la page produit sont dans le plan du site et décrits pour les moteurs de recherche", () => {
-    const urls = sitemap().map((u) => u.url);
+  it("les guides et la page produit sont dans le plan du site et décrits pour les moteurs de recherche", async () => {
+    const sm = await sitemap();
+    const urls = sm.map((u) => u.url);
     for (const p of ["/guides", "/logiciel-veille-reglementaire", ...GUIDES.map((g) => `/guides/${g.slug}`)]) expect(urls.some((u) => u.endsWith(p)), p).toBe(true);
     const a = articleLd("https://www.shiftscope.fr", { path: "/guides/x", title: "T", description: "D", published: "2026-11-11", updated: "2026-11-12" });
     expect(a).toMatchObject({ "@type": "Article", url: "https://www.shiftscope.fr/guides/x", datePublished: "2026-11-11", dateModified: "2026-11-12" });

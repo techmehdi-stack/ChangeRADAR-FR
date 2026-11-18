@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { Logo } from "@/components/logo";
 import { demoConfigured } from "@/lib/public-demo";
 import { HeroVisual } from "@/components/landing/hero-visual";
+import { MobileMenu } from "@/components/landing/mobile-menu";
 import { SiteFooter } from "@/components/site-footer";
 import { loadSiteStats } from "@/lib/site-stats";
 import { KICKOFF_MINUTES, KICKOFF_STEPS, KICKOFF_URL } from "@/lib/kickoff";
@@ -168,6 +169,24 @@ export default async function Home() {
               <Link href="/connexion" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-white/85 hover:text-white xl:inline-flex">Se connecter</Link>
               <Link href={DEMO} className="hidden whitespace-nowrap rounded-lg border border-white/25 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Demander une démo</Link>
               <Link href={SIGNUP} className="inline-flex whitespace-nowrap rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500">Essai gratuit</Link>
+              <MobileMenu
+                anchors={[
+                  { href: "#themes", label: "Réglementation" },
+                  { href: "#fournisseurs", label: "Fournisseurs" },
+                  { href: "#marches", label: "Matières et marchés" },
+                  { href: "#exemples", label: "Exemples" },
+                  { href: "#faq", label: "FAQ" },
+                ]}
+                pages={[
+                  { href: "/prix", label: "Prix des matières" },
+                  { href: "/veille-reglementaire", label: "Veille réglementaire" },
+                  { href: "/guides", label: "Guides" },
+                  { href: "/rapport-gratuit", label: "Rapport gratuit" },
+                  { href: DEMO, label: "Demander une démo" },
+                  { href: QUOTE, label: "Demander un devis" },
+                  { href: "/connexion", label: "Se connecter" },
+                ]}
+              />
             </div>
           </div>
         </header>

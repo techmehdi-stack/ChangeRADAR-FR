@@ -49,9 +49,12 @@ export function TrialCta({ title, text }: { title: string; text: string }) {
       <p className="mt-2 max-w-2xl text-sm text-white/75">{text}</p>
       <div className="mt-5 flex flex-wrap gap-3">
         <Link href="/inscription" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold hover:bg-brand-500">Essai gratuit 14 jours</Link>
-        <Link href="/#exemples" className="rounded-full border border-white/25 px-5 py-2.5 text-sm font-semibold hover:bg-white/10">Voir des exemples</Link>
+        <Link href="/demande-demo" className="rounded-full border border-white/25 px-5 py-2.5 text-sm font-semibold hover:bg-white/10">Demander une démo</Link>
       </div>
-      <p className="mt-3 text-xs text-white/50">Sans carte bancaire · sans engagement</p>
+      <p className="mt-3 text-xs text-white/50">
+        Sans carte bancaire · sans engagement · ou{" "}
+        <Link href="/rapport-gratuit" className="underline underline-offset-2 hover:text-white">voir le rapport gratuit de votre entreprise</Link>
+      </p>
     </aside>
   );
 }

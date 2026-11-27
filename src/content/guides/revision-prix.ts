@@ -179,6 +179,8 @@ export const REVISION_PRIX: Guide = {
   ],
   related: [
     { href: "/prix", label: "prix officiels de plus de 70 matières" },
+    { href: "/guides/clause-indexation-prix-modele", label: "modèle de clause d'indexation" },
+    { href: "/guides/indice-insee-acier", label: "indice acier INSEE" },
     { href: "/prix/acier", label: "prix de l'acier" },
     { href: "/veille-reglementaire/achats-commerce-international", label: "veille achats et commerce international" },
   ],

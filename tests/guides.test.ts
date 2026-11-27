@@ -55,6 +55,9 @@ describe("guides pratiques", () => {
     for (const v of ["2 mois", "3 mois", "4 mois", "18 mois", "6 mois", "L624-9", "L622-13", "lettre recommandée"]) expect(t("fournisseur-redressement-judiciaire")).toContain(v);
     for (const v of ["L112-1", "L112-2", "96,4", "107,9", "1 101,40", "010764962", "coefficient de raccordement"]) expect(t("formule-revision-prix-indice-insee")).toContain(v);
     for (const v of ["1er septembre 2026", "1er septembre 2027", "plateforme agréée", "article 1737", "1788 D", "trois mois", "SIREN du client"]) expect(t("facturation-electronique-pme")).toContain(v);
+    for (const v of ["L112-1", "L112-2", "1195", "116,0", "86,6", "103,3", "+15,4 %", "seuil", "plafond"]) expect(t("clause-indexation-prix-modele")).toContain(v);
+    for (const v of ["010764962", "107,9", "96,4", "11,7 %", "11 014,00", "010764963"]) expect(t("indice-insee-acier")).toContain(v);
+    for (const v of ["8,5 %", "2,5 %", "3 %", "16,6 %", "12 août 2026", "12 février 2027", "1er janvier 2030"]) expect(t("prix-emballages-2027")).toContain(v);
     expect(guideDate("2026-11-11")).toBe("11 novembre 2026");
   });
   it("le texte des guides n'a que du gras et des liens valides", () => {
@@ -65,7 +68,7 @@ describe("guides pratiques", () => {
       { kind: "link", value: "c", href: "/d" },
       { kind: "text", value: " e" },
     ]);
-    const known = new Set([...GUIDES.map((g) => `/guides/${g.slug}`), "/logiciel-veille-reglementaire", "/veille-reglementaire", ...THEME_PAGES.map((x) => `/veille-reglementaire/${x.slug}`), "/prix", "/outils/revision-prix", "/rapport-gratuit", ...MATERIALS.map((m) => `/prix/${m.id}`)]);
+    const known = new Set([...GUIDES.map((g) => `/guides/${g.slug}`), "/logiciel-veille-reglementaire", "/veille-reglementaire", ...THEME_PAGES.map((x) => `/veille-reglementaire/${x.slug}`), "/prix", "/outils/revision-prix", "/rapport-gratuit", ...MATERIALS.map((m) => `/prix/${m.id}`), ...MATERIALS.map((m) => `/prix/${m.id.replace(/_/g, "-")}`)]);
     for (const g of GUIDES) {
       for (const p of parseInline(guideText(g)).filter((x) => x.kind === "link")) {
         const href = (p as { href: string }).href;

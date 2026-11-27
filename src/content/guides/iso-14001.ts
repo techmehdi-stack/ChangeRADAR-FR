@@ -10,7 +10,7 @@ const ISO_NEWS = "https://www.iso.org/news/2026/04/iso-14001-2026-published";
 export const ISO14001: Guide = {
   slug: "veille-reglementaire-iso-14001",
   title: "Veille réglementaire ISO 14001 : obligations de conformité, évaluation et audit de certification",
-  seoTitle: "Veille réglementaire ISO 14001 et audit",
+  seoTitle: "Veille réglementaire ISO 14001 : méthode 2026",
   description:
     "Veille réglementaire ISO 14001 : ce qu'exigent les clauses 6.1.3 et 9.1.2, ce que vérifie l'auditeur, le registre de conformité et l'édition 2026.",
   targets: ["veille réglementaire iso 14001", "veille iso 14001", "obligations de conformité iso 14001", "évaluation de la conformité iso 14001", "iso 14001 exigences légales", "veille réglementaire iso 9001"],

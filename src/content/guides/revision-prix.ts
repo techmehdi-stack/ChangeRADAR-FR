@@ -16,10 +16,10 @@ export const REVISION_PRIX: Guide = {
   title: "Formule de révision des prix : indexer un contrat d'achat sur les indices INSEE",
   seoTitle: "Formule de révision des prix : indices INSEE",
   description:
-    "Formule de révision des prix : choisir l'indice INSEE, rédiger la clause, calculer la révision, gérer un changement de base. Exemple chiffré sur l'acier.",
-  targets: ["formule de révision des prix", "indexation des prix", "clause d'indexation", "indice insee contrat"],
+    "Formule de révision des prix : choisir l'indice INSEE, rédiger la clause, calculer la révision, coefficient de raccordement. Exemple sur l'acier.",
+  targets: ["formule de révision des prix", "indexation des prix", "clause d'indexation", "indice insee contrat", "coefficient de raccordement insee"],
   published: "2026-11-14",
-  updated: "2026-11-14",
+  updated: "2026-11-27",
   themeSlug: "achats-commerce-international",
   intro: [
     {
@@ -140,6 +140,27 @@ export const REVISION_PRIX: Guide = {
         { type: "p", text: "Le calcul devient : prix révisé = prix initial × valeur de la nouvelle série × coefficient de raccordement / valeur initiale de l'ancienne série. Si le contrat ne prévoit rien et que l'INSEE ne désigne pas de série de remplacement, les parties doivent s'accorder sur une nouvelle série par avenant." },
       ],
     },
+    {
+      // Ajouté le 27/11/2026 : recherche « tableau coefficient de raccordement indices insee » (Search Console, 9e position).
+      id: "coefficient-raccordement",
+      title: "Coefficient de raccordement INSEE : calcul et tableau d'exemple",
+      blocks: [
+        { type: "p", text: "**Le coefficient de raccordement permet de continuer un calcul de révision quand l'indice du contrat change de base ou est remplacé par une nouvelle série.** Il convertit les valeurs de la nouvelle série dans l'échelle de l'ancienne, pour que la formule du contrat reste comparable d'un bout à l'autre." },
+        { type: "p", text: "**Utilisez d'abord le coefficient publié par l'INSEE** : il figure avec la série arrêtée ou avec la série qui lui succède, sur la page de la série à son identifiant à 9 chiffres ([INSEE, Indexer un contrat](" + INSEE_INDEXER + ")). S'il n'est pas publié, il se calcule sur un mois où les deux séries existent : **coefficient = valeur de l'ancienne série / valeur de la nouvelle série, pour le même mois**. Notez dans le contrat ou l'avenant le mois retenu et le nombre de décimales." },
+        {
+          type: "table",
+          head: ["Étape", "Calcul", "Résultat (exemple fictif)"],
+          rows: [
+            ["1. Mois commun aux deux séries", "Ancienne série : 118,0 · nouvelle série : 100,4", "—"],
+            ["2. Coefficient de raccordement", "118,0 / 100,4", "1,1753"],
+            ["3. Nouvelle série au mois de révision", "Valeur publiée par l'INSEE", "104,0"],
+            ["4. Valeur ramenée dans l'ancienne échelle", "104,0 × 1,1753", "122,23"],
+            ["5. Prix révisé (contrat à 1 000 €, indice de départ 110,0)", "1 000 € × 122,23 / 110,0", "1 111,19 €"],
+          ],
+        },
+        { type: "note", text: "Les valeurs de ce tableau sont fictives et servent seulement à montrer le calcul. Pour un vrai contrat, prenez les valeurs et le coefficient publiés par l'INSEE pour votre série. Si la formule a une partie fixe (P = P0 × (a + b × I / I0)), le coefficient ne s'applique qu'à la partie indexée." },
+      ],
+    },
   ],
   faq: [
     { q: "Qu'est-ce qu'une formule de révision des prix ?", a: "C'est une clause qui fait évoluer le prix d'un contrat selon un indice officiel, souvent un indice de l'INSEE. La forme la plus courante est P = P0 × (a + b × I / I0) : une partie fixe a, et une partie b qui suit la variation de l'indice entre la date de départ et la date de révision." },
@@ -147,6 +168,7 @@ export const REVISION_PRIX: Guide = {
     { q: "Peut-on indexer un contrat sur l'inflation ?", a: "Pas entre entreprises, en règle générale : l'article L112-2 du code monétaire et financier interdit les clauses fondées sur le niveau général des prix ou des salaires, ou sur le SMIC, quand elles n'ont pas de relation directe avec l'objet du contrat ou l'activité d'une des parties." },
     { q: "Pourquoi prévoir une partie fixe dans la formule ?", a: "Parce qu'une partie du prix ne dépend pas de la matière : main-d'œuvre, frais, marge. La partie fixe, souvent entre 10 et 30 %, évite que tout le prix suive l'indice et amortit les variations à la hausse comme à la baisse." },
     { q: "Que faire si l'INSEE arrête l'indice prévu au contrat ?", a: "La série arrêtée indique en général une série qui lui succède et un coefficient de raccordement : le calcul continue avec la nouvelle série multipliée par ce coefficient. Sinon, les parties doivent choisir ensemble une nouvelle série par avenant. Le plus sûr est de prévoir ce cas dans la clause." },
+    { q: "Comment calculer un coefficient de raccordement INSEE ?", a: "Prenez d'abord celui que publie l'INSEE avec la série. À défaut, divisez la valeur de l'ancienne série par celle de la nouvelle série pour un même mois où les deux existent. Multipliez ensuite chaque nouvelle valeur par ce coefficient pour la ramener dans l'échelle de l'ancienne série et continuer le calcul de révision." },
     { q: "Où trouver la valeur d'un indice INSEE ?", a: "Sur insee.fr, chaque série a une page à son identifiant à 9 chiffres. ShiftScope publie aussi, pour plus de 70 matières, la dernière valeur officielle, les variations sur 3 et 12 mois et l'identifiant de la série, sur ses pages prix." },
   ],
   sources: [

@@ -9,7 +9,7 @@ const CONSO = "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:02
 export const MACHINES: Guide = {
   slug: "reglement-machines-2023-1230",
   title: "Règlement machines (UE) 2023/1230 : ce qui change le 20 janvier 2027 pour les fabricants et les utilisateurs",
-  seoTitle: "Règlement machines 2023/1230 : sécurité",
+  seoTitle: "Règlement machines UE : sécurité des machines",
   description:
     "Règlement machines (UE) 2023/1230 : applicable le 20 janvier 2027, il remplace la directive 2006/42/CE. Notice numérique, cybersécurité, modifications.",
   targets: ["règlement machines", "règlement (ue) 2023/1230", "nouveau règlement machines", "directive machines 2006/42/ce", "règlement européen sécurité des machines"],

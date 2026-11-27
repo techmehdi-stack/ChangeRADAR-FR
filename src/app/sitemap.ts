@@ -29,6 +29,9 @@ const UPDATED: Record<string, string> = {
   "/cgv": "2026-11-17",
 };
 
+/** Pages prix dont le texte propre a changé (titre ou encadré), en plus des nouveaux relevés. */
+const PRICE_UPDATED: Record<string, string> = { papier_carton: "2026-11-27", etain: "2026-11-27" };
+
 const day = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`);
 const latest = (...d: Array<string | null | undefined>) => day(d.filter((x): x is string => !!x).sort().at(-1)!);
 
@@ -59,7 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/logiciel-veille-reglementaire", "monthly", 0.9),
     page("/guides", "weekly", 0.7),
     ...GUIDES.map((g) => ({ url: `${base}/guides/${g.slug}`, lastModified: latest(g.updated, SHELL), changeFrequency: "monthly" as const, priority: 0.7 })),
-    ...MATERIALS.map((m) => ({ url: `${base}/prix/${materialSlug(m)}`, lastModified: latest(SHELL, priceDate.get(m.id)), changeFrequency: "monthly" as const, priority: 0.6 })),
+    ...MATERIALS.map((m) => ({ url: `${base}/prix/${materialSlug(m)}`, lastModified: latest(SHELL, priceDate.get(m.id), PRICE_UPDATED[m.id]), changeFrequency: "monthly" as const, priority: 0.6 })),
     page("/outils/revision-prix", "monthly", 0.8),
     page("/rapport-gratuit", "monthly", 0.8),
     page("/lettre", "monthly", 0.6),

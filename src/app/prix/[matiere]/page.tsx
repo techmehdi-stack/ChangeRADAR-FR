@@ -8,12 +8,40 @@ import { SOURCE_LABEL, loadMaterial, materialBySlug, materialSlug, monthLabel, p
 
 type Params = { params: Promise<{ matiere: string }> };
 
+/**
+ * Titres et encadrés propres à quelques matières (27/11/2026, Search Console) : pages déjà en 1re page de Google sur des
+ * recherches « cours du carton à la tonne 2026 », « valeur de l'étain 2026 ». Le titre reprend ces mots sans promettre un
+ * prix à la tonne que la source ne publie pas : l'encadré explique comment passer de l'indice au prix à la tonne.
+ */
+const year = () => new Date().getUTCFullYear();
+const PAGE_EXTRA: Record<string, { title: () => string; description?: () => string; heading: string; text: string[] }> = {
+  papier_carton: {
+    title: () => `Cours du papier et du carton ${year()} : indice`,
+    description: () => `Cours du papier et du carton en ${year()} : indice officiel INSEE, variation sur 3 et 12 mois, courbe sur deux ans et passage au prix à la tonne.`,
+    heading: "Cours du papier et du carton à la tonne",
+    text: [
+      "L'INSEE ne publie pas de prix à la tonne pour le papier et le carton : l'indice ci-dessus (base 100 en 2021) mesure l'évolution des prix de vente des producteurs français. Le prix à la tonne dépend de la sorte (kraft, carton recyclé, papier couché…), du grammage et du volume commandé, et se négocie avec chaque fournisseur.",
+      "Pour suivre votre propre prix, appliquez-lui la variation de l'indice : un carton acheté 800 € la tonne quand l'indice valait 100 revient à 760 € la tonne si l'indice descend à 95, et à 840 € s'il monte à 105. C'est le principe d'une clause de révision de prix.",
+    ],
+  },
+  etain: {
+    title: () => `Cours de l'étain ${year()} : valeur et évolution`,
+    description: () => `Cours de l'étain en ${year()} : dernier relevé officiel (INSEE, cours LME en euros), variation sur 3 et 12 mois, courbe sur deux ans.`,
+    heading: "Valeur de l'étain à la tonne",
+    text: [
+      "L'étain se négocie au London Metal Exchange (LME), en dollars américains par tonne. La série ci-dessus est le cours publié chaque mois par l'INSEE, converti en euros et exprimé en indice : elle donne l'évolution officielle de la valeur de l'étain, la référence habituelle pour réviser un contrat d'achat (soudure, brasure, étamage).",
+      "Pour la valeur du jour à la tonne, il faut consulter le cours au comptant du LME. Pour un contrat, mieux vaut s'appuyer sur la série mensuelle de l'INSEE : elle est publique, stable et ne change pas après publication.",
+    ],
+  },
+};
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const m = materialBySlug((await params).matiere);
   if (!m) return {};
+  const extra = PAGE_EXTRA[m.id];
   return {
-    title: priceTitle(m.label),
-    description: clip(`${m.label} : dernier relevé, variation sur 3 et 12 mois, courbe sur deux ans et textes officiels qui font bouger le prix. Source : ${sourceOf(m.idbank).label}.`, DESCRIPTION_MAX),
+    title: extra?.title() ?? priceTitle(m.label),
+    description: extra?.description ? clip(extra.description(), DESCRIPTION_MAX) : clip(`${m.label} : dernier relevé, variation sur 3 et 12 mois, courbe sur deux ans et textes officiels qui font bouger le prix. Source : ${sourceOf(m.idbank).label}.`, DESCRIPTION_MAX),
     alternates: { canonical: `/prix/${materialSlug(m)}` },
   };
 }
@@ -108,6 +136,18 @@ export default async function MaterialPricePage({ params }: Params) {
         </>
       ) : (
         <p className="mt-6 rounded-lg bg-zinc-50 px-4 py-3 text-sm text-zinc-600">Données en cours de collecte : revenez dans quelques jours.</p>
+      )}
+
+      {PAGE_EXTRA[m.id] && (
+        <section className="mt-10 max-w-3xl">
+          <h2 className="text-xl font-semibold text-navy-900">{PAGE_EXTRA[m.id].heading}</h2>
+          {PAGE_EXTRA[m.id].text.map((t) => <p key={t.slice(0, 24)} className="mt-3 text-zinc-700">{t}</p>)}
+          <p className="mt-3 text-sm text-zinc-700">
+            <Link href={`/outils/revision-prix?indice=${m.id}`} className="font-medium text-brand-700 hover:underline">Calculer un prix révisé</Link>
+            {" · "}
+            <Link href="/guides/formule-revision-prix-indice-insee" className="font-medium text-brand-700 hover:underline">Guide de la formule de révision des prix</Link>
+          </p>
+        </section>
       )}
 
       {!!view?.drivers.length && (

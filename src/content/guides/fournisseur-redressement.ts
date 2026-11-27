@@ -14,7 +14,7 @@ const BODACC = "https://www.bodacc.fr";
 export const FOURNISSEUR_REDRESSEMENT: Guide = {
   slug: "fournisseur-redressement-judiciaire",
   title: "Fournisseur en redressement judiciaire : que faire ? Le guide de l'acheteur",
-  seoTitle: "Fournisseur en redressement : que faire ?",
+  seoTitle: "Fournisseur en redressement : délais à tenir",
   description:
     "Fournisseur en redressement judiciaire : déclarer votre créance sous 2 mois, revendiquer vos outillages sous 3 mois, sécuriser vos livraisons.",
   targets: ["fournisseur en redressement", "fournisseur en redressement judiciaire", "déclaration de créance", "défaillance fournisseur"],

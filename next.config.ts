@@ -27,6 +27,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      // Images des e-mails (logo de la lettre, 30/11/2026) : affichables par les webmails (Outlook, OVH…), qui les chargent
+      // depuis leur propre adresse ; « same-origin » les bloquerait.
+      { source: "/email/:path*", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] },
     ];
   },
 };

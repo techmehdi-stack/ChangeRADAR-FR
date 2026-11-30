@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  checkNewsletterToken, confirmationEmail, datesIn, sectorUrl, tailorIssue, daysBetween, issueSubject, editorNotice, firstTuesday, pickTexts, issueEmail, newsletterPhase, newsletterToken, pickDeadlines, pickPrices,
+  checkNewsletterToken, confirmationEmail, datesIn, shortTitle, sectorUrl, tailorIssue, daysBetween, issueSubject, editorNotice, firstTuesday, pickTexts, issueEmail, newsletterPhase, newsletterToken, pickDeadlines, pickPrices,
   oneClickUrl, unsubscribeUrl, type IssueContent,
 } from "@/lib/newsletter";
 import { buildStats } from "@/lib/site-stats";
@@ -108,12 +108,23 @@ describe("lettre de veille : contenu", () => {
     expect(e.themes[0].slug).toBe("environnement-qhse");
     expect(tailorIssue(base, null)).toBe(base);
     const m = issueEmail(e, { to: "a@pme.fr", base: "https://x", unsubscribe: "https://x/u", oneClick: "https://x/o", sector: sectorUrl("https://x", ID, KEY) });
-    expect(m.html).toContain("ÉDITION PLASTURGIE ET CAOUTCHOUC");
+    expect(m.html).toContain("Édition Plasturgie et caoutchouc");
+    expect(m.text).toContain("ÉDITION PLASTURGIE ET CAOUTCHOUC");
     expect(m.html).toContain("Vos matières");
     expect(m.text).toContain("/lettre/secteur?id=");
     expect(m.subject).toContain("pe +9 % en 3 mois");
     // La première échéance du métier (PPWR) passe avant une échéance générale plus proche, puis tout est classé par date.
     expect(m.text.indexOf("PPWR")).toBeGreaterThan(-1);
+  });
+  it("titres raccourcis : formules administratives retirées, coupe entre deux mots", () => {
+    expect(shortTitle("Règlement (UE) 2026/2530 de la Commission du 16 novembre 2026 modifiant l’annexe XVII")).toBe("Règlement (UE) 2026/2530 modifiant l’annexe XVII");
+    expect(shortTitle("Décret n° 2026-1093 du 24 novembre 2026 portant modification")).toBe("Décret n° 2026-1093 portant modification");
+    expect(shortTitle("Règlement (UE) 2026/2530 modifiant l’annexe XVII du règlement (CE) no 1907/2006 du Parlement européen et du Conseil concernant l’enregistrement, l’évaluation et l’autorisation des substances chimiques, ainsi que les restrictions applicables à ces substances (REACH), en ce qui concerne le plomb"))
+      .toBe("Règlement (UE) 2026/2530 modifiant l’annexe XVII du règlement (CE) no 1907/2006 (REACH), en ce qui concerne le plomb");
+    expect(shortTitle("Directive (UE) 2026/1 (Texte présentant de l'intérêt pour l'EEE)")).toBe("Directive (UE) 2026/1");
+    const long = shortTitle("mot ".repeat(80));
+    expect(long.length).toBeLessThanOrEqual(170);
+    expect(long.endsWith("…")).toBe(true);
   });
   it("échéances : seulement les guides datés, les nouveaux en premier", () => {
     const d = pickDeadlines("2026-12");
@@ -134,7 +145,8 @@ describe("lettre de veille : contenu", () => {
   it("numéro : sources liées, échappement, désinscription en un clic et identité de l'éditeur", () => {
     const m = issueEmail(content, { to: "a@pme.fr", base: "https://www.shiftscope.fr", unsubscribe: "https://www.shiftscope.fr/lettre/desinscription?id=1&t=2", oneClick: "https://www.shiftscope.fr/api/lettre/desinscription?id=1&t=2" });
     expect(m.subject.replace(/\s/g, " ")).toBe("Octobre 2026 : 1 234 textes officiels lus, cuivre +9,1 % en 3 mois");
-    expect(m.html).toContain("En bref");
+    expect(m.html).toContain("textes officiels lus et classés");
+    expect(m.html).toContain("/email/logo-shiftscope.png");
     expect(m.text).toContain("Prochaine échéance : 20 janvier 2027");
     expect(m.html).toContain("/rapport-gratuit");
     expect(m.html).toContain("https://www.legifrance.gouv.fr/x");

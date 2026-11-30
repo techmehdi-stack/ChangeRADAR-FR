@@ -302,10 +302,36 @@ export function editorNotice(p: { to: string; kind: NoticeKind; email: string; s
 }
 
 /**
+ * Titre d'un texte officiel raccourci pour la lettre (fonction pure, testée) : formules administratives retirées
+ * (« du Parlement européen et du Conseil », « Texte présentant de l'intérêt pour l'EEE », périphrase REACH), puis coupe
+ * entre deux mots. Rien n'est ajouté : le titre complet reste à un clic, sur la source officielle.
+ */
+export function shortTitle(title: string, max = 170): string {
+  let t = title
+    // Auteur et date de signature juste après le numéro de l'acte (la date de publication est affichée à côté).
+    .replace(/^((?:Règlement|Règlement d['’]exécution|Règlement délégué|Directive|Décision(?: d['’]exécution)?(?: \(PESC\))?) \([A-Z]+\) (?:n[°o] )?\d{4}\/\d+)(?: de la Commission| du Conseil| du Parlement européen et du Conseil)? du \d{1,2}(?:er)? \p{L}+ \d{4}/u, "$1")
+    .replace(/^((?:Décret|Arrêté|Ordonnance|Loi|LOI)(?: n° [\d-]+)?) du \d{1,2}(?:er)? \p{L}+ \d{4}/u, "$1")
+    .replace(/\s*\(Texte présentant de l['’]intérêt pour l['’]EEE\)/gi, "")
+    .replace(/\s+du Parlement européen et du Conseil/gi, "")
+    .replace(/\s+concernant l['’]enregistrement, l['’]évaluation et l['’]autorisation des substances chimiques, ainsi que les restrictions applicables à ces substances \(REACH\)/gi, " (REACH)")
+    .replace(/\s*\(\d\)\s*$/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (t.length > max) {
+    const cut = t.slice(0, max - 1);
+    t = `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:–-]+$/, "")}…`;
+  }
+  return t;
+}
+
+/** Nom court d'une source officielle pour l'étiquette (« Légifrance (Journal officiel) » → « Journal officiel »). */
+const sourceTag = (s: string) => (/eur-?lex/i.test(s) ? "Journal officiel UE" : /bofip/i.test(s) ? "BOFiP" : /l[ée]gifrance|journal officiel/i.test(s) ? "Journal officiel" : s);
+
+/**
  * Numéro de la lettre pour un abonné (fonction pure, testée) : lien de désinscription et en-têtes « un clic ».
- * Version 2 (30/11/2026) : encadré « En bref », prix sur 3 mois et un an avec des repères fixes, échéances classées par
- * date avec le délai restant, nouveaux guides du mois, deux appels à l'action. Toujours sans texte rédigé à la main : chaque
- * phrase est construite à partir des données publiques déjà affichées sur le site.
+ * Version 3 (30/11/2026) : mise en page professionnelle (logo, chiffres clés, cartes, étiquettes de source, prix avec
+ * flèches, calendrier des échéances, pied complet), construite en tableaux et styles en ligne pour Gmail, Outlook et
+ * mobiles. Toujours sans texte rédigé à la main : chaque phrase vient des données publiques déjà affichées sur le site.
  */
 export function issueEmail(c: IssueContent, p: { to: string; base: string; unsubscribe: string; oneClick: string; /** Lien signé pour choisir son secteur. */ sector?: string }): Email {
   const subject = issueSubject(c);
@@ -313,9 +339,8 @@ export function issueEmail(c: IssueContent, p: { to: string; base: string; unsub
   const sendDay = `${monthKey(y, m)}-01`;
   const keptTexts = c.themes.reduce((n, t) => n + t.texts.length, 0);
   const top = topMove(c);
-  // Édition par secteur : les échéances des guides du métier passent avant les autres (puis par date).
-  const sectorGuides = new Set(letterSector(c.sector?.id)?.guides ?? []);
   // Édition par secteur : seulement les échéances des guides du métier, complétées par les autres s'il y en a moins de 3.
+  const sectorGuides = new Set(letterSector(c.sector?.id)?.guides ?? []);
   const byDate = c.deadlines.filter((d) => d.date).sort((a, b) => (a.date! < b.date! ? -1 : 1));
   const own = byDate.filter((d) => sectorGuides.has(d.slug));
   const picked = c.sector ? (own.length >= 3 ? own : [...own, ...byDate.filter((d) => !sectorGuides.has(d.slug)).slice(0, 3 - own.length)]) : byDate;
@@ -328,68 +353,48 @@ export function issueEmail(c: IssueContent, p: { to: string; base: string; unsub
     const words = when(d);
     let part = (d.quand.split(/(?<=[.;])\s+|\s*;\s*/).find((x) => x.includes(words)) ?? "").replace(/[.;]\s*$/, "").trim();
     if (part.length > 90) {
-      // Phrase longue : seulement le morceau (entre virgules) qui cite la date, avec un sigle qui le précède (« PME, TPE… »).
       const bits = part.split(/,\s+/);
       const i = bits.findIndex((x) => x.includes(words));
       part = i > 0 && bits[i - 1].length <= 5 ? `${bits[i - 1]}, ${bits[i]}` : (bits[i] ?? "");
     }
     return part.length > 120 ? "" : cap(part);
   };
+  const days = (d: IssueDeadline) => daysBetween(sendDay, d.date!);
   const inDays = (d: IssueDeadline) => {
-    const n = daysBetween(sendDay, d.date!);
+    const n = days(d);
     return n <= 0 ? "ce mois-ci" : n < 60 ? `dans ${n} jours` : `dans ${Math.round(n / 30.4)} mois`;
   };
   const priceUrl = (r: IssuePrice) => `${p.base}/prix/${r.slug}`;
+  const guideUrl = (slug: string) => `${p.base}/guides/${slug}`;
   const pct12 = (r: IssuePrice) => (r.pct12 == null ? "—" : pct(r.pct12));
-
-  // ---- En bref (3 lignes au plus).
-  const brief: Array<{ text: string; html: string }> = [];
-  if (c.totalTexts) {
-    const t = `${c.totalTexts.toLocaleString("fr-FR")} textes officiels publiés en ${c.label} ont été lus et classés ; ${keptTexts} sont retenus ci-dessous pour les PME industrielles.`;
-    brief.push({ text: t, html: esc(t) });
-  }
-  if (top) {
-    const t = `${c.prices.mine?.length ? "Vos matières : plus forte variation sur 3 mois" : "Plus forte variation des prix sur 3 mois"} : ${shortLabel(top.label)}, ${pct(top.pct3)}.`;
-    brief.push({ text: `${t} ${priceUrl(top)}`, html: `${esc(t.slice(0, -1))} (<a href="${esc(priceUrl(top))}" style="color:#126bfa">voir la courbe</a>).` });
-  }
-  if (next) {
-    const t = `Prochaine échéance : ${when(next)}, ${next.short ?? next.title} (${inDays(next)}).`;
-    brief.push({ text: `${t} ${p.base}/guides/${next.slug}`, html: `${esc(`Prochaine échéance : ${when(next)}, `)}<a href="${esc(`${p.base}/guides/${next.slug}`)}" style="color:#126bfa">${esc(next.short ?? next.title)}</a> ${esc(`(${inDays(next)}).`)}` });
-  }
-
-  const edition = c.sector ? ` · ÉDITION ${c.sector.label.toUpperCase()}` : "";
-  const audience = c.sector ? `les entreprises du secteur « ${c.sector.label} »` : "les PME industrielles";
-  const t: string[] = [`LA LETTRE DE VEILLE SHIFTSCOPE · ${c.label.toUpperCase()}${edition}`, "", "Bonjour,", "", `Voici l'essentiel de ${c.label} pour ${audience} : textes officiels, prix des matières et échéances.`, ""];
-  if (brief.length) t.push("== En bref ==", ...brief.map((b) => `- ${b.text}`), "");
-
-  // Styles communs (e-mail : styles en ligne uniquement).
-  const H2 = (s: string) => `<h2 style="font-size:18px;color:#0a1633;margin:32px 0 10px;padding-bottom:6px;border-bottom:2px solid #126bfa">${esc(s)}</h2>`;
-  const H3 = (s: string, href: string) => `<h3 style="font-size:15px;color:#0a1633;margin:18px 0 6px"><a href="${esc(href)}" style="color:#0a1633;text-decoration:none">${esc(s)}</a></h3>`;
-  const small = (s: string) => `<span style="font-size:12px;color:#71717a">${s}</span>`;
-  const h: string[] = [];
-
-  // ---- Textes officiels.
-  if (c.themes.length) {
-    t.push("== Les textes officiels du mois ==");
-    h.push(H2("Les textes officiels du mois"));
-    for (const th of c.themes) {
-      const name = th.title.replace(/^Veille réglementaire /i, "");
-      const all = `${p.base}/veille-reglementaire/${th.slug}`;
-      t.push(`-- ${cap(name)} --`);
-      th.texts.forEach((x) => t.push(`- ${x.title} (${[frDate(x.date), x.source].filter(Boolean).join(", ")})\n  ${x.url}`));
-      t.push(`  Tous les textes du thème : ${all}`, "");
-      h.push(
-        H3(cap(name), all),
-        `<ul style="padding-left:18px;margin:0">${th.texts.map((x) => `<li style="margin:0 0 9px"><a href="${esc(x.url)}" style="color:#18181b">${esc(x.title)}</a><br>${small(esc([frDate(x.date), x.source].filter(Boolean).join(" · ")))}</li>`).join("")}</ul>`,
-        `<p style="margin:2px 0 0;font-size:13px"><a href="${esc(all)}" style="color:#126bfa">Tous les textes du thème →</a></p>`,
-      );
-    }
-  }
-
-  // ---- Prix des matières.
   const { up, down } = c.prices;
   const key = c.prices.key ?? [];
   const mine = c.prices.mine ?? [];
+  const allFresh = c.newGuides ?? [];
+  const fresh = allFresh.slice(0, 4);
+  const more = allFresh.length - fresh.length;
+  const edition = c.sector ? `Édition ${c.sector.label}` : "";
+  const audience = c.sector ? `les entreprises du secteur « ${c.sector.label} »` : "les PME industrielles";
+  const cta = "Recevoir seulement ce qui concerne votre entreprise (vos matières, vos fournisseurs, vos textes) : essai gratuit 14 jours, sans carte bancaire.";
+  const share = "Un collègue pourrait être intéressé ? Transférez-lui cette lettre ; l'inscription est gratuite :";
+  const choose = c.sector ? `Édition « ${c.sector.label} ». Changer de secteur :` : "Recevez une édition adaptée à votre activité (vos matières, vos échéances) : indiquez votre secteur en un clic :";
+  const footer = `Vous recevez cette lettre car vous vous êtes inscrit sur shiftscope.fr. Synthèse informative, à vérifier dans le texte officiel ; ne constitue pas un conseil juridique. Éditeur : ${LEGAL.editor.name}, ${LEGAL.editor.address}.`;
+
+  // ================================================================ Version texte
+  const t: string[] = [`LA LETTRE DE VEILLE SHIFTSCOPE · ${c.label.toUpperCase()}${edition ? ` · ${edition.toUpperCase()}` : ""}`, "", "Bonjour,", "", `Voici l'essentiel de ${c.label} pour ${audience} : textes officiels, prix des matières et échéances.`, ""];
+  const brief: string[] = [];
+  if (c.totalTexts) brief.push(`${c.totalTexts.toLocaleString("fr-FR")} textes officiels publiés en ${c.label} ont été lus et classés ; ${keptTexts} sont retenus ci-dessous pour ${audience}.`);
+  if (top) brief.push(`${mine.length ? "Vos matières : plus forte variation sur 3 mois" : "Plus forte variation des prix sur 3 mois"} : ${shortLabel(top.label)}, ${pct(top.pct3)}. ${priceUrl(top)}`);
+  if (next) brief.push(`Prochaine échéance : ${when(next)}, ${next.short ?? next.title} (${inDays(next)}). ${guideUrl(next.slug)}`);
+  if (brief.length) t.push("== En bref ==", ...brief.map((b) => `- ${b}`), "");
+  if (c.themes.length) {
+    t.push("== Les textes officiels du mois ==");
+    for (const th of c.themes) {
+      t.push(`-- ${cap(th.title.replace(/^Veille réglementaire /i, ""))} --`);
+      th.texts.forEach((x) => t.push(`- ${shortTitle(x.title)} (${[frDate(x.date), x.source].filter(Boolean).join(", ")})\n  ${x.url}`));
+      t.push(`  Tous les textes du thème : ${p.base}/veille-reglementaire/${th.slug}`, "");
+    }
+  }
   if (up.length || down.length || key.length || mine.length) {
     t.push("== Prix des matières (indices officiels) ==");
     const line = (r: IssuePrice) => `- ${r.label} : ${pct(r.pct3)} sur 3 mois, ${pct12(r)} sur un an  ${priceUrl(r)}`;
@@ -398,80 +403,110 @@ export function issueEmail(c: IssueContent, p: { to: string; base: string; unsub
     if (down.length) t.push(`Plus fortes baisses sur 3 mois${mine.length ? " (toutes matières)" : ""} :`, ...down.map(line));
     if (key.length) t.push("Repères :", ...key.map(line));
     t.push("");
-    const color = (v: number | null | undefined) => (v == null ? "#71717a" : v > 0 ? "#b45309" : v < 0 ? "#047857" : "#52525b");
-    const row = (r: IssuePrice) =>
-      `<tr><td style="padding:6px 8px 6px 0;border-bottom:1px solid #f4f4f5"><a href="${esc(priceUrl(r))}" style="color:#0a1633">${esc(shortLabel(r.label))}</a></td>` +
-      `<td style="padding:6px 0;border-bottom:1px solid #f4f4f5;text-align:right;font-weight:bold;color:${color(r.pct3)}">${esc(pct(r.pct3))}</td>` +
-      `<td style="padding:6px 0 6px 12px;border-bottom:1px solid #f4f4f5;text-align:right;color:${color(r.pct12)}">${esc(pct12(r))}</td></tr>`;
-    const group = (title: string, rows: IssuePrice[]) => (rows.length ? `<tr><td colspan="3" style="padding:12px 0 4px;font-size:12px;font-weight:bold;color:#52525b;text-transform:none">${esc(title)}</td></tr>${rows.map(row).join("")}` : "");
-    h.push(
-      H2("Prix des matières"),
-      `<table role="presentation" style="width:100%;border-collapse:collapse;font-size:14px"><tr><td></td><td style="text-align:right;font-size:12px;color:#71717a">3 mois</td><td style="text-align:right;font-size:12px;color:#71717a;padding-left:12px">1 an</td></tr>` +
-        group("Vos matières", mine) + group(mine.length ? "Plus fortes hausses, toutes matières" : "Plus fortes hausses", up) + group(mine.length ? "Plus fortes baisses, toutes matières" : "Plus fortes baisses", down) + group("Repères", key) + `</table>`,
-      `<p style="font-size:12px;color:#71717a;margin:8px 0 0">Indices officiels (INSEE et autres sources publiques), dernier relevé publié. Un indice donne une tendance, pas le prix négocié avec vos fournisseurs.</p>`,
-    );
   }
-
-  // ---- Échéances.
   if (dated.length) {
     t.push("== Prochaines échéances ==");
-    dated.forEach((d) => t.push(`- ${when(d)} (${inDays(d)}) : ${d.short ?? d.title}${what(d) ? ` (${what(d)})` : ""}\n  ${p.base}/guides/${d.slug}`));
+    dated.forEach((d) => t.push(`- ${when(d)} (${inDays(d)}) : ${d.short ?? d.title}${what(d) ? ` (${what(d)})` : ""}\n  ${guideUrl(d.slug)}`));
     t.push("");
-    h.push(
-      H2("Prochaines échéances"),
-      `<table role="presentation" style="width:100%;border-collapse:collapse;font-size:14px">${dated.map((d) => `<tr><td style="padding:7px 12px 7px 0;vertical-align:top;white-space:nowrap;border-bottom:1px solid #f4f4f5"><strong style="color:#0a1633">${esc(when(d))}</strong><br>${small(esc(inDays(d)))}</td><td style="padding:7px 0;vertical-align:top;border-bottom:1px solid #f4f4f5"><a href="${esc(`${p.base}/guides/${d.slug}`)}" style="color:#0a1633;font-weight:bold">${esc(d.short ?? d.title)}</a>${what(d) ? `<br><span style="font-size:13px;color:#52525b">${esc(what(d))}</span>` : ""}</td></tr>`).join("")}</table>`,
-    );
   }
-
-  // ---- Nouveaux guides.
-  const allFresh = c.newGuides ?? [];
-  const fresh = allFresh.slice(0, 5);
-  const more = allFresh.length - fresh.length;
   if (fresh.length) {
     t.push(`== Nouveaux guides publiés en ${c.label} ==`);
-    fresh.forEach((g) => t.push(`- ${g.title}\n  ${p.base}/guides/${g.slug}`));
+    fresh.forEach((g) => t.push(`- ${g.title}\n  ${guideUrl(g.slug)}`));
     if (more > 0) t.push(`Et ${more} autres : ${p.base}/guides`);
     t.push("");
-    h.push(
-      H2(`Nouveaux guides de ${c.label}`),
-      `<ul style="padding-left:18px;margin:0">${fresh.map((g) => `<li style="margin:0 0 10px"><a href="${esc(`${p.base}/guides/${g.slug}`)}" style="color:#0a1633;font-weight:bold">${esc(g.title)}</a><br>${small(esc(g.description))}</li>`).join("")}</ul>`,
-      more > 0 ? `<p style="margin:2px 0 0;font-size:13px"><a href="${esc(`${p.base}/guides`)}" style="color:#126bfa">Et ${more} autres guides →</a></p>` : "",
-    );
   }
-
-  // ---- Appel à l'action, partage, pied.
-  const cta = "Recevoir seulement ce qui concerne votre entreprise (vos matières, vos fournisseurs, vos textes) : essai gratuit 14 jours, sans carte bancaire.";
-  const report = "Ou, sans inscription : le rapport gratuit de votre entreprise à partir de son numéro SIREN.";
-  t.push(cta, `${p.base}/inscription`, report, `${p.base}/rapport-gratuit`, "");
-  const share = "Un collègue pourrait être intéressé ? Transférez-lui cette lettre ; l'inscription est gratuite :";
+  t.push(cta, `${p.base}/inscription`, "Ou, sans inscription : le rapport gratuit de votre entreprise à partir de son numéro SIREN.", `${p.base}/rapport-gratuit`, "");
   t.push(share, `${p.base}/lettre`, "");
-  const footer = `Vous recevez cette lettre car vous vous êtes inscrit sur shiftscope.fr. Synthèse informative, à vérifier dans le texte officiel ; ne constitue pas un conseil juridique. Éditeur : ${LEGAL.editor.name}, ${LEGAL.editor.address}.`;
-  const choose = c.sector ? `Édition « ${c.sector.label} ». Changer de secteur :` : "Recevez une édition adaptée à votre activité (vos matières, vos échéances) : indiquez votre secteur en un clic :";
   if (p.sector) t.push(choose, p.sector, "");
   t.push(footer, `Se désinscrire : ${p.unsubscribe}`);
 
-  const preheader = brief.map((b) => b.text.split(" http")[0]).join(" ").slice(0, 160);
-  const button = (href: string, label: string, bg: string, fg: string) => `<a href="${esc(href)}" style="display:inline-block;background:${bg};color:${fg};padding:11px 18px;border-radius:999px;text-decoration:none;font-weight:bold;margin:0 8px 8px 0">${esc(label)}</a>`;
-  const html = `<div style="background:#f4f4f5;padding:24px 12px">
-<span style="display:none!important;visibility:hidden;opacity:0;color:transparent;height:0;width:0;overflow:hidden">${esc(preheader)}</span>
-<div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;color:#18181b;font-size:14px;line-height:1.55">
-<div style="background:#0a1633;color:#ffffff;padding:20px 24px">
-<p style="margin:0;font-size:12px;letter-spacing:.04em;color:#9db7ff">LA LETTRE DE VEILLE SHIFTSCOPE · ${esc(c.label.toUpperCase())}${esc(edition)}</p>
-<h1 style="margin:6px 0 0;font-size:21px;line-height:1.3;color:#ffffff">L'essentiel de ${esc(c.label)} pour ${esc(audience)}</h1>
-</div>
-<div style="padding:8px 24px 24px">
-<p style="margin-top:18px">Bonjour,</p>
-<p>Voici les textes officiels, les prix des matières et les échéances qui ont compté ce mois-ci.</p>
-${brief.length ? `<div style="background:#eef4ff;border-radius:10px;padding:14px 16px;margin:16px 0 4px"><p style="margin:0 0 6px;font-weight:bold;color:#0a1633">En bref</p><ul style="margin:0;padding-left:18px">${brief.map((b) => `<li style="margin:0 0 6px">${b.html}</li>`).join("")}</ul></div>` : ""}
-${h.join("\n")}
-<div style="margin:32px 0 0;padding:20px;border-radius:12px;background:#0a1633;color:#ffffff">
-<p style="margin:0 0 14px">${esc(cta)}</p>
-${button(`${p.base}/inscription`, "Essai gratuit 14 jours", "#126bfa", "#ffffff")}${button(`${p.base}/rapport-gratuit`, "Rapport gratuit de mon entreprise", "#ffffff", "#0a1633")}
-</div>
-<p style="margin:20px 0 0;font-size:13px">${esc(share)} <a href="${esc(`${p.base}/lettre`)}" style="color:#126bfa">shiftscope.fr/lettre</a></p>
-${p.sector ? `<p style="margin:12px 0 0;font-size:13px">${esc(choose)} <a href="${esc(p.sector)}" style="color:#126bfa">${c.sector ? "changer de secteur" : "choisir mon secteur"}</a></p>` : ""}
-<p style="font-size:12px;color:#71717a;margin-top:20px">${esc(footer)} <a href="${esc(p.unsubscribe)}" style="color:#71717a">Se désinscrire</a>.</p>
-</div></div></div>`;
+  // ================================================================ Version HTML
+  const NAVY = "#071a3a", BLUE = "#126bfa", SKY = "#39a0ff", INK = "#18181b", MUTED = "#6b7280", LINE = "#e5e7eb", BG = "#eef1f6";
+  const FONT = "font-family:'Segoe UI',Helvetica,Arial,sans-serif";
+  const a = (href: string, label: string, style: string) => `<a href="${esc(href)}" style="${style}">${label}</a>`;
+  const section = (over: string, title: string, body: string) =>
+    `<tr><td style="padding:34px 32px 0"><p style="margin:0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${BLUE}">${esc(over)}</p><h2 style="margin:4px 0 16px;font-size:20px;line-height:1.3;color:${NAVY}">${esc(title)}</h2>${body}</td></tr>`;
+  const button = (href: string, label: string, bg: string, fg: string, border = bg) =>
+    `<a href="${esc(href)}" style="display:inline-block;background:${bg};color:${fg};border:1px solid ${border};padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px;margin:0 8px 10px 0">${esc(label)}</a>`;
+  const arrow = (v: number | null | undefined) => (v == null ? "" : v > 0 ? "▲ " : v < 0 ? "▼ " : "");
+  const pill = (v: number | null | undefined, strong = true) => {
+    const [bg, fg] = v == null ? ["#f3f4f6", MUTED] : v > 0 ? ["#fef3c7", "#92400e"] : v < 0 ? ["#d1fae5", "#065f46"] : ["#f3f4f6", "#374151"];
+    return `<span style="display:inline-block;min-width:64px;text-align:center;background:${bg};color:${fg};border-radius:999px;padding:3px 10px;font-size:13px;${strong ? "font-weight:700;" : ""}white-space:nowrap">${esc(arrow(v) + (v == null ? "—" : pct(v)))}</span>`;
+  };
+
+  // Chiffres clés.
+  const tiles: Array<[string, string, string?]> = [];
+  if (c.totalTexts) tiles.push([c.totalTexts.toLocaleString("fr-FR"), "textes officiels lus et classés ce mois-ci"]);
+  if (top) tiles.push([pct(top.pct3), `${shortLabel(top.label)}, sur 3 mois${mine.length ? " (vos matières)" : ""}`, priceUrl(top)]);
+  if (next) tiles.push([days(next) > 0 ? `J-${days(next)}` : "Ce mois-ci", `${next.short ?? next.title}, ${when(next)}`, guideUrl(next.slug)]);
+  const tileHtml = tiles.length
+    ? `<tr><td style="padding:24px 32px 0"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0"><tr>${tiles.map(([big, small, href], i) =>
+        `<td valign="top" width="${Math.floor(100 / tiles.length)}%" style="padding:${i ? "0 0 0 8px" : "0"}"><div style="background:#f5f8ff;border:1px solid #dbe6ff;border-radius:10px;padding:16px 14px"><p style="margin:0;font-size:24px;line-height:1.1;font-weight:800;color:${NAVY}">${esc(big)}</p><p style="margin:6px 0 0;font-size:12px;line-height:1.4;color:#4b5563">${href ? a(href, esc(small), `color:#4b5563;text-decoration:none`) : esc(small)}</p></div></td>`).join("")}</tr></table></td></tr>`
+    : "";
+
+  // Textes officiels : une carte par thème.
+  const textsHtml = c.themes.length
+    ? section("Réglementation", "Les textes officiels du mois", c.themes.map((th) => {
+        const name = cap(th.title.replace(/^Veille réglementaire /i, ""));
+        const all = `${p.base}/veille-reglementaire/${th.slug}`;
+        return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 14px;border:1px solid ${LINE};border-radius:10px;border-collapse:separate"><tr><td style="padding:14px 16px 4px;border-left:4px solid ${BLUE};border-radius:10px 0 0 0"><p style="margin:0 0 8px;font-size:15px;font-weight:700;color:${NAVY}">${esc(name)}</p>${th.texts.map((x) =>
+          `<div style="padding:10px 0;border-top:1px solid #f1f2f4"><span style="display:inline-block;background:#eef2ff;color:#3730a3;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:700">${esc(sourceTag(x.source))}</span> <span style="font-size:12px;color:${MUTED}">${esc(frDate(x.date))}</span><br>${a(x.url, esc(shortTitle(x.title)), `color:${INK};text-decoration:none;font-size:14px;line-height:1.45`)}</div>`).join("")}<p style="margin:4px 0 10px;font-size:13px">${a(all, "Tous les textes du thème →", `color:${BLUE};text-decoration:none;font-weight:600`)}</p></td></tr></table>`;
+      }).join(""))
+    : "";
+
+  // Prix des matières.
+  const priceRow = (r: IssuePrice) =>
+    `<tr><td style="padding:9px 8px 9px 0;border-bottom:1px solid #f1f2f4;font-size:14px">${a(priceUrl(r), esc(shortLabel(r.label)), `color:${NAVY};text-decoration:none;font-weight:600`)}</td><td align="right" style="padding:9px 0;border-bottom:1px solid #f1f2f4">${pill(r.pct3)}</td><td align="right" style="padding:9px 0 9px 8px;border-bottom:1px solid #f1f2f4">${pill(r.pct12, false)}</td></tr>`;
+  const priceGroup = (title: string, rows: IssuePrice[]) => (rows.length ? `<tr><td colspan="3" style="padding:16px 0 6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${MUTED}">${esc(title)}</td></tr>${rows.map(priceRow).join("")}` : "");
+  const pricesHtml = up.length || down.length || key.length || mine.length
+    ? section("Marchés", "Prix des matières", `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr><td></td><td align="right" style="font-size:11px;color:${MUTED};padding-bottom:2px">3 mois</td><td align="right" style="font-size:11px;color:${MUTED};padding:0 0 2px 8px">1 an</td></tr>${
+        priceGroup("Vos matières", mine) + priceGroup(mine.length ? "Plus fortes hausses, toutes matières" : "Plus fortes hausses", up) + priceGroup(mine.length ? "Plus fortes baisses, toutes matières" : "Plus fortes baisses", down) + priceGroup("Repères", key)
+      }</table><p style="margin:12px 0 0;font-size:12px;color:${MUTED}">Indices officiels (INSEE et autres sources publiques), dernier relevé publié. Un indice donne une tendance, pas le prix négocié avec vos fournisseurs.</p>`)
+    : "";
+
+  // Échéances : calendrier.
+  const MOIS_COURT = ["JANV.", "FÉVR.", "MARS", "AVR.", "MAI", "JUIN", "JUIL.", "AOÛT", "SEPT.", "OCT.", "NOV.", "DÉC."];
+  const deadlinesHtml = dated.length
+    ? section("Agenda", "Prochaines échéances", `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse">${dated.map((d) => {
+        const [yy, mm, dd] = d.date!.split("-");
+        return `<tr><td valign="top" width="64" style="padding:0 14px 14px 0"><div style="width:58px;border-radius:8px;overflow:hidden;text-align:center;border:1px solid #dbe6ff"><div style="background:${NAVY};color:#fff;font-size:10px;font-weight:700;padding:3px 0;letter-spacing:.06em;white-space:nowrap">${MOIS_COURT[Number(mm) - 1]}</div><div style="font-size:22px;line-height:1;font-weight:800;color:${NAVY};padding:6px 0 2px">${Number(dd)}</div><div style="font-size:10px;color:${MUTED};padding:0 0 5px">${yy}</div></div></td><td valign="top" style="padding:2px 0 14px">${a(guideUrl(d.slug), esc(d.short ?? d.title), `color:${NAVY};text-decoration:none;font-weight:700;font-size:15px`)}<br><span style="font-size:13px;color:#4b5563">${esc([what(d), inDays(d)].filter(Boolean).join(" · "))}</span></td></tr>`;
+      }).join("")}</table>`)
+    : "";
+
+  // Nouveaux guides.
+  const guidesHtml = fresh.length
+    ? section("Guides pratiques", `Nouveaux guides de ${c.label}`, `${fresh.map((g) => `<div style="padding:12px 0;border-top:1px solid #f1f2f4">${a(guideUrl(g.slug), esc(g.title), `color:${NAVY};text-decoration:none;font-weight:700;font-size:14px;line-height:1.4`)}<br><span style="font-size:13px;color:#4b5563;line-height:1.5">${esc(g.description)}</span></div>`).join("")}${more > 0 ? `<p style="margin:8px 0 0;font-size:13px">${a(`${p.base}/guides`, `Et ${more} autres guides →`, `color:${BLUE};text-decoration:none;font-weight:600`)}</p>` : ""}`)
+    : "";
+
+  const preheader = brief.map((b) => b.split(" http")[0]).join(" ").slice(0, 160);
+  const html = `<!-- Lettre de veille ShiftScope ${esc(c.month)} -->
+<div style="margin:0;padding:0;background:${BG}">
+<span style="display:none!important;visibility:hidden;opacity:0;color:transparent;height:0;width:0;max-height:0;overflow:hidden">${esc(preheader)}</span>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${BG};${FONT}"><tr><td align="center" style="padding:24px 10px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;border-collapse:collapse">
+<tr><td style="padding:0 4px 10px;font-size:12px;color:${MUTED}" align="right">${a(`${p.base}/lettre`, "Lire en ligne", `color:${MUTED}`)}</td></tr>
+<tr><td style="background:${NAVY};border-radius:14px 14px 0 0;padding:22px 32px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+<td valign="middle"><a href="${esc(p.base)}" style="text-decoration:none"><img src="${esc(`${p.base}/email/logo-shiftscope.png`)}" width="36" height="36" alt="" style="vertical-align:middle;border-radius:8px;border:0"> <span style="vertical-align:middle;font-size:21px;font-weight:800;color:#ffffff;letter-spacing:-.01em">Shift<span style="color:${SKY}">Scope</span></span></a></td>
+<td valign="middle" align="right" style="font-size:12px;color:#a9bde6;line-height:1.4">Lettre de veille<br><strong style="color:#ffffff">${esc(cap(c.label))}</strong></td>
+</tr></table></td></tr>
+<tr><td style="background:#ffffff;padding:0">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="${FONT};color:${INK};font-size:14px;line-height:1.55">
+<tr><td style="padding:30px 32px 0">${edition ? `<p style="margin:0 0 8px"><span style="display:inline-block;background:#e0ecff;color:${BLUE};border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700">${esc(edition)}</span></p>` : ""}<h1 style="margin:0;font-size:27px;line-height:1.25;color:${NAVY}">L'essentiel de ${esc(c.label)}</h1><p style="margin:8px 0 0;font-size:15px;color:#4b5563">Textes officiels, prix des matières et échéances pour ${esc(audience)}.</p></td></tr>
+${tileHtml}
+${textsHtml}
+${pricesHtml}
+${deadlinesHtml}
+${guidesHtml}
+<tr><td style="padding:34px 32px 0"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${NAVY};border-radius:12px"><tr><td style="padding:26px 26px 16px"><p style="margin:0 0 6px;font-size:18px;font-weight:700;color:#ffffff">Seulement ce qui concerne votre entreprise</p><p style="margin:0 0 18px;font-size:14px;color:#c7d4f0">Vos matières, vos fournisseurs, vos textes : essai gratuit 14 jours, sans carte bancaire. Ou, sans inscription, le rapport gratuit de votre entreprise à partir de son numéro SIREN.</p>${button(`${p.base}/inscription`, "Essai gratuit 14 jours", BLUE, "#ffffff")}${button(`${p.base}/rapport-gratuit`, "Rapport gratuit de mon entreprise", NAVY, "#ffffff", "#5b6f99")}</td></tr></table></td></tr>
+<tr><td style="padding:22px 32px 30px;font-size:13px;color:#4b5563">${esc(share)} ${a(`${p.base}/lettre`, "shiftscope.fr/lettre", `color:${BLUE}`)}${p.sector ? `<br>${esc(choose)} ${a(p.sector, c.sector ? "changer de secteur" : "choisir mon secteur", `color:${BLUE};font-weight:600`)}` : ""}</td></tr>
+</table></td></tr>
+<tr><td style="background:#f8fafc;border-top:1px solid ${LINE};border-radius:0 0 14px 14px;padding:22px 32px;${FONT};font-size:12px;line-height:1.6;color:${MUTED}">
+<p style="margin:0 0 8px"><strong style="color:${NAVY}">ShiftScope</strong> · veille réglementaire et marché pour les PME industrielles · ${a(p.base, "shiftscope.fr", `color:${MUTED}`)}</p>
+<p style="margin:0 0 8px">${esc(footer)}</p>
+<p style="margin:0">${a(p.unsubscribe, "Se désinscrire", `color:${MUTED};text-decoration:underline`)} · ${a(`${p.base}/confidentialite`, "Confidentialité", `color:${MUTED};text-decoration:underline`)}</p>
+</td></tr>
+</table></td></tr></table></div>`;
   return { to: p.to, subject, text: t.join("\n"), html, headers: { "List-Unsubscribe": `<${p.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
 }
 

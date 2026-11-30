@@ -9,6 +9,7 @@ import { fillTiming } from "@/lib/security/form-guard";
 import { siteBase } from "@/lib/structured-data";
 import { checkNewsletterToken, confirmationEmail, confirmUrl, editorNotice, NEWSLETTER_CONSENT, type NoticeKind } from "@/lib/newsletter";
 import { LEGAL } from "@/lib/legal";
+import { letterSector } from "@/lib/newsletter-sectors";
 
 const PAGE = "/lettre";
 const PENDING = "Presque terminé : cliquez sur le lien reçu par e-mail pour confirmer votre inscription. Pensez à regarder dans les indésirables.";
@@ -25,7 +26,12 @@ async function notifyEditor(kind: NoticeKind, email: string, source: string | nu
 const Signup = z.object({
   email: z.string().trim().toLowerCase().email("Adresse e-mail invalide.").max(254),
   source: z.string().trim().max(80).regex(/^[a-z0-9:_-]*$/).transform((v) => v || null).catch(null),
+  /** Activité (facultative) : édition de la lettre pour ce métier ; inconnue ou vide = édition générale. */
+  sector: z.string().trim().max(40).transform((v) => letterSector(v)?.id ?? null).catch(null),
 });
+
+/** Colonne « sector » absente (migration 20261130100000 pas encore appliquée) : on enregistre sans le secteur. */
+const noSectorColumn = (e: { code?: string; message: string } | null) => !!e && /42703|PGRST204|sector/.test(`${e.code ?? ""} ${e.message}`);
 
 /**
  * Inscription à la lettre (formulaire de la page /lettre, du pied de page et des guides). Double confirmation : rien
@@ -35,7 +41,7 @@ export async function subscribeNewsletter(formData: FormData) {
   const timing = fillTiming(formData.get("ts"));
   // Robot (champ piège rempli, envoi sans afficher la page) : réponse normale, rien n'est enregistré ni envoyé.
   if (String(formData.get("website") ?? "") || timing === "invalid") back(PAGE, "ok", PENDING);
-  const parsed = Signup.safeParse({ email: formData.get("email"), source: formData.get("source") ?? "" });
+  const parsed = Signup.safeParse({ email: formData.get("email"), source: formData.get("source") ?? "", sector: formData.get("sector") ?? "" });
   if (!parsed.success) back(PAGE, "erreur", parsed.error.issues[0].message);
   if (!(await allowByIp("newsletter"))) back(PAGE, "erreur", TOO_MANY);
 
@@ -49,10 +55,13 @@ export async function subscribeNewsletter(formData: FormData) {
 
   let id = existing?.id as string | undefined;
   if (!id) {
-    const { data, error: e } = await db.from("newsletter_subscribers")
-      .insert({ email: parsed.data.email, source: parsed.data.source, consent_text: NEWSLETTER_CONSENT }).select("id").single();
+    const row = { email: parsed.data.email, source: parsed.data.source, consent_text: NEWSLETTER_CONSENT };
+    let { data, error: e } = await db.from("newsletter_subscribers").insert({ ...row, sector: parsed.data.sector }).select("id").single();
+    if (noSectorColumn(e)) ({ data, error: e } = await db.from("newsletter_subscribers").insert(row).select("id").single());
     if (e || !data) back(PAGE, "erreur", UNAVAILABLE);
     id = data.id as string;
+  } else if (parsed.data.sector) {
+    await db.from("newsletter_subscribers").update({ sector: parsed.data.sector }).eq("id", id);
   }
   try {
     await defaultMailer(confirmationEmail(parsed.data.email, confirmUrl(siteBase(), id)));
@@ -87,4 +96,16 @@ export async function unsubscribeNewsletter(formData: FormData) {
   const { error } = await createAdminClient().from("newsletter_subscribers").delete().eq("id", id);
   if (error) back(PAGE, "erreur", UNAVAILABLE);
   back(PAGE, "ok", "Vous êtes désinscrit : vous ne recevrez plus la lettre. Votre adresse a été supprimée.");
+}
+
+/** Choix du secteur depuis le lien signé de chaque lettre : l'édition de son métier, ou l'édition générale. */
+export async function chooseNewsletterSector(formData: FormData) {
+  const id = formData.get("id");
+  if (!checkNewsletterToken("secteur", id, formData.get("t"))) back(PAGE, "erreur", "Lien invalide. Utilisez le lien « choisir mon secteur » de votre dernière lettre.");
+  const raw = String(formData.get("sector") ?? "");
+  const sector = raw === "general" ? null : letterSector(raw)?.id;
+  if (sector === undefined) back(PAGE, "erreur", "Choisissez une activité dans la liste.");
+  const { error } = await createAdminClient().from("newsletter_subscribers").update({ sector }).eq("id", id);
+  if (error) back(PAGE, "erreur", noSectorColumn(error) ? "Le choix du secteur sera disponible très prochainement. Merci de réessayer dans quelques jours." : UNAVAILABLE);
+  back(PAGE, "ok", sector ? `C'est noté : vous recevrez l'édition « ${letterSector(sector)!.label} » de la lettre.` : "C'est noté : vous recevrez l'édition générale de la lettre.");
 }

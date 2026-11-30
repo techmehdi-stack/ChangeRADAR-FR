@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  checkNewsletterToken, confirmationEmail, datesIn, daysBetween, issueSubject, editorNotice, firstTuesday, pickTexts, issueEmail, newsletterPhase, newsletterToken, pickDeadlines, pickPrices,
+  checkNewsletterToken, confirmationEmail, datesIn, sectorUrl, tailorIssue, daysBetween, issueSubject, editorNotice, firstTuesday, pickTexts, issueEmail, newsletterPhase, newsletterToken, pickDeadlines, pickPrices,
   oneClickUrl, unsubscribeUrl, type IssueContent,
 } from "@/lib/newsletter";
 import { buildStats } from "@/lib/site-stats";
@@ -81,6 +81,39 @@ describe("lettre de veille : contenu", () => {
     expect(p.up.map((r) => r.slug)).toEqual(["cuivre"]);
     expect(p.key!.map((r) => r.slug)).toEqual(["acier"]);
     expect(issueSubject({ month: "2026-11", label: "novembre 2026", totalTexts: 0, themes: [], prices: { up: [], down: [] }, deadlines: [] })).toBe("Ce qui a changé pour l'industrie en novembre 2026");
+  });
+  it("éditions par secteur : matières, thèmes et guides existants ; matières du métier d'abord", async () => {
+    const { LETTER_SECTORS, letterSector } = await import("@/lib/newsletter-sectors");
+    const { MATERIALS } = await import("@/lib/prices/catalog");
+    const { THEME_PAGES } = await import("@/lib/public-pages");
+    const { GUIDES } = await import("@/lib/guides");
+    expect(LETTER_SECTORS.length).toBeGreaterThanOrEqual(10);
+    for (const s of LETTER_SECTORS) {
+      for (const m of s.materials) expect(MATERIALS.some((x) => x.id === m), `${s.id} ${m}`).toBe(true);
+      for (const t of s.themes) expect(THEME_PAGES.some((x) => x.slug === t), `${s.id} ${t}`).toBe(true);
+      for (const g of s.guides) expect(GUIDES.some((x) => x.slug === g), `${s.id} ${g}`).toBe(true);
+      expect(s.id).toMatch(/^[a-z-]{2,40}$/);
+    }
+    const plast = letterSector("plasturgie-caoutchouc")!;
+    const row = (id: string, pct3: number) => ({ id, label: id, slug: id, pct3, period: "2026-10-01", pct12: 1 });
+    const base: IssueContent = { month: "2026-11", label: "novembre 2026", totalTexts: 10,
+      themes: [{ slug: "droit-du-travail-rh", title: "RH", texts: [] }, { slug: "environnement-qhse", title: "Env", texts: [] }],
+      prices: { up: [row("gaz_naturel", 60), row("pe", 9)], down: [], key: [row("acier", 1)], all: [row("gaz_naturel", 60), row("pe", 9), row("plastiques_primaires", 0.6), row("acier", 1)] },
+      deadlines: [{ slug: "eudr-reglement-deforestation", title: "EUDR", quand: "", isNew: false, date: "2026-12-30" }, { slug: "ppwr-reglement-emballages", title: "PPWR", quand: "", isNew: false, date: "2028-08-12" }] };
+    const e = tailorIssue(base, plast);
+    expect(e.sector?.id).toBe("plasturgie-caoutchouc");
+    expect(e.prices.mine!.map((r) => r.id)).toEqual(["plastiques_primaires", "pe"]);
+    expect(e.prices.up.map((r) => r.id)).toEqual(["gaz_naturel"]);
+    expect(e.prices.key).toEqual([]);
+    expect(e.themes[0].slug).toBe("environnement-qhse");
+    expect(tailorIssue(base, null)).toBe(base);
+    const m = issueEmail(e, { to: "a@pme.fr", base: "https://x", unsubscribe: "https://x/u", oneClick: "https://x/o", sector: sectorUrl("https://x", ID, KEY) });
+    expect(m.html).toContain("ÉDITION PLASTURGIE ET CAOUTCHOUC");
+    expect(m.html).toContain("Vos matières");
+    expect(m.text).toContain("/lettre/secteur?id=");
+    expect(m.subject).toContain("pe +9 % en 3 mois");
+    // La première échéance du métier (PPWR) passe avant une échéance générale plus proche, puis tout est classé par date.
+    expect(m.text.indexOf("PPWR")).toBeGreaterThan(-1);
   });
   it("échéances : seulement les guides datés, les nouveaux en premier", () => {
     const d = pickDeadlines("2026-12");

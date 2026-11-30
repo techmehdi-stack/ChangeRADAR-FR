@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultMailer, type Email, type Mailer } from "@/lib/email";
 import { GUIDES } from "@/lib/guides";
+import { letterSector, type LetterSector } from "@/lib/newsletter-sectors";
 import { LEGAL } from "@/lib/legal";
 import { loadAllMaterials, materialSlug, SOURCE_LABEL, THEME_PAGES } from "@/lib/public-pages";
 import type { MaterialView } from "@/lib/prices/store";
@@ -26,7 +27,7 @@ export const BATCH = 200;
 
 // ---------------------------------------------------------------- Liens signés (confirmation, désinscription)
 
-type Purpose = "confirmer" | "desinscrire";
+type Purpose = "confirmer" | "desinscrire" | "secteur";
 
 function secret(): string {
   const s = process.env.NEWSLETTER_SECRET || process.env.CRON_SECRET;
@@ -49,6 +50,8 @@ export function checkNewsletterToken(purpose: Purpose, id: unknown, token: unkno
 const link = (base: string, path: string, purpose: Purpose, id: string, key?: string) => `${base}${path}?id=${id}&t=${newsletterToken(purpose, id, key)}`;
 export const confirmUrl = (base: string, id: string, key?: string) => link(base, "/lettre/confirmer", "confirmer", id, key);
 export const unsubscribeUrl = (base: string, id: string, key?: string) => link(base, "/lettre/desinscription", "desinscrire", id, key);
+/** Choix ou changement du secteur d'activité, depuis chaque lettre (sans compte ni mot de passe). */
+export const sectorUrl = (base: string, id: string, key?: string) => link(base, "/lettre/secteur", "secteur", id, key);
 /** Désinscription en un clic depuis la messagerie (en-tête List-Unsubscribe, RFC 8058). */
 export const oneClickUrl = (base: string, id: string, key?: string) => link(base, "/api/lettre/desinscription", "desinscrire", id, key);
 
@@ -93,7 +96,7 @@ export function newsletterPhase(now: Date): { phase: "apercu" | "envoi"; month: 
 // ---------------------------------------------------------------- Contenu
 
 export type IssueText = { title: string; date: string | null; source: string; url: string };
-export type IssuePrice = { label: string; slug: string; pct3: number; period: string | null; pct12?: number | null };
+export type IssuePrice = { label: string; slug: string; pct3: number; period: string | null; pct12?: number | null; /** Identifiant du catalogue (éditions par secteur). */ id?: string };
 export type IssueDeadline = { slug: string; title: string; quand: string; isNew: boolean; /** Prochaine date citée (AAAA-MM-JJ). */ date?: string | null; /** Titre court. */ short?: string };
 export type IssueContent = {
   month: string;
@@ -101,10 +104,16 @@ export type IssueContent = {
   totalTexts: number;
   themes: Array<{ slug: string; title: string; texts: IssueText[] }>;
   /** `key` : repères fixes (acier, aluminium, cuivre, plastiques, papier-carton, énergie), en plus des plus fortes variations. */
-  prices: { up: IssuePrice[]; down: IssuePrice[]; key?: IssuePrice[] };
+  prices: {
+    up: IssuePrice[]; down: IssuePrice[]; key?: IssuePrice[];
+    /** Toutes les matières du mois, pour composer les éditions par secteur. */ all?: IssuePrice[];
+    /** Édition par secteur : les matières de l'abonné, dans l'ordre de son métier. */ mine?: IssuePrice[];
+  };
   deadlines: IssueDeadline[];
   /** Guides publiés pendant le mois. */
   newGuides?: Array<{ slug: string; title: string; description: string }>;
+  /** Édition par secteur (absente : édition générale). */
+  sector?: { id: string; label: string };
 };
 
 /** Sources des textes de la lettre : pas les conventions collectives (propres à chaque branche) ni les États-Unis. */
@@ -153,7 +162,7 @@ export function pickPrices(views: MaterialView[], n = 3, keyIds = KEY_MATERIALS)
   const cited = new Set([...up, ...down].map((r) => r.id));
   const key = keyIds.map((id) => rows.find((r) => r.id === id)).filter((r): r is (typeof rows)[number] => !!r && !cited.has(r.id));
   const strip = ({ id: _id, ...r }: (typeof rows)[number]) => r;
-  return { up: up.map(strip), down: down.map(strip), key: key.map(strip) };
+  return { up: up.map(strip), down: down.map(strip), key: key.map(strip), all: rows };
 }
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -182,6 +191,28 @@ export function pickDeadlines(month: string, guides = GUIDES): IssueContent["dea
       short: (g as { seoTitle?: string }).seoTitle ?? g.title,
     }))
     .sort((a, b) => Number(b.isNew) - Number(a.isNew));
+}
+
+/**
+ * Édition d'un numéro pour un secteur (fonction pure, testée) : les matières du métier d'abord (à la place des repères
+ * généraux), les thèmes dans l'ordre du métier, les échéances de ses guides en premier. Mêmes données, autre ordre.
+ */
+export function tailorIssue(c: IssueContent, sector: LetterSector | null): IssueContent {
+  if (!sector) return c;
+  const all = c.prices.all ?? [];
+  const mine = sector.materials.map((id) => all.find((r) => r.id === id)).filter((r): r is IssuePrice => !!r).slice(0, 8);
+  const mineIds = new Set(mine.map((r) => r.id));
+  const notMine = (r: IssuePrice) => !r.id || !mineIds.has(r.id);
+  const rank = (slug: string) => { const i = sector.themes.indexOf(slug); return i < 0 ? 99 : i; };
+  const favoured = (slug: string) => sector.guides.includes(slug);
+  return {
+    ...c,
+    sector: { id: sector.id, label: sector.label },
+    themes: [...c.themes].sort((a, b) => rank(a.slug) - rank(b.slug)),
+    prices: { ...c.prices, mine, key: [], up: c.prices.up.filter(notMine), down: c.prices.down.filter(notMine) },
+    deadlines: [...c.deadlines].sort((a, b) => Number(favoured(b.slug)) - Number(favoured(a.slug))),
+    newGuides: [...(c.newGuides ?? [])].sort((a, b) => Number(favoured(b.slug)) - Number(favoured(a.slug))),
+  };
 }
 
 /** Guides publiés pendant le mois de la lettre (fonction pure). */
@@ -229,7 +260,7 @@ const lowerFirst = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowe
 /** Nom court d'une matière : « Cuivre (cours LME, € par tonne) » → « Cuivre ». */
 const shortLabel = (label: string) => label.split(" (")[0].split(",")[0].trim();
 /** Plus forte variation sur 3 mois, à la hausse ou à la baisse. */
-const topMove = (c: IssueContent) => [...c.prices.up, ...c.prices.down].sort((a, b) => Math.abs(b.pct3) - Math.abs(a.pct3))[0];
+const topMove = (c: IssueContent) => [...(c.prices.mine?.length ? c.prices.mine : [...c.prices.up, ...c.prices.down])].sort((a, b) => Math.abs(b.pct3) - Math.abs(a.pct3))[0];
 
 /** Objet du numéro (fonction pure, testée) : le mois, le nombre de textes lus et la plus forte variation de prix. */
 export const issueSubject = (c: IssueContent) => {
@@ -276,14 +307,20 @@ export function editorNotice(p: { to: string; kind: NoticeKind; email: string; s
  * date avec le délai restant, nouveaux guides du mois, deux appels à l'action. Toujours sans texte rédigé à la main : chaque
  * phrase est construite à partir des données publiques déjà affichées sur le site.
  */
-export function issueEmail(c: IssueContent, p: { to: string; base: string; unsubscribe: string; oneClick: string }): Email {
+export function issueEmail(c: IssueContent, p: { to: string; base: string; unsubscribe: string; oneClick: string; /** Lien signé pour choisir son secteur. */ sector?: string }): Email {
   const subject = issueSubject(c);
   const [y, m] = c.month.split("-").map(Number);
   const sendDay = `${monthKey(y, m)}-01`;
   const keptTexts = c.themes.reduce((n, t) => n + t.texts.length, 0);
   const top = topMove(c);
-  const dated = c.deadlines.filter((d) => d.date).sort((a, b) => (a.date! < b.date! ? -1 : 1))
-    .filter((d, i, all) => all.findIndex((x) => x.date === d.date) === i).slice(0, 6);
+  // Édition par secteur : les échéances des guides du métier passent avant les autres (puis par date).
+  const sectorGuides = new Set(letterSector(c.sector?.id)?.guides ?? []);
+  // Édition par secteur : seulement les échéances des guides du métier, complétées par les autres s'il y en a moins de 3.
+  const byDate = c.deadlines.filter((d) => d.date).sort((a, b) => (a.date! < b.date! ? -1 : 1));
+  const own = byDate.filter((d) => sectorGuides.has(d.slug));
+  const picked = c.sector ? (own.length >= 3 ? own : [...own, ...byDate.filter((d) => !sectorGuides.has(d.slug)).slice(0, 3 - own.length)]) : byDate;
+  const dated = picked.filter((d, i, all) => all.findIndex((x) => x.date === d.date) === i).slice(0, 6)
+    .sort((a, b) => (a.date! < b.date! ? -1 : 1));
   const next = dated[0];
   const when = (d: IssueDeadline) => `${frDate(d.date!).replace(/^1 /, "1er ")} ${d.date!.slice(0, 4)}`;
   /** Ce qui arrive à cette date : la phrase de l'encadré « Quand » qui la cite. */
@@ -312,7 +349,7 @@ export function issueEmail(c: IssueContent, p: { to: string; base: string; unsub
     brief.push({ text: t, html: esc(t) });
   }
   if (top) {
-    const t = `Plus forte variation des prix sur 3 mois : ${shortLabel(top.label)}, ${pct(top.pct3)}.`;
+    const t = `${c.prices.mine?.length ? "Vos matières : plus forte variation sur 3 mois" : "Plus forte variation des prix sur 3 mois"} : ${shortLabel(top.label)}, ${pct(top.pct3)}.`;
     brief.push({ text: `${t} ${priceUrl(top)}`, html: `${esc(t.slice(0, -1))} (<a href="${esc(priceUrl(top))}" style="color:#126bfa">voir la courbe</a>).` });
   }
   if (next) {
@@ -320,7 +357,9 @@ export function issueEmail(c: IssueContent, p: { to: string; base: string; unsub
     brief.push({ text: `${t} ${p.base}/guides/${next.slug}`, html: `${esc(`Prochaine échéance : ${when(next)}, `)}<a href="${esc(`${p.base}/guides/${next.slug}`)}" style="color:#126bfa">${esc(next.short ?? next.title)}</a> ${esc(`(${inDays(next)}).`)}` });
   }
 
-  const t: string[] = [`LA LETTRE DE VEILLE SHIFTSCOPE · ${c.label.toUpperCase()}`, "", "Bonjour,", "", `Voici l'essentiel de ${c.label} pour les PME industrielles : textes officiels, prix des matières et échéances.`, ""];
+  const edition = c.sector ? ` · ÉDITION ${c.sector.label.toUpperCase()}` : "";
+  const audience = c.sector ? `les entreprises du secteur « ${c.sector.label} »` : "les PME industrielles";
+  const t: string[] = [`LA LETTRE DE VEILLE SHIFTSCOPE · ${c.label.toUpperCase()}${edition}`, "", "Bonjour,", "", `Voici l'essentiel de ${c.label} pour ${audience} : textes officiels, prix des matières et échéances.`, ""];
   if (brief.length) t.push("== En bref ==", ...brief.map((b) => `- ${b.text}`), "");
 
   // Styles communs (e-mail : styles en ligne uniquement).
@@ -350,11 +389,13 @@ export function issueEmail(c: IssueContent, p: { to: string; base: string; unsub
   // ---- Prix des matières.
   const { up, down } = c.prices;
   const key = c.prices.key ?? [];
-  if (up.length || down.length || key.length) {
+  const mine = c.prices.mine ?? [];
+  if (up.length || down.length || key.length || mine.length) {
     t.push("== Prix des matières (indices officiels) ==");
     const line = (r: IssuePrice) => `- ${r.label} : ${pct(r.pct3)} sur 3 mois, ${pct12(r)} sur un an  ${priceUrl(r)}`;
-    if (up.length) t.push("Plus fortes hausses sur 3 mois :", ...up.map(line));
-    if (down.length) t.push("Plus fortes baisses sur 3 mois :", ...down.map(line));
+    if (mine.length) t.push("Vos matières :", ...mine.map(line));
+    if (up.length) t.push(`Plus fortes hausses sur 3 mois${mine.length ? " (toutes matières)" : ""} :`, ...up.map(line));
+    if (down.length) t.push(`Plus fortes baisses sur 3 mois${mine.length ? " (toutes matières)" : ""} :`, ...down.map(line));
     if (key.length) t.push("Repères :", ...key.map(line));
     t.push("");
     const color = (v: number | null | undefined) => (v == null ? "#71717a" : v > 0 ? "#b45309" : v < 0 ? "#047857" : "#52525b");
@@ -366,7 +407,7 @@ export function issueEmail(c: IssueContent, p: { to: string; base: string; unsub
     h.push(
       H2("Prix des matières"),
       `<table role="presentation" style="width:100%;border-collapse:collapse;font-size:14px"><tr><td></td><td style="text-align:right;font-size:12px;color:#71717a">3 mois</td><td style="text-align:right;font-size:12px;color:#71717a;padding-left:12px">1 an</td></tr>` +
-        group("Plus fortes hausses", up) + group("Plus fortes baisses", down) + group("Repères", key) + `</table>`,
+        group("Vos matières", mine) + group(mine.length ? "Plus fortes hausses, toutes matières" : "Plus fortes hausses", up) + group(mine.length ? "Plus fortes baisses, toutes matières" : "Plus fortes baisses", down) + group("Repères", key) + `</table>`,
       `<p style="font-size:12px;color:#71717a;margin:8px 0 0">Indices officiels (INSEE et autres sources publiques), dernier relevé publié. Un indice donne une tendance, pas le prix négocié avec vos fournisseurs.</p>`,
     );
   }
@@ -405,6 +446,8 @@ export function issueEmail(c: IssueContent, p: { to: string; base: string; unsub
   const share = "Un collègue pourrait être intéressé ? Transférez-lui cette lettre ; l'inscription est gratuite :";
   t.push(share, `${p.base}/lettre`, "");
   const footer = `Vous recevez cette lettre car vous vous êtes inscrit sur shiftscope.fr. Synthèse informative, à vérifier dans le texte officiel ; ne constitue pas un conseil juridique. Éditeur : ${LEGAL.editor.name}, ${LEGAL.editor.address}.`;
+  const choose = c.sector ? `Édition « ${c.sector.label} ». Changer de secteur :` : "Recevez une édition adaptée à votre activité (vos matières, vos échéances) : indiquez votre secteur en un clic :";
+  if (p.sector) t.push(choose, p.sector, "");
   t.push(footer, `Se désinscrire : ${p.unsubscribe}`);
 
   const preheader = brief.map((b) => b.text.split(" http")[0]).join(" ").slice(0, 160);
@@ -413,8 +456,8 @@ export function issueEmail(c: IssueContent, p: { to: string; base: string; unsub
 <span style="display:none!important;visibility:hidden;opacity:0;color:transparent;height:0;width:0;overflow:hidden">${esc(preheader)}</span>
 <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;color:#18181b;font-size:14px;line-height:1.55">
 <div style="background:#0a1633;color:#ffffff;padding:20px 24px">
-<p style="margin:0;font-size:12px;letter-spacing:.04em;color:#9db7ff">LA LETTRE DE VEILLE SHIFTSCOPE · ${esc(c.label.toUpperCase())}</p>
-<h1 style="margin:6px 0 0;font-size:21px;line-height:1.3;color:#ffffff">L'essentiel de ${esc(c.label)} pour les PME industrielles</h1>
+<p style="margin:0;font-size:12px;letter-spacing:.04em;color:#9db7ff">LA LETTRE DE VEILLE SHIFTSCOPE · ${esc(c.label.toUpperCase())}${esc(edition)}</p>
+<h1 style="margin:6px 0 0;font-size:21px;line-height:1.3;color:#ffffff">L'essentiel de ${esc(c.label)} pour ${esc(audience)}</h1>
 </div>
 <div style="padding:8px 24px 24px">
 <p style="margin-top:18px">Bonjour,</p>
@@ -426,6 +469,7 @@ ${h.join("\n")}
 ${button(`${p.base}/inscription`, "Essai gratuit 14 jours", "#126bfa", "#ffffff")}${button(`${p.base}/rapport-gratuit`, "Rapport gratuit de mon entreprise", "#ffffff", "#0a1633")}
 </div>
 <p style="margin:20px 0 0;font-size:13px">${esc(share)} <a href="${esc(`${p.base}/lettre`)}" style="color:#126bfa">shiftscope.fr/lettre</a></p>
+${p.sector ? `<p style="margin:12px 0 0;font-size:13px">${esc(choose)} <a href="${esc(p.sector)}" style="color:#126bfa">${c.sector ? "changer de secteur" : "choisir mon secteur"}</a></p>` : ""}
 <p style="font-size:12px;color:#71717a;margin-top:20px">${esc(footer)} <a href="${esc(p.unsubscribe)}" style="color:#71717a">Se désinscrire</a>.</p>
 </div></div></div>`;
   return { to: p.to, subject, text: t.join("\n"), html, headers: { "List-Unsubscribe": `<${p.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
@@ -481,14 +525,18 @@ export async function runNewsletter(db: SupabaseClient, opts: { mailer?: Mailer;
     if (error) throw new Error(error.message);
   } else content = issue.content as IssueContent;
 
-  const { data: subs, error: es } = await db.from("newsletter_subscribers").select("id, email")
+  const pending = (cols: string) => db.from("newsletter_subscribers").select(cols)
     .eq("status", "confirme").or(`last_issue.is.null,last_issue.neq.${plan.month}`).order("created_at").limit(BATCH);
+  let { data: subs, error: es } = await pending("id, email, sector");
+  // Migration 20261130100000_newsletter_sector.sql pas encore appliquée : édition générale pour tous.
+  if (es && /42703|PGRST204|sector/.test(`${es.code ?? ""} ${es.message}`)) ({ data: subs, error: es } = await pending("id, email"));
   if (es) throw new Error(es.message);
   let sent = 0;
   let failed = 0;
-  for (const s of subs ?? []) {
+  for (const s of (subs ?? []) as unknown as Array<{ id: string; email: string; sector?: string | null }>) {
     try {
-      await mailer(issueEmail(content, { to: s.email, base: opts.base, unsubscribe: unsubscribeUrl(opts.base, s.id), oneClick: oneClickUrl(opts.base, s.id) }));
+      const edition = tailorIssue(content, letterSector(s.sector));
+      await mailer(issueEmail(edition, { to: s.email, base: opts.base, unsubscribe: unsubscribeUrl(opts.base, s.id), oneClick: oneClickUrl(opts.base, s.id), sector: sectorUrl(opts.base, s.id) }));
       await db.from("newsletter_subscribers").update({ last_issue: plan.month }).eq("id", s.id);
       sent += 1;
     } catch (e) {

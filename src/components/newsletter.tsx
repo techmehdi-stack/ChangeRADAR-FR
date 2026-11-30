@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { subscribeNewsletter } from "@/app/actions/newsletter";
 import { NEWSLETTER_CONSENT, frDate, pct, type IssueContent } from "@/lib/newsletter";
+import { LETTER_SECTORS } from "@/lib/newsletter-sectors";
 
 /**
  * Formulaire d'inscription à la lettre de veille. `tone` : sombre (pied de page) ou clair (encadrés, page /lettre).
@@ -27,6 +28,17 @@ export function NewsletterForm({ source, tone = "light", id = "lettre-email" }: 
           Je m&apos;abonne
         </button>
       </div>
+      {/* Activité facultative (30/11/2026) : édition de la lettre pour ce métier (prix de ses matières, ses échéances). */}
+      <label htmlFor={`${id}-secteur`} className="sr-only">Votre activité (facultatif)</label>
+      <select
+        id={`${id}-secteur`}
+        name="sector"
+        defaultValue=""
+        className={`mt-2 w-full rounded-full border px-4 py-2 text-sm outline-none sm:w-auto ${dark ? "border-white/25 bg-navy-900 text-white/80 focus:border-white/60" : "border-zinc-300 bg-white text-zinc-700 focus:border-brand-500"}`}
+      >
+        <option value="">Votre activité (facultatif) : édition générale</option>
+        {LETTER_SECTORS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+      </select>
       {/* Champ piège pour les robots, invisible pour les personnes et les lecteurs d'écran. */}
       <div className="absolute -left-[9999px]" aria-hidden="true">
         <label>Site web <input name="website" tabIndex={-1} autoComplete="off" /></label>

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  checkNewsletterToken, confirmationEmail, editorNotice, firstTuesday, pickTexts, issueEmail, newsletterPhase, newsletterToken, pickDeadlines, pickPrices,
+  checkNewsletterToken, confirmationEmail, datesIn, daysBetween, issueSubject, editorNotice, firstTuesday, pickTexts, issueEmail, newsletterPhase, newsletterToken, pickDeadlines, pickPrices,
   oneClickUrl, unsubscribeUrl, type IssueContent,
 } from "@/lib/newsletter";
 import { buildStats } from "@/lib/site-stats";
@@ -71,6 +71,17 @@ describe("lettre de veille : contenu", () => {
     expect(kept.map((k) => k.title.slice(0, 15))).toEqual(["Directive (UE) ", "Règlement (UE) ", "Décret relatif "]);
     expect(seen.has("Décret relatif aux installations classées")).toBe(true);
   });
+  it("lettre v2 : dates lues dans les échéances, prochaine date après l'envoi, repères de prix", () => {
+    expect(datesIn("Applicable depuis le 12 août 2026. Étiquette le 12 août 2028 ; recyclabilité le 1er janvier 2030.")).toEqual(["2026-08-12", "2028-08-12", "2030-01-01"]);
+    expect(daysBetween("2026-12-01", "2027-01-20")).toBe(50);
+    const g = (slug: string, quand: string) => ({ slug, title: slug, seoTitle: `court ${slug}`, published: "2026-01-01", essentiel: { quand } }) as never;
+    const [d] = pickDeadlines("2026-11", [g("ppwr", "Depuis le 12 août 2026. Sanctions le 12 février 2027.")]);
+    expect([d.date, d.short]).toEqual(["2027-02-12", "court ppwr"]);
+    const p = pickPrices([view("pvc", "PVC", 4.26), view("acier", "Acier", 1), view("cuivre", "Cuivre", 9.1)], 1, ["acier", "cuivre"]);
+    expect(p.up.map((r) => r.slug)).toEqual(["cuivre"]);
+    expect(p.key!.map((r) => r.slug)).toEqual(["acier"]);
+    expect(issueSubject({ month: "2026-11", label: "novembre 2026", totalTexts: 0, themes: [], prices: { up: [], down: [] }, deadlines: [] })).toBe("Ce qui a changé pour l'industrie en novembre 2026");
+  });
   it("échéances : seulement les guides datés, les nouveaux en premier", () => {
     const d = pickDeadlines("2026-12");
     expect(d.length).toBeGreaterThan(0);
@@ -85,11 +96,14 @@ describe("lettre de veille : contenu", () => {
     month: "2026-10", label: "octobre 2026", totalTexts: 1234,
     themes: [{ slug: "environnement-qhse", title: "Veille réglementaire environnement et QHSE", texts: [{ title: "Arrêté <test> du 3 octobre", date: "2026-10-03", source: "Légifrance (Journal officiel)", url: "https://www.legifrance.gouv.fr/x" }] }],
     prices: { up: [{ label: "Cuivre", slug: "cuivre", pct3: 9.1, period: "2026-09-01" }], down: [] },
-    deadlines: [{ slug: "reglement-machines-2023-1230", title: "Règlement machines", quand: "Applicable le 20 janvier 2027.", isNew: true }],
+    deadlines: [{ slug: "reglement-machines-2023-1230", title: "Règlement machines", quand: "Applicable le 20 janvier 2027.", isNew: true, date: "2027-01-20", short: "Règlement machines" }],
   };
   it("numéro : sources liées, échappement, désinscription en un clic et identité de l'éditeur", () => {
     const m = issueEmail(content, { to: "a@pme.fr", base: "https://www.shiftscope.fr", unsubscribe: "https://www.shiftscope.fr/lettre/desinscription?id=1&t=2", oneClick: "https://www.shiftscope.fr/api/lettre/desinscription?id=1&t=2" });
-    expect(m.subject).toBe("Ce qui a changé pour l'industrie en octobre 2026");
+    expect(m.subject.replace(/\s/g, " ")).toBe("Octobre 2026 : 1 234 textes officiels lus, cuivre +9,1 % en 3 mois");
+    expect(m.html).toContain("En bref");
+    expect(m.text).toContain("Prochaine échéance : 20 janvier 2027");
+    expect(m.html).toContain("/rapport-gratuit");
     expect(m.html).toContain("https://www.legifrance.gouv.fr/x");
     expect(m.html).toContain("Arrêté &lt;test&gt;");
     expect(m.html).not.toContain("<test>");
